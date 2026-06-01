@@ -1,0 +1,161 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
+import { motion } from 'framer-motion'
+import { usePitWallStore } from '@/lib/store'
+import { DRIVERS, TEAMS } from '@/lib/teams'
+import Ticker from '@/components/dashboard/Ticker'
+import StatStrip from '@/components/dashboard/StatStrip'
+import HeroName from '@/components/dashboard/HeroName'
+
+// Below-the-fold sections are code-split so the hero paints on a small bundle.
+const SectionFallback = () => (
+  <div className="glass rounded-2xl h-72 animate-pulse" />
+)
+const dyn = (loader: Parameters<typeof dynamic>[0]) =>
+  dynamic(loader, { loading: SectionFallback })
+
+const DriverSpotlight = dyn(() => import('@/components/dashboard/driver/DriverSpotlight'))
+const OverviewSection = dyn(() => import('@/components/dashboard/overview/OverviewSection'))
+const StandingsSection = dyn(() => import('@/components/dashboard/standings/StandingsSection'))
+const LastRaceSection = dyn(() => import('@/components/dashboard/last-race/LastRaceSection'))
+const CalendarSection = dyn(() => import('@/components/dashboard/calendar/CalendarSection'))
+const PaddockIntel = dyn(() => import('@/components/dashboard/paddock/PaddockIntel'))
+
+const NAV_LINKS = [
+  { label: 'Overview', href: '#overview' },
+  { label: 'Your Driver', href: '#driver' },
+  { label: 'Standings', href: '#standings' },
+  { label: 'Last Race', href: '#last-race' },
+  { label: 'Calendar', href: '#calendar' },
+  { label: 'Paddock Intel', href: '#paddock' },
+]
+
+export default function DashboardPage() {
+  const router = useRouter()
+  const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
+  const [mounted, setMounted] = useState(false)
+
+  const driver = DRIVERS.find(d => d.code === driverCode)
+  const team = TEAMS[teamId]
+
+  useEffect(() => { setMounted(true) }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (mounted && !onboardingComplete) router.replace('/')
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [mounted, onboardingComplete, router])
+
+  useEffect(() => {
+    if (!accentColour) return
+    document.documentElement.style.setProperty('--accent', accentColour)
+    const hex = accentColour.replace('#', '')
+    const r = parseInt(hex.slice(0, 2), 16)
+    const g = parseInt(hex.slice(2, 4), 16)
+    const b = parseInt(hex.slice(4, 6), 16)
+    document.documentElement.style.setProperty('--accent-subtle', `rgba(${r},${g},${b},0.12)`)
+    document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.25)`)
+  }, [accentColour])
+
+  if (!mounted || !onboardingComplete) return null
+
+  return (
+    <div className="bg-base min-h-screen">
+
+      {/* Sticky ticker */}
+      <div className="sticky top-0 z-50">
+        <Ticker />
+      </div>
+
+      {/* ── HERO ── full 35vh, fluid font sizing */}
+      <header className="relative overflow-hidden min-h-[35vh] flex flex-col justify-between border-b border-white/[0.06] py-[clamp(1.25rem,4vh,2.5rem)] px-[clamp(1.25rem,5vw,5rem)]">
+        {/* Team-accent bloom behind the hero */}
+        <div
+          aria-hidden
+          className="absolute -top-[30%] left-1/2 -translate-x-1/2 w-4/5 h-[120%] pointer-events-none blur-[20px] z-0"
+          style={{ background: `radial-gradient(ellipse at center, ${accentColour}22 0%, transparent 60%)` }}
+        />
+
+        {/* Top row: live dot + nav + driver chip */}
+        <div className="relative z-[1] flex items-center justify-between flex-wrap gap-3">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1 }}
+            className="flex items-center gap-2"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
+            <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase">
+              Live Edition · F1 2026
+            </span>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25 }}
+            className="flex items-center gap-6 flex-wrap"
+          >
+            <nav className="flex gap-6">
+              {NAV_LINKS.map(link => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="text-white/55 hover:text-accent transition-colors font-cb text-sm tracking-[0.2em] uppercase no-underline"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+
+            {driver && team && (
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21]">
+                  <span className="text-base">{driver.flag}</span>
+                  <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
+                  <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
+                </div>
+                <button
+                  onClick={reset}
+                  className="text-white/40 hover:text-white/70 transition-colors font-cb text-xs tracking-[0.2em] uppercase bg-transparent border-none cursor-pointer"
+                >
+                  / edit profile
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </div>
+
+        {/* Big name — typewriter, plays once ever */}
+        <div className="relative z-[1] mt-8 md:mt-10">
+          <HeroName userName={userName} accentColour={accentColour} />
+        </div>
+      </header>
+
+      {/* Stat strip */}
+      <StatStrip />
+
+      {/* Scrollable sections */}
+      <main className="max-w-[90rem] mx-auto flex flex-col py-[clamp(2rem,5vw,4rem)] px-[clamp(1.25rem,5vw,5rem)] gap-[clamp(3rem,8vw,6rem)]">
+        <section id="overview"><OverviewSection /></section>
+        <section id="driver"><DriverSpotlight /></section>
+        <section id="standings"><StandingsSection /></section>
+        <section id="last-race"><LastRaceSection /></section>
+        <section id="calendar"><CalendarSection /></section>
+        <section id="paddock"><PaddockIntel /></section>
+      </main>
+
+      {/* Footer */}
+      <footer className="py-6 px-[clamp(1.25rem,5vw,5rem)] border-t border-white/[0.06] mt-8">
+        <div className="max-w-[90rem] mx-auto text-center text-white/20 font-cb text-[0.7rem]">
+          <span className="font-kind text-2xl text-white/35">The Pit Wall</span>
+          {' '}· F1 2026
+        </div>
+      </footer>
+    </div>
+  )
+}

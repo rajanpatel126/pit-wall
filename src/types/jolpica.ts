@@ -1,0 +1,75 @@
+export interface JolpicaDriver {
+  driverId: string
+  permanentNumber: string
+  code: string
+  givenName: string
+  familyName: string
+  nationality: string
+}
+
+export interface JolpicaConstructor {
+  constructorId: string
+  name: string
+  nationality: string
+}
+
+export interface JolpicaDriverStanding {
+  position: string
+  positionText: string
+  points: string
+  wins: string
+  Driver: JolpicaDriver
+  Constructors: JolpicaConstructor[]
+}
+
+export interface JolpicaConstructorStanding {
+  position: string
+  positionText: string
+  points: string
+  wins: string
+  Constructor: JolpicaConstructor
+}
+
+export interface JolpicaCircuit {
+  circuitId: string
+  circuitName: string
+  Location: {
+    lat: string
+    long: string
+    locality: string
+    country: string
+  }
+}
+
+export interface JolpicaRace {
+  season: string
+  round: string
+  raceName: string
+  Circuit: JolpicaCircuit
+  date: string
+  time?: string
+  FirstPractice?: { date: string; time: string }
+  SecondPractice?: { date: string; time: string }
+  ThirdPractice?: { date: string; time: string }
+  Qualifying?: { date: string; time: string }
+  Sprint?: { date: string; time: string }
+}
+
+export interface JolpicaResult {
+  number: string
+  position: string
+  positionText: string
+  points: string
+  Driver: JolpicaDriver
+  Constructor: JolpicaConstructor
+  grid: string
+  laps: string
+  status: string
+  Time?: { millis: string; time: string }
+  FastestLap?: {
+    rank: string
+    lap: string
+    Time: { time: string }
+    AverageSpeed: { units: string; speed: string }
+  }
+}

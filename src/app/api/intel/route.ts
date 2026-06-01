@@ -1,0 +1,60 @@
+import { NextResponse } from 'next/server'
+
+// Motorsport.com Formula 1 news feed (open RSS, no key).
+const FEED = 'https://www.motorsport.com/rss/f1/news/'
+
+function decode(s: string): string {
+  return s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, '') // strip any inline HTML (e.g. <img> in description)
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&#x27;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function tag(block: string, name: string): string | null {
+  const m = block.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`, 'i'))
+  return m ? m[1] : null
+}
+
+export async function GET() {
+  try {
+    const res = await fetch(FEED, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PitWall/1.0)' },
+      next: { revalidate: 600 }, // 10 min
+    })
+    if (!res.ok) {
+      return NextResponse.json({ items: [], source: 'Motorsport.com' }, { status: 200 })
+    }
+
+    const xml = await res.text()
+    const blocks = xml
+      .split(/<item[\s>]/i)
+      .slice(1)
+      .map(b => b.split(/<\/item>/i)[0])
+
+    const items = blocks
+      .slice(0, 12)
+      .map(b => {
+        const enc = b.match(/<enclosure[^>]*url="([^"]+)"/i)
+        const media = b.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/i)
+        return {
+          title: decode(tag(b, 'title') ?? ''),
+          link: decode(tag(b, 'link') ?? ''),
+          date: decode(tag(b, 'pubDate') ?? ''),
+          summary: decode(tag(b, 'description') ?? '').slice(0, 220),
+          image: enc?.[1] ?? media?.[1] ?? null,
+        }
+      })
+      .filter(i => i.title && i.link)
+
+    return NextResponse.json({ items, source: 'Motorsport.com' })
+  } catch {
+    return NextResponse.json({ items: [], source: 'Motorsport.com' }, { status: 200 })
+  }
+}

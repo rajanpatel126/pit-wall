@@ -1,0 +1,164 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import useSWR from 'swr'
+import { usePitWallStore } from '@/lib/store'
+import { TEAMS } from '@/lib/teams'
+import { Reveal, RevealItem } from '@/components/motion/reveal'
+
+const fetcher = (url: string) => fetch(url).then(r => r.json())
+
+function PositionBadge({ pos, prev }: { pos: number; prev?: number }) {
+  const delta = prev ? prev - pos : 0
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-sm font-bold tabular-nums w-6 text-right text-white/60">
+        {pos}
+      </span>
+      {delta > 0 && <span className="text-[10px] text-[#22c55e]">↑</span>}
+      {delta < 0 && <span className="text-[10px] text-[#ef4444]">↓</span>}
+    </div>
+  )
+}
+
+export default function StandingsSection() {
+  const { driverCode } = usePitWallStore()
+  const { data, isLoading } = useSWR('/api/standings', fetcher, { refreshInterval: 600000 })
+
+  const drivers = data?.drivers ?? []
+  const constructors = data?.constructors ?? []
+
+  const getTeamColour = (constructorId: string) => {
+    const team = Object.values(TEAMS).find(t => t.id === constructorId)
+    return team?.primary ?? '#FFFFFF'
+  }
+
+  const isMyDriver = (code: string) => code === driverCode
+
+  return (
+    <Reveal className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Drivers Championship */}
+      <RevealItem className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
+        <div className="px-7 py-5 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-1 h-5 rounded-full bg-accent" />
+            <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
+              Drivers&apos; Championship
+            </h2>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="divide-y divide-white/[0.04]">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="px-5 py-3 animate-pulse">
+                <div className="h-4 bg-white/5 rounded w-3/4" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
+            {drivers.slice(0, 20).map((d: any) => {
+              const code = d.Driver?.code
+              const myDriver = isMyDriver(code)
+              const colour = getTeamColour(d.Constructors?.[0]?.constructorId)
+
+              return (
+                <RevealItem
+                  key={d.Driver?.driverId}
+                  className={`flex items-center gap-3.5 px-7 py-3.5 border-l-2 ${
+                    myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
+                  }`}
+                >
+                  <PositionBadge pos={parseInt(d.position)} />
+
+                  <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
+
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-sm font-bold tracking-tight ${myDriver ? 'text-accent' : 'text-white'}`}>
+                      {d.Driver?.givenName?.[0]}. {d.Driver?.familyName}
+                      {myDriver && (
+                        <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>
+                      )}
+                    </div>
+                    <div className="text-xs text-white/40">
+                      {d.Constructors?.[0]?.name}
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-white/85'}`}>
+                      {d.points}
+                    </div>
+                    <div className="text-xs text-white/25 font-cb">pts</div>
+                  </div>
+                </RevealItem>
+              )
+            })}
+          </Reveal>
+        )}
+      </RevealItem>
+
+      {/* Constructors Championship */}
+      <RevealItem className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
+        <div className="px-7 py-5 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-1 h-5 rounded-full bg-accent" />
+            <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
+              Constructors&apos; Cup
+            </h2>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="divide-y divide-white/[0.04]">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="px-5 py-3 animate-pulse">
+                <div className="h-4 bg-white/5 rounded w-3/4" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Reveal className="divide-y divide-white/[0.04]" stagger={0.04} amount={0.05}>
+            {constructors.map((c: any) => {
+              const colour = getTeamColour(c.Constructor?.constructorId)
+              const maxPts = parseFloat(constructors[0]?.points ?? 1)
+              const pct = (parseFloat(c.points) / maxPts) * 100
+
+              return (
+                <RevealItem key={c.Constructor?.constructorId} className="px-7 py-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-sm font-bold w-5 tabular-nums text-white/40 font-cb">
+                        {c.position}
+                      </span>
+                      <div className="w-1 h-5 rounded-full" style={{ background: colour }} />
+                      <span className="text-sm font-semibold text-white">
+                        {c.Constructor?.name}
+                      </span>
+                    </div>
+                    <span className="text-lg font-bold tabular-nums font-kind" style={{ color: colour }}>
+                      {c.points}
+                    </span>
+                  </div>
+
+                  {/* Points bar */}
+                  <div className="h-1.5 rounded-full overflow-hidden bg-white/[0.06]">
+                    <motion.div
+                      className="h-full rounded-full w-full origin-left"
+                      style={{ background: colour }}
+                      initial={{ scaleX: 0 }}
+                      whileInView={{ scaleX: pct / 100 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.6, ease: 'easeOut' }}
+                    />
+                  </div>
+                </RevealItem>
+              )
+            })}
+          </Reveal>
+        )}
+      </RevealItem>
+    </Reveal>
+  )
+}
