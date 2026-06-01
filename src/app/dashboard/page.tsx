@@ -41,22 +41,23 @@ export default function DashboardPage() {
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
 
-  const driverChip =
+  const driverPill =
     driver && team ? (
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
-          <span className="text-base">{driver.flag}</span>
-          <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
-          <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
-        </div>
-        <button
-          onClick={reset}
-          className="text-white/40 hover:text-white/70 transition-colors font-cb text-xs tracking-[0.2em] uppercase bg-transparent border-none cursor-pointer whitespace-nowrap"
-        >
-          / edit profile
-        </button>
+      <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
+        <span className="text-base">{driver.flag}</span>
+        <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
+        <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
       </div>
     ) : null
+
+  const editButton = (
+    <button
+      onClick={reset}
+      className="flex-none text-white/40 hover:text-white/70 transition-colors font-cb text-xs tracking-[0.2em] uppercase bg-transparent border-none cursor-pointer whitespace-nowrap"
+    >
+      / edit profile
+    </button>
+  )
 
   useEffect(() => { setMounted(true) }, [])
 
@@ -102,17 +103,20 @@ export default function DashboardPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.15 }}
-          className="relative z-[1] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+          className="relative z-[1] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
         >
-          {/* Live label + (mobile) driver chip */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
-              <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase whitespace-nowrap">
-                Live Edition · F1 2026
-              </span>
-            </div>
-            <div className="lg:hidden">{driverChip}</div>
+          {/* Live label — desktop only (mobile relies on the ticker) */}
+          <div className="hidden lg:flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
+            <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase whitespace-nowrap">
+              Live Edition · F1 2026
+            </span>
+          </div>
+
+          {/* Mobile identity row: pill (left) + edit (right), full width so nothing clips */}
+          <div className="flex items-center justify-between gap-3 lg:hidden">
+            {driverPill}
+            {editButton}
           </div>
 
           {/* Nav (horizontal scroll on mobile) + (desktop) driver chip */}
@@ -128,7 +132,10 @@ export default function DashboardPage() {
                 </a>
               ))}
             </nav>
-            <div className="hidden lg:block flex-none">{driverChip}</div>
+            <div className="hidden lg:flex items-center gap-3 flex-none">
+              {driverPill}
+              {editButton}
+            </div>
           </div>
         </motion.div>
 

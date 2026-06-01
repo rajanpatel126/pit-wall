@@ -78,30 +78,51 @@ export default function OverviewSection() {
         </RevealItem>
       )}
 
-      {/* Upcoming — swipeable row on mobile, three equal cards on desktop */}
-      {races.length > 0 && (
-        <RevealItem className="flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-1 px-1 pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
-          {races.slice(nextRaceIndex + 1, nextRaceIndex + 4).map((r: any) => (
-            <div
-              key={r.round}
-              className="flex-none w-[78%] snap-start sm:w-auto glass rounded-2xl p-6 md:p-7 border-t-2 border-t-white/10 flex flex-col justify-between min-h-[9rem]"
-            >
-              <div className="text-xs uppercase tracking-widest mb-3 text-white/35 font-cb">
-                Round {r.round}
-              </div>
-              <div>
-                <div className="text-xl md:text-2xl font-bold text-white leading-tight">
-                  {r.raceName?.replace(' Grand Prix', '')}
+      {/* Upcoming — stacked on mobile, three across on large screens. Starts with the next race. */}
+      {nextRace && (
+        <RevealItem className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+          {races.slice(nextRaceIndex, nextRaceIndex + 3).map((r: any, idx: number) => {
+            const isNext = idx === 0
+            const target = `${r.date}T${r.time ?? '14:00:00'}`
+            const loc = [r.Circuit?.Location?.country, r.Circuit?.Location?.locality]
+              .filter(Boolean)
+              .join(' · ')
+            return (
+              <div
+                key={r.round}
+                className={`glass rounded-2xl p-6 md:p-7 flex flex-col justify-between gap-6 relative overflow-hidden ${
+                  isNext ? 'border-t-2 border-t-accent' : 'border-t-2 border-t-white/10'
+                }`}
+                style={
+                  isNext
+                    ? {
+                        background: `linear-gradient(140deg, ${accentColour}33, ${accentColour}0d 55%, rgba(255,255,255,0.03))`,
+                        boxShadow: `inset 0 0 0 1px ${accentColour}55, 0 0 48px ${accentColour}33`,
+                      }
+                    : undefined
+                }
+              >
+                <div className="min-w-0">
+                  {isNext ? (
+                    <span className="inline-block text-xs font-bold tracking-widest uppercase font-cb px-2.5 py-1 rounded bg-accent text-white mb-2">
+                      Next Race
+                    </span>
+                  ) : (
+                    <div className="text-xs uppercase tracking-widest mb-2 text-white/35 font-cb">
+                      Round {r.round}
+                    </div>
+                  )}
+                  <div className="text-2xl md:text-3xl font-bold text-white leading-tight">
+                    {r.raceName?.replace(' Grand Prix', '')}{' '}
+                    <span className="font-script text-accent">GP</span>
+                  </div>
+                  <div className="text-sm mt-1 text-white/50 font-cb">{loc}</div>
                 </div>
-                <div className="text-sm mt-1 text-white/40 font-cb">
-                  {r.Circuit?.Location?.country}
-                </div>
+
+                <Countdown targetDate={target} compact />
               </div>
-              <div className="text-sm mt-4 tnum text-accent font-cb">
-                {new Date(r.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' })}
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </RevealItem>
       )}
     </Reveal>

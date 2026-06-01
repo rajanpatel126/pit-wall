@@ -9,9 +9,10 @@ function pad(n: number) {
 
 interface CountdownProps {
   targetDate: string
+  compact?: boolean
 }
 
-export default function Countdown({ targetDate }: CountdownProps) {
+export default function Countdown({ targetDate, compact }: CountdownProps) {
   const { accentColour } = usePitWallStore()
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 })
 
@@ -37,26 +38,27 @@ export default function Countdown({ targetDate }: CountdownProps) {
     { label: 'Secs', value: pad(timeLeft.secs) },
   ]
 
+  const num = compact
+    ? 'text-2xl md:text-3xl font-black leading-none tabular-nums text-accent font-kind'
+    : 'text-5xl md:text-7xl font-black leading-none tabular-nums text-accent font-kind'
+  const colon = compact
+    ? 'text-2xl md:text-3xl font-black leading-none text-accent/50 font-kind'
+    : 'text-5xl md:text-7xl font-black leading-none text-accent/50 font-kind'
+  const lbl = compact
+    ? 'text-[9px] uppercase tracking-widest mt-1 text-white/40 font-cb'
+    : 'text-xs uppercase tracking-widest mt-2 text-white/40 font-cb'
+
   return (
-    <div className="flex items-start gap-2 md:gap-3">
+    <div className={`flex items-start ${compact ? 'gap-1.5' : 'gap-2 md:gap-3'}`}>
       {units.map(({ label, value }, i) => (
-        <div key={label} className="flex items-start gap-2 md:gap-3">
+        <div key={label} className={`flex items-start ${compact ? 'gap-1.5' : 'gap-2 md:gap-3'}`}>
           <div className="text-center">
-            <div
-              className="text-5xl md:text-7xl font-black leading-none tabular-nums text-accent font-kind"
-              style={{ textShadow: `0 0 28px ${accentColour}77` }}
-            >
+            <div className={num} style={{ textShadow: `0 0 28px ${accentColour}77` }}>
               {value}
             </div>
-            <div className="text-xs uppercase tracking-widest mt-2 text-white/40 font-cb">
-              {label}
-            </div>
+            <div className={lbl}>{label}</div>
           </div>
-          {i < units.length - 1 && (
-            <div className="text-5xl md:text-7xl font-black leading-none text-accent/50 font-kind">
-              :
-            </div>
-          )}
+          {i < units.length - 1 && <div className={colon}>:</div>}
         </div>
       ))}
     </div>
