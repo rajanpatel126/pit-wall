@@ -41,6 +41,23 @@ export default function DashboardPage() {
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
 
+  const driverChip =
+    driver && team ? (
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
+          <span className="text-base">{driver.flag}</span>
+          <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
+          <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
+        </div>
+        <button
+          onClick={reset}
+          className="text-white/40 hover:text-white/70 transition-colors font-cb text-xs tracking-[0.2em] uppercase bg-transparent border-none cursor-pointer whitespace-nowrap"
+        >
+          / edit profile
+        </button>
+      </div>
+    ) : null
+
   useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => {
@@ -80,55 +97,40 @@ export default function DashboardPage() {
           style={{ background: `radial-gradient(ellipse at center, ${accentColour}22 0%, transparent 60%)` }}
         />
 
-        {/* Top row: live dot + nav + driver chip */}
-        <div className="relative z-[1] flex items-center justify-between flex-wrap gap-3">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.1 }}
-            className="flex items-center gap-2"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
-            <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase">
-              Live Edition · F1 2026
-            </span>
-          </motion.div>
+        {/* Top row: live dot + nav + driver chip (stacks on mobile) */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.15 }}
+          className="relative z-[1] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+        >
+          {/* Live label + (mobile) driver chip */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
+              <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase whitespace-nowrap">
+                Live Edition · F1 2026
+              </span>
+            </div>
+            <div className="lg:hidden">{driverChip}</div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.25 }}
-            className="flex items-center gap-6 flex-wrap"
-          >
-            <nav className="flex gap-6">
+          {/* Nav (horizontal scroll on mobile) + (desktop) driver chip */}
+          <div className="flex items-center gap-6 min-w-0">
+            <nav className="flex gap-5 overflow-x-auto whitespace-nowrap -mx-1 px-1 lg:overflow-visible lg:mx-0 lg:px-0">
               {NAV_LINKS.map(link => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="text-white/55 hover:text-accent transition-colors font-cb text-sm tracking-[0.2em] uppercase no-underline"
+                  className="flex-none text-white/55 hover:text-accent transition-colors font-cb text-sm tracking-[0.2em] uppercase no-underline"
                 >
                   {link.label}
                 </a>
               ))}
             </nav>
-
-            {driver && team && (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21]">
-                  <span className="text-base">{driver.flag}</span>
-                  <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
-                  <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
-                </div>
-                <button
-                  onClick={reset}
-                  className="text-white/40 hover:text-white/70 transition-colors font-cb text-xs tracking-[0.2em] uppercase bg-transparent border-none cursor-pointer"
-                >
-                  / edit profile
-                </button>
-              </div>
-            )}
-          </motion.div>
-        </div>
+            <div className="hidden lg:block flex-none">{driverChip}</div>
+          </div>
+        </motion.div>
 
         {/* Big name — typewriter, plays once ever */}
         <div className="relative z-[1] mt-8 md:mt-10">

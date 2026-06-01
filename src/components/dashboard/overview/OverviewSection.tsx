@@ -78,13 +78,13 @@ export default function OverviewSection() {
         </RevealItem>
       )}
 
-      {/* Upcoming — three equal cards matching the section width */}
+      {/* Upcoming — swipeable row on mobile, three equal cards on desktop */}
       {races.length > 0 && (
-        <RevealItem className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <RevealItem className="flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-1 px-1 pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
           {races.slice(nextRaceIndex + 1, nextRaceIndex + 4).map((r: any) => (
             <div
               key={r.round}
-              className="glass rounded-2xl p-6 md:p-7 border-t-2 border-t-white/10 flex flex-col justify-between min-h-[9rem]"
+              className="flex-none w-[78%] snap-start sm:w-auto glass rounded-2xl p-6 md:p-7 border-t-2 border-t-white/10 flex flex-col justify-between min-h-[9rem]"
             >
               <div className="text-xs uppercase tracking-widest mb-3 text-white/35 font-cb">
                 Round {r.round}

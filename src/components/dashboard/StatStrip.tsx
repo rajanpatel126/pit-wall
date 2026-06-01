@@ -25,15 +25,15 @@ function StatBlock({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.4 }}
-      className="flex-1 px-5 py-3 border-r border-white/[0.06]"
+      className="px-5 py-4 border-r border-b border-white/[0.06] md:border-b-0"
     >
-      <div className="text-[10px] uppercase tracking-widest mb-1 text-white/35 font-cb">
+      <div className="text-xs uppercase tracking-widest mb-1 text-white/45 font-cb">
         {label}
       </div>
-      <div className={`text-xl font-bold leading-tight font-kind tnum ${accent ? 'text-accent' : 'text-white'}`}>
+      <div className={`text-2xl font-bold leading-tight font-kind tnum ${accent ? 'text-accent' : 'text-white'}`}>
         {value}
       </div>
-      <div className="text-[10px] mt-0.5 text-white/40 font-cb">
+      <div className="text-xs mt-1 text-white/50 font-cb truncate">
         {sub}
       </div>
     </motion.div>
@@ -76,7 +76,7 @@ export default function StatStrip() {
   const myDriverInfo = DRIVERS.find(d => d.code === driverCode)
 
   return (
-    <div className="flex bg-surface border-b border-white/[0.06] min-h-16">
+    <div className="grid grid-cols-2 md:grid-cols-4 bg-surface border-b border-white/[0.06]">
       <StatBlock
         label="Championship Lead"
         value={leaderGap}

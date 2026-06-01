@@ -162,7 +162,8 @@ export default function CircuitCard({ race }: CircuitCardProps) {
               strokeLinecap="round"
               strokeLinejoin="round"
               initial={{ pathLength: reduce ? 1 : 0 }}
-              animate={{ pathLength: 1 }}
+              whileInView={{ pathLength: 1 }}
+              viewport={{ once: true, amount: 0.5 }}
               transition={{ duration: reduce ? 0 : 3.4, ease: 'easeInOut' }}
               style={{ filter: `drop-shadow(0 0 6px ${accentColour}88)` }}
             />
