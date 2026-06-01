@@ -1,6 +1,7 @@
 'use client'
 
 import useSWR from 'swr'
+import { motion, useReducedMotion } from 'framer-motion'
 import { usePitWallStore } from '@/lib/store'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 import Countdown from './Countdown'
@@ -10,6 +11,7 @@ const fetcher = (url: string) => fetch(url).then(r => r.json())
 
 export default function OverviewSection() {
   const { accentColour } = usePitWallStore()
+  const reduce = useReducedMotion()
   const { data } = useSWR('/api/schedule', fetcher, { refreshInterval: 600000 })
 
   const races = data?.races ?? []
@@ -80,7 +82,7 @@ export default function OverviewSection() {
 
       {/* Upcoming — stacked on mobile, three across on large screens. Starts with the next race. */}
       {nextRace && (
-        <RevealItem className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           {races.slice(nextRaceIndex, nextRaceIndex + 3).map((r: any, idx: number) => {
             const isNext = idx === 0
             const target = `${r.date}T${r.time ?? '14:00:00'}`
@@ -88,8 +90,12 @@ export default function OverviewSection() {
               .filter(Boolean)
               .join(' · ')
             return (
-              <div
+              <motion.div
                 key={r.round}
+                initial={reduce ? false : { opacity: 0, y: 24 }}
+                whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25, margin: '0px 0px -8% 0px' }}
+                transition={{ duration: 0.5, delay: idx * 0.12, ease: [0.22, 1, 0.36, 1] }}
                 className={`glass rounded-2xl p-6 md:p-7 flex flex-col justify-between gap-6 relative overflow-hidden ${
                   isNext ? 'border-t-2 border-t-accent' : 'border-t-2 border-t-white/10'
                 }`}
@@ -120,10 +126,10 @@ export default function OverviewSection() {
                 </div>
 
                 <Countdown targetDate={target} compact />
-              </div>
+              </motion.div>
             )
           })}
-        </RevealItem>
+        </div>
       )}
     </Reveal>
   )

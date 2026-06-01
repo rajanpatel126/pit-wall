@@ -44,7 +44,7 @@ export default function DashboardPage() {
   const driverPill =
     driver && team ? (
       <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
-        <span className="text-base">{driver.flag}</span>
+        <span className="text-base text-white">{driver.flag}</span>
         <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
         <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
       </div>
@@ -90,7 +90,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── HERO ── full 35vh, fluid font sizing */}
-      <header className="relative overflow-hidden min-h-[35vh] flex flex-col justify-between border-b border-white/[0.06] py-[clamp(1.25rem,4vh,2.5rem)] px-[clamp(1.25rem,5vw,5rem)]">
+      <header className="relative overflow-hidden flex flex-col gap-[clamp(2rem,6vh,4rem)] border-b border-white/[0.06] py-[clamp(1.75rem,5vh,3rem)] px-[clamp(1.25rem,5vw,5rem)]">
         {/* Team-accent bloom behind the hero */}
         <div
           aria-hidden
@@ -140,7 +140,7 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* Big name — typewriter, plays once ever */}
-        <div className="relative z-[1] mt-8 md:mt-10">
+        <div className="relative z-[1]">
           <HeroName userName={userName} accentColour={accentColour} />
         </div>
       </header>
