@@ -2,7 +2,7 @@
 
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
-import { TEAMS } from '@/lib/teams'
+import { constructorColour } from '@/lib/teams'
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
 
@@ -38,12 +38,7 @@ export default function Ticker() {
       <div className="flex-1 overflow-hidden">
         <div className="ticker-track flex items-center gap-0">
           {items.map((d: any, i: number) => {
-            const constructor = d.Constructors?.[0]
-            const teamKey = constructor?.constructorId
-            const team = Object.values(TEAMS).find(
-              t => t.id === teamKey || t.name.toLowerCase().includes(teamKey?.toLowerCase() ?? '')
-            )
-            const teamColour = team?.primary ?? '#ffffff'
+            const teamColour = constructorColour(d.Constructors?.[0]?.constructorId)
 
             return (
               <div
