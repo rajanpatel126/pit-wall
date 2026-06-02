@@ -2,7 +2,8 @@
 
 import { motion } from 'framer-motion'
 import useSWR from 'swr'
-import { TEAMS } from '@/lib/teams'
+import { constructorColour } from '@/lib/teams'
+import { usePitWallStore } from '@/lib/store'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
@@ -16,6 +17,7 @@ const COMPOUND_COLOURS: Record<string, string> = {
 }
 
 export default function LastRaceSection() {
+  const { driverCode } = usePitWallStore()
   const { data, isLoading } = useSWR('/api/last-race', fetcher, { refreshInterval: 600000 })
 
   const race = data?.race
@@ -28,8 +30,7 @@ export default function LastRaceSection() {
   const p3 = results[2]
   const fastestLap = results.find((r: any) => r.FastestLap?.rank === '1')
 
-  const getTeamColour = (constructorId: string) =>
-    Object.values(TEAMS).find(t => t.id === constructorId)?.primary ?? '#FFFFFF'
+  const getTeamColour = (constructorId: string) => constructorColour(constructorId)
 
   // Group stints by driver for top 3
   const top3Codes = [winner, p2, p3].filter(Boolean).map((r: any) => r.Driver?.code)
@@ -206,6 +207,49 @@ export default function LastRaceSection() {
                 <span className="text-[10px] uppercase tracking-wider text-white/40 font-cb">{compound}</span>
               </div>
             ))}
+          </div>
+        </RevealItem>
+      )}
+
+      {/* Full classification — every driver */}
+      {results.length > 0 && (
+        <RevealItem className="glass rounded-2xl border-t-2 border-t-accent overflow-hidden">
+          <div className="px-7 py-5 border-b border-white/[0.06]">
+            <div className="text-sm uppercase tracking-widest text-white/50 font-cb">
+              Full Classification · {results.length} Drivers
+            </div>
+          </div>
+          <div className="divide-y divide-white/[0.04]">
+            {results.map((r: any) => {
+              const colour = getTeamColour(r.Constructor?.constructorId)
+              const mine = r.Driver?.code === driverCode
+              return (
+                <div
+                  key={r.Driver?.driverId ?? r.position}
+                  className={`flex items-center gap-4 px-7 py-3 border-l-2 ${
+                    mine ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
+                  }`}
+                >
+                  <span className="w-7 text-right text-sm font-bold tabular-nums text-white/60">
+                    {r.positionText}
+                  </span>
+                  <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-sm font-bold ${mine ? 'text-accent' : 'text-white'}`}>
+                      {r.Driver?.givenName?.[0]}. {r.Driver?.familyName}
+                      {mine && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>}
+                    </div>
+                    <div className="text-xs text-white/40">{r.Constructor?.name}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm tnum text-white/70 font-cb">
+                      {r.Time?.time ?? r.status}
+                    </div>
+                    <div className="text-xs text-white/30 font-cb">{r.points} pts</div>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </RevealItem>
       )}

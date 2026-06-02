@@ -96,7 +96,7 @@ export default function OverviewSection() {
                 whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25, margin: '0px 0px -8% 0px' }}
                 transition={{ duration: 0.5, delay: idx * 0.12, ease: [0.22, 1, 0.36, 1] }}
-                className={`glass rounded-2xl p-6 md:p-7 flex flex-col justify-between gap-6 relative overflow-hidden ${
+                className={`glass rounded-2xl p-6 md:p-7 flex flex-row items-center justify-between gap-4 relative overflow-hidden lg:flex-col lg:items-stretch lg:justify-between lg:gap-6 ${
                   isNext ? 'border-t-2 border-t-accent' : 'border-t-2 border-t-white/10'
                 }`}
                 style={
@@ -125,7 +125,9 @@ export default function OverviewSection() {
                   <div className="text-sm mt-1 text-white/50 font-cb">{loc}</div>
                 </div>
 
-                <Countdown targetDate={target} compact />
+                <div className="flex-none">
+                  <Countdown targetDate={target} compact />
+                </div>
               </motion.div>
             )
           })}

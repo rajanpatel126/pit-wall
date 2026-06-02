@@ -18,17 +18,17 @@ export interface Driver {
 }
 
 export const TEAMS: Record<string, Team> = {
-  ferrari: { id: 'ferrari', name: 'Scuderia Ferrari', shortName: 'Ferrari', primary: '#EF1A2D', accent: '#FFF200' },
-  mercedes: { id: 'mercedes', name: 'Mercedes-AMG Petronas', shortName: 'Mercedes', primary: '#00A19B', accent: '#C8CCCE' },
-  mclaren: { id: 'mclaren', name: 'McLaren F1 Team', shortName: 'McLaren', primary: '#FF8000', accent: '#000000' },
-  redbull: { id: 'redbull', name: 'Oracle Red Bull Racing', shortName: 'Red Bull', primary: '#223971', accent: '#E30118' },
-  astonmartin: { id: 'astonmartin', name: 'Aston Martin Aramco F1', shortName: 'Aston Martin', primary: '#006F62', accent: '#CEDC00' },
-  alpine: { id: 'alpine', name: 'BWT Alpine F1 Team', shortName: 'Alpine', primary: '#2173B8', accent: '#FF69B4' },
-  williams: { id: 'williams', name: 'Atlassian Williams Racing', shortName: 'Williams', primary: '#0057B8', accent: '#FFFFFF' },
-  haas: { id: 'haas', name: 'MoneyGram Haas F1 Team', shortName: 'Haas', primary: '#E6002B', accent: '#FFFFFF' },
+  ferrari: { id: 'ferrari', name: 'Scuderia Ferrari', shortName: 'Ferrari', primary: '#E8002D', accent: '#FFF200' },
+  mercedes: { id: 'mercedes', name: 'Mercedes-AMG Petronas', shortName: 'Mercedes', primary: '#27F4D2', accent: '#C8CCCE' },
+  mclaren: { id: 'mclaren', name: 'McLaren F1 Team', shortName: 'McLaren', primary: '#FF8000', accent: '#47C7FC' },
+  redbull: { id: 'redbull', name: 'Oracle Red Bull Racing', shortName: 'Red Bull', primary: '#3671C6', accent: '#E30118' },
+  astonmartin: { id: 'astonmartin', name: 'Aston Martin Aramco F1', shortName: 'Aston Martin', primary: '#229971', accent: '#CEDC00' },
+  alpine: { id: 'alpine', name: 'BWT Alpine F1 Team', shortName: 'Alpine', primary: '#FF87BC', accent: '#0093CC' },
+  williams: { id: 'williams', name: 'Atlassian Williams Racing', shortName: 'Williams', primary: '#1868DB', accent: '#FFFFFF' },
+  haas: { id: 'haas', name: 'MoneyGram Haas F1 Team', shortName: 'Haas', primary: '#B6BABD', accent: '#E6002B' },
   audi: { id: 'audi', name: 'Audi F1 Team', shortName: 'Audi', primary: '#F50537', accent: '#C0C0C0' },
-  racingbulls: { id: 'racingbulls', name: 'Visa Cash App Racing Bulls', shortName: 'Racing Bulls', primary: '#1469BC', accent: '#FFFFFF' },
-  cadillac: { id: 'cadillac', name: 'Cadillac F1 Team', shortName: 'Cadillac', primary: '#2E4FA0', accent: '#C0A060' },
+  racingbulls: { id: 'racingbulls', name: 'Visa Cash App Racing Bulls', shortName: 'Racing Bulls', primary: '#6692FF', accent: '#FFFFFF' },
+  cadillac: { id: 'cadillac', name: 'Cadillac F1 Team', shortName: 'Cadillac', primary: '#C9A24B', accent: '#2E4FA0' },
 }
 
 export const DRIVERS: Driver[] = [
@@ -43,7 +43,7 @@ export const DRIVERS: Driver[] = [
   { code: 'ALO', number: 14, firstName: 'Fernando', lastName: 'Alonso', teamId: 'astonmartin', nationality: 'Spanish', flag: '🇪🇸', tagline: 'Aston Martin · Silverstone · El Plan eternal' },
   { code: 'STR', number: 18, firstName: 'Lance', lastName: 'Stroll', teamId: 'astonmartin', nationality: 'Canadian', flag: '🇨🇦', tagline: 'Aston Martin · Silverstone · Green machine' },
   { code: 'GAS', number: 10, firstName: 'Pierre', lastName: 'Gasly', teamId: 'alpine', nationality: 'French', flag: '🇫🇷', tagline: 'Alpine · Enstone · Tricolore warrior' },
-  { code: 'DRU', number: 7, firstName: 'Jack', lastName: 'Doohan', teamId: 'alpine', nationality: 'Australian', flag: '🇦🇺', tagline: 'Alpine · Enstone · Aussie charger' },
+  { code: 'COL', number: 43, firstName: 'Franco', lastName: 'Colapinto', teamId: 'alpine', nationality: 'Argentine', flag: '🇦🇷', tagline: 'Alpine · Enstone · Argentina\'s charger' },
   { code: 'ALB', number: 23, firstName: 'Alexander', lastName: 'Albon', teamId: 'williams', nationality: 'Thai', flag: '🇹🇭', tagline: 'Williams · Grove · Thai-British force' },
   { code: 'SAI', number: 55, firstName: 'Carlos', lastName: 'Sainz', teamId: 'williams', nationality: 'Spanish', flag: '🇪🇸', tagline: 'Williams · Grove · Smooth operator' },
   { code: 'OCO', number: 31, firstName: 'Esteban', lastName: 'Ocon', teamId: 'haas', nationality: 'French', flag: '🇫🇷', tagline: 'Haas · Kannapolis · Fighting spirit' },
@@ -64,4 +64,23 @@ export function getTeamByDriverCode(code: string): Team | undefined {
 
 export function getAccentColour(teamId: string): string {
   return TEAMS[teamId]?.primary ?? '#E30118'
+}
+
+// Jolpica/Ergast constructorIds don't all match our team ids (e.g. red_bull, aston_martin, rb).
+const CONSTRUCTOR_ID_ALIASES: Record<string, string> = {
+  red_bull: 'redbull',
+  aston_martin: 'astonmartin',
+  rb: 'racingbulls',
+  racing_bulls: 'racingbulls',
+  sauber: 'audi',
+  kick_sauber: 'audi',
+}
+
+export function teamFromConstructorId(constructorId?: string): Team | undefined {
+  if (!constructorId) return undefined
+  return TEAMS[CONSTRUCTOR_ID_ALIASES[constructorId] ?? constructorId]
+}
+
+export function constructorColour(constructorId?: string): string {
+  return teamFromConstructorId(constructorId)?.primary ?? '#FFFFFF'
 }

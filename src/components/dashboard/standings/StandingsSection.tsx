@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
-import { TEAMS } from '@/lib/teams'
+import { constructorColour } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
@@ -28,10 +28,7 @@ export default function StandingsSection() {
   const drivers = data?.drivers ?? []
   const constructors = data?.constructors ?? []
 
-  const getTeamColour = (constructorId: string) => {
-    const team = Object.values(TEAMS).find(t => t.id === constructorId)
-    return team?.primary ?? '#FFFFFF'
-  }
+  const getTeamColour = (constructorId: string) => constructorColour(constructorId)
 
   const isMyDriver = (code: string) => code === driverCode
 
@@ -58,7 +55,7 @@ export default function StandingsSection() {
           </div>
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
-            {drivers.slice(0, 20).map((d: any) => {
+            {drivers.map((d: any) => {
               const code = d.Driver?.code
               const myDriver = isMyDriver(code)
               const colour = getTeamColour(d.Constructors?.[0]?.constructorId)
