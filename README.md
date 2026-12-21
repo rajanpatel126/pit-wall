@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Pit Wall
 
-## Getting Started
+A personalized Formula 1 dashboard for the 2026 season. Choose a favorite driver to follow race schedules, standings, results, driver statistics and paddock news in a team-themed dashboard.
 
-First, run the development server:
+## Getting started
 
-```bash
+Use Node.js 24 LTS and npm. The lockfile pins the dependency tree for reproducible installs.
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) and complete onboarding. No environment variables or database setup are currently required. Internet access is needed for dependencies, the Geist font and live data.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+On Windows, use `npm.cmd` in PowerShell if the npm script is blocked by execution policy.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Commands
 
-## Learn More
+| Command | Purpose |
+| --- | --- |
+| `npm ci` | Install dependencies from the lockfile |
+| `npm run dev` | Start Next.js with hot reload |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Compile and type-check the production app |
+| `npm start` | Serve the production build |
 
-To learn more about Next.js, take a look at the following resources:
+## Project structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Path | Responsibility |
+| --- | --- |
+| `src/app/` | Next.js App Router pages, layout and global theme |
+| `src/app/api/` | Server-side data endpoints |
+| `src/components/onboarding/` | Name and favorite-driver selection |
+| `src/components/dashboard/` | Dashboard sections and navigation |
+| `src/components/ui/`, `src/components/motion/` | Shared UI and animation components |
+| `src/lib/` | Driver/team metadata, profile store and utilities |
+| `src/types/` | External API types |
+| `public/fonts/` | Local brand fonts |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The stack is Next.js 16, React 19, TypeScript, Tailwind CSS 4, SWR, Zustand, Framer Motion and shadcn/ui.
 
-## Deploy on Vercel
+## Data and profiles
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The app uses Jolpica for standings, schedules and race results, OpenF1 for sessions and telemetry, Motorsport.com RSS for news, and public circuit GeoJSON for track maps. Most requests go through local API routes, which use Next.js fetch revalidation. An unavailable external service may leave parts of the dashboard empty.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Profiles are persisted in the browser via Zustand under `pit-wall-profile`. Use **edit profile** on the dashboard to start onboarding again. The app currently targets 2026, including its local roster in `src/lib/teams.ts` and season-specific API queries.
+
+## Working together
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the shared Git and review workflow and [AGENTS.md](AGENTS.md) for repository-specific instructions for AI coding tools.

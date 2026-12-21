@@ -1,0 +1,35 @@
+# Repository guide for coding agents
+
+Read `README.md` for setup and `CONTRIBUTING.md` for the shared development workflow.
+
+## Architecture
+
+- `/` renders onboarding (logo, name, favorite driver). `/dashboard` renders the personalized dashboard and redirects incomplete profiles to onboarding.
+- `src/lib/store.ts` owns the persisted browser profile (`pit-wall-profile`). Preserve existing saved profiles when changing store fields, hydration or onboarding.
+- `src/lib/teams.ts` owns driver and team metadata, colors and constructor ID aliases. Reuse its lookup functions wherever upstream constructor IDs are displayed.
+- `src/app/api/*/route.ts` exposes server-side data to dashboard components using SWR. External API types live in `src/types/`.
+- `src/app/globals.css` and `src/app/layout.tsx` define the theme, fonts and team colors. Reuse current CSS variables, shared components and animation primitives.
+
+## Development expectations
+
+- Install with `npm ci`. Use npm for dependency changes and update the lockfile with them. Prefer the existing stack and components.
+- Follow surrounding TypeScript and React conventions. Use strict types for new code and narrow uncertain upstream data at the boundary. Use client components when browser state, effects or interaction require them.
+- Read relevant callers and API contracts before editing. Keep changes focused and preserve unrelated behavior and work in progress.
+- Use `@/` imports for cross-directory imports. Keep feature-specific code within its existing dashboard or onboarding section.
+- Consider responsive behavior, keyboard navigation, reduced motion, contrast and loading, error and empty states. Verify mobile and desktop when changing UI.
+- Keep secrets in ignored environment files and out of client bundles, logs and commits. Document new configuration requirements.
+
+## Formula 1 data
+
+- Preserve the distinction between driver codes, driver IDs, team IDs and upstream constructor IDs. Reuse the established aliases.
+- When combining Jolpica and OpenF1 data, match the actual race/session instead of assuming each provider's latest response refers to the same event.
+- Consider race weekends, completed races, the offseason, missing results, API errors and rate limits. Keep missing values distinct from zero and avoid fabricated statistics.
+- Preserve appropriate fetch revalidation and SWR refresh intervals. Avoid redundant upstream requests. Changes to season handling should account for API queries, local roster and displayed season labels together.
+
+## Before handing off a change
+
+1. Review the diff for unintended changes and check affected callers.
+2. Run `npm run lint` and `npm run build`. Fix regressions caused by the change and report existing failures or checks that could not run.
+3. For interactive changes, smoke-test the relevant route and profile lifecycle. For data changes, verify response shapes and failure/empty cases. Add focused regression tests when useful and feasible.
+4. Update setup, architecture or configuration documentation when the change makes it inaccurate. Keep guidance grounded in the current code.
+5. Summarize what changed, verification performed and remaining issues. Keep commits, pushes and pull requests within the authorization given by the developer.
