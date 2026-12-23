@@ -1,0 +1,74 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import useSWR from 'swr'
+import { Play, Pause, RotateCcw, Flag } from 'lucide-react'
+import { fetchJson } from '@/lib/api-client'
+import { seasonUrl } from '@/lib/season'
+import { useSeason } from '@/lib/use-season'
+import { raceDayPassed } from '@/lib/race-time'
+import { formatElapsed, positionsAt, type ReplayData } from '@/lib/replay'
+import type { ScheduleResponse } from '@/types/jolpica'
+
+function ReplayPlayer({ data }: { data: ReplayData }) {
+  const [elapsed, setElapsed] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(20)
+  const ended = elapsed >= data.duration
+  const positions = useMemo(() => positionsAt(data.events, elapsed), [data.events, elapsed])
+  const notice = data.notices.filter(item => item.time <= elapsed).at(-1)
+
+  useEffect(() => {
+    if (!playing || ended) return
+    let previousTick = performance.now()
+    const timer = setInterval(() => {
+      const now = performance.now()
+      const delta = (now - previousTick) / 1000
+      previousTick = now
+      setElapsed(previous => Math.min(data.duration, previous + speed * delta))
+    }, 100)
+    return () => clearInterval(timer)
+  }, [playing, ended, speed, data.duration])
+
+  return (
+    <div className="mt-6 space-y-4">
+      <div className="rounded-xl border border-white/10 bg-base p-4">
+        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-white/60">Historical OpenF1 position updates</p></div><p className="font-mono text-white tabular-nums text-sm">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p></div>
+        <input type="range" min={0} max={data.duration} step={1} value={Math.floor(elapsed)} onChange={event => setElapsed(Number(event.target.value))} aria-label="Replay timeline" className="w-full mt-4 accent-accent cursor-pointer" />
+        <div className="flex flex-wrap items-center gap-3 mt-3">
+          <button type="button" onClick={() => { if (ended) { setElapsed(0); setPlaying(true) } else setPlaying(value => !value) }} className="inline-flex gap-2 items-center px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent">{playing && !ended ? <><Pause size={16} />Pause</> : <><Play size={16} />{ended ? 'Replay' : 'Play'}</>}</button>
+          <button type="button" onClick={() => { setPlaying(false); setElapsed(0) }} className="inline-flex gap-2 items-center px-3 py-2 rounded-lg border border-white/15 text-white"><RotateCcw size={15} />Restart</button>
+          <label htmlFor="replay-speed" className="text-sm text-white/60">Speed</label><select id="replay-speed" value={speed} onChange={event => setSpeed(Number(event.target.value))} className="bg-surface border border-white/15 rounded-lg px-2 py-2 text-white">{[1, 5, 20, 60, 120].map(value => <option key={value} value={value}>{value}×</option>)}</select>
+        </div>
+      </div>
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
+        <div className="rounded-xl border border-white/10 overflow-hidden"><div className="p-3 border-b border-white/10 text-white/65 text-xs uppercase tracking-widest font-cb">Timing tower</div><ol className="divide-y divide-white/10">{positions.map(row => {
+          const driver = data.drivers.find(item => item.number === row.driver)
+          return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className="w-8 text-right font-mono text-white/65">P{row.position}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-white/70 truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
+        })}</ol>{positions.length === 0 && <p className="p-4 text-white/60">Waiting for the first recorded position.</p>}</div>
+        <div className="rounded-xl border border-white/10 p-4"><h3 className="flex gap-2 items-center font-semibold text-white"><Flag size={16} aria-hidden="true" />Race control</h3>{notice ? <div className="mt-4"><p className="text-xs text-white/60">{formatElapsed(notice.time)} · {notice.category}</p><p className="mt-2 text-white">{notice.message}</p></div> : <p className="mt-4 text-sm text-white/60">No recorded message at this point.</p>}<p className="mt-6 text-xs text-white/50">The tower displays the latest recorded position for each car at the chosen time. Updates may arrive at different timestamps.</p></div>
+      </div>
+    </div>
+  )
+}
+
+export default function RaceReplay() {
+  const { season } = useSeason()
+  const [selected, setSelected] = useState<{ season: number; round: string } | null>(null)
+  const [loaded, setLoaded] = useState<{ season: number; round: string } | null>(null)
+  const { data: schedule } = useSWR(seasonUrl('/api/schedule', season), fetchJson<ScheduleResponse>, { refreshInterval: 600_000 })
+  const races = schedule?.races.filter(race => raceDayPassed(race)) ?? []
+  const round = selected?.season === season && races.some(race => race.round === selected.round) ? selected.round : races.at(-1)?.round
+  const loadKey = loaded?.season === season && loaded.round === round && season >= 2023 ? seasonUrl(`/api/replay?round=${encodeURIComponent(loaded.round)}`, season) : null
+  const { data, error, isLoading } = useSWR(loadKey, fetchJson<ReplayData>, { revalidateOnFocus: false, errorRetryCount: 0 })
+
+  return (
+    <section aria-labelledby="replay-title" className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent">
+      <h2 id="replay-title" className="text-2xl font-bold text-white">Race replay</h2><p className="text-sm text-white/60 mt-1">Replay historical timing at your own speed. Available for recorded races since 2023.</p>
+      {season < 2023 || races.length === 0 ? <p className="mt-5 text-white/65">No eligible historical races in this season.</p> : <div className="flex flex-wrap gap-3 items-end mt-5"><div className="flex flex-col gap-1 w-full sm:w-auto"><label htmlFor="replay-round" className="text-xs text-white/65">Select a race</label><select id="replay-round" value={round} onChange={event => setSelected({ season, round: event.target.value })} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">{races.map(race => <option key={race.round} value={race.round}>{race.raceName}</option>)}</select></div><button type="button" onClick={() => round && setLoaded({ season, round })} className="px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent font-semibold">Load race replay</button></div>}
+      {isLoading && <p role="status" className="text-white/65 mt-5">Loading recorded timing…</p>}
+      {error && <p role="status" className="text-white/65 mt-5">Replay data is currently unavailable for this race.</p>}
+      {data && <ReplayPlayer key={`${data.season}-${data.round}`} data={data} />}
+    </section>
+  )
+}

@@ -57,6 +57,8 @@ Championship progression loads race and sprint scoring data on demand for the to
 
 Calendar export supports `.ics` downloads and a subscription URL that can be added to a calendar application. Choose a 15-, 30- or 60-minute calendar reminder for timed sessions. Calendar clients control actual notification delivery and subscription refresh intervals; date-only schedules export all-day entries without fabricated start times.
 
+Race replay matches the selected race to its historical OpenF1 race session (2023 onward), loads position updates and available race-control messages, and provides playback, scrubbing, adjustable speed and a timing tower. Timing data is requested only when a user loads a replay.
+
 ## Working together
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the shared Git and review workflow and [AGENTS.md](AGENTS.md) for repository-specific instructions for AI coding tools.

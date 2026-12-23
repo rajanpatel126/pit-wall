@@ -26,6 +26,7 @@ const OverviewSection = dyn(() => import('@/components/dashboard/overview/Overvi
 const StandingsSection = dyn(() => import('@/components/dashboard/standings/StandingsSection'))
 const ChampionshipProgression = dyn(() => import('@/components/dashboard/standings/ChampionshipProgression'))
 const LastRaceSection = dyn(() => import('@/components/dashboard/last-race/LastRaceSection'))
+const RaceReplay = dyn(() => import('@/components/dashboard/replay/RaceReplay'))
 const CalendarSection = dyn(() => import('@/components/dashboard/calendar/CalendarSection'))
 const PaddockIntel = dyn(() => import('@/components/dashboard/paddock/PaddockIntel'))
 
@@ -34,6 +35,7 @@ const NAV_LINKS = [
   { label: 'Your Driver', href: '#driver' },
   { label: 'Standings', href: '#standings' },
   { label: 'Last Race', href: '#last-race' },
+  { label: 'Replay', href: '#replay' },
   { label: 'Calendar', href: '#calendar' },
   { label: 'Paddock Intel', href: '#paddock' },
 ]
@@ -167,6 +169,7 @@ export default function DashboardPage() {
         <section id="driver" className="space-y-6"><DriverSpotlight /><TeammateBattle /></section>
         <section id="standings" className="space-y-6"><StandingsSection /><ChampionshipProgression /></section>
         <section id="last-race"><LastRaceSection /></section>
+        <section id="replay"><RaceReplay /></section>
         <section id="calendar"><CalendarSection /></section>
         <section id="paddock"><PaddockIntel /></section>
       </main>

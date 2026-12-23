@@ -2,6 +2,7 @@ import { JOLPICA_BASE, OPENF1_BASE, seasonRoute, upstreamJson } from '@/lib/upst
 import type { JolpicaResponse } from '@/types/jolpica'
 import type { OpenF1Session, OpenF1Stint, OpenF1Weather } from '@/types/openf1'
 import { currentSeason } from '@/lib/season'
+import { matchRaceSession } from '@/lib/openf1-session'
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, race: null, weather: null, stints: [] }
@@ -14,8 +15,7 @@ export const GET = seasonRoute(async season => {
     try {
       const sessions = await upstreamJson<OpenF1Session[]>(`${OPENF1_BASE}/sessions?year=${season}&session_type=Race`)
       // Match the race's UTC date rather than the provider's independently latest session.
-      const matches = sessions.filter(session => session.date_start?.slice(0, 10) === race.date)
-      const session = matches.length === 1 ? matches[0] : undefined
+      const session = matchRaceSession(race, sessions)
       if (session && Number.isSafeInteger(session.session_key)) {
         const [weatherResult, stintResult] = await Promise.allSettled([
           upstreamJson<OpenF1Weather[]>(`${OPENF1_BASE}/weather?session_key=${session.session_key}`),
