@@ -27,11 +27,13 @@ const StandingsSection = dyn(() => import('@/components/dashboard/standings/Stan
 const ChampionshipProgression = dyn(() => import('@/components/dashboard/standings/ChampionshipProgression'))
 const LastRaceSection = dyn(() => import('@/components/dashboard/last-race/LastRaceSection'))
 const RaceReplay = dyn(() => import('@/components/dashboard/replay/RaceReplay'))
+const LiveRaceCentre = dyn(() => import('@/components/dashboard/live/LiveRaceCentre'))
 const CalendarSection = dyn(() => import('@/components/dashboard/calendar/CalendarSection'))
 const PaddockIntel = dyn(() => import('@/components/dashboard/paddock/PaddockIntel'))
 
 const NAV_LINKS = [
   { label: 'Race Weekend', href: '#overview' },
+  { label: 'Live Timing', href: '#live' },
   { label: 'Your Driver', href: '#driver' },
   { label: 'Standings', href: '#standings' },
   { label: 'Last Race', href: '#last-race' },
@@ -166,6 +168,7 @@ export default function DashboardPage() {
       {/* Scrollable sections */}
       <main className="max-w-[90rem] mx-auto flex flex-col py-[clamp(2rem,5vw,4rem)] px-[clamp(1.25rem,5vw,5rem)] gap-[clamp(3rem,8vw,6rem)]">
         <section id="overview"><OverviewSection /></section>
+        <section id="live"><LiveRaceCentre /></section>
         <section id="driver" className="space-y-6"><DriverSpotlight /><TeammateBattle /></section>
         <section id="standings" className="space-y-6"><StandingsSection /><ChampionshipProgression /></section>
         <section id="last-race"><LastRaceSection /></section>
