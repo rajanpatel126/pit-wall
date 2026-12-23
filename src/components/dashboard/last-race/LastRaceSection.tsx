@@ -6,7 +6,10 @@ import { constructorColour } from '@/lib/teams'
 import { usePitWallStore } from '@/lib/store'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import { seasonUrl } from '@/lib/season'
+import type { LastRaceResponse } from '@/types/openf1'
 
 const COMPOUND_COLOURS: Record<string, string> = {
   SOFT: '#E8002D',
@@ -17,8 +20,9 @@ const COMPOUND_COLOURS: Record<string, string> = {
 }
 
 export default function LastRaceSection() {
+  const { season } = useSeason()
   const { driverCode } = usePitWallStore()
-  const { data, isLoading } = useSWR('/api/last-race', fetcher, { refreshInterval: 600000 })
+  const { data, isLoading, error } = useSWR(seasonUrl('/api/last-race', season), fetchJson<LastRaceResponse>, { refreshInterval: 600000 })
 
   const race = data?.race
   const results = race?.Results ?? []
@@ -28,16 +32,16 @@ export default function LastRaceSection() {
   const winner = results[0]
   const p2 = results[1]
   const p3 = results[2]
-  const fastestLap = results.find((r: any) => r.FastestLap?.rank === '1')
+  const fastestLap = results.find((r) => r.FastestLap?.rank === '1')
 
   const getTeamColour = (constructorId: string) => constructorColour(constructorId)
 
   // Group stints by driver for top 3
-  const top3Codes = [winner, p2, p3].filter(Boolean).map((r: any) => r.Driver?.code)
+  const top3Codes = [winner, p2, p3].filter(Boolean).map((r) => r.Driver?.code)
   const top3Stints = top3Codes.map((code: string) => ({
     code,
-    stints: stints.filter((s: any) => {
-      const result = results.find((r: any) => r.Driver?.code === code)
+    stints: stints.filter((s) => {
+      const result = results.find((r) => r.Driver?.code === code)
       return s.driver_number === parseInt(result?.number ?? '0')
     }),
   }))
@@ -49,7 +53,7 @@ export default function LastRaceSection() {
   }
 
   if (!race) {
-    return <div className="flex items-center justify-center h-64 text-white/30">No race data yet this season.</div>
+    return <div className="flex items-center justify-center h-64 text-white/60">{error ? 'Race results temporarily unavailable.' : 'No race data yet this season.'}</div>
   }
 
   const winnerColour = getTeamColour(winner?.Constructor?.constructorId)
@@ -88,7 +92,7 @@ export default function LastRaceSection() {
 
             {/* P2 P3 */}
             <div className="flex gap-3">
-              {[p2, p3].map((r: any, i: number) =>
+              {[p2, p3].map((r, i: number) =>
                 r ? (
                   <div
                     key={r.Driver?.code}
@@ -160,7 +164,7 @@ export default function LastRaceSection() {
           </div>
           <div className="space-y-3">
             {top3Stints.map(({ code, stints: driverStints }) => {
-              const result = results.find((r: any) => r.Driver?.code === code)
+              const result = results.find((r) => r.Driver?.code === code)
               if (!result) return null
               return (
                 <div key={code} className="flex items-center gap-3">
@@ -170,7 +174,7 @@ export default function LastRaceSection() {
                   </div>
                   <div className="flex-1 flex h-6 rounded overflow-hidden gap-0.5">
                     {driverStints.length > 0 ? (
-                      driverStints.map((s: any) => {
+                      driverStints.map((s) => {
                         const lapSpan = (s.lap_end - s.lap_start + 1) / totalLaps
                         return (
                           <motion.div
@@ -220,7 +224,7 @@ export default function LastRaceSection() {
             </div>
           </div>
           <div className="divide-y divide-white/[0.04]">
-            {results.map((r: any) => {
+            {results.map((r) => {
               const colour = getTeamColour(r.Constructor?.constructorId)
               const mine = r.Driver?.code === driverCode
               return (

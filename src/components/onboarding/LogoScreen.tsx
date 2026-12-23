@@ -40,7 +40,7 @@ export default function LogoScreen({ onComplete }: LogoScreenProps) {
           The Pit Wall
         </h1>
         <p className="mt-3 text-sm tracking-[0.3em] uppercase text-white/35 font-cb">
-          F1 2026 · Live Edition
+          Formula 1 · The Season Ahead
         </p>
       </motion.div>
 

@@ -1,13 +1,9 @@
-import { NextResponse } from 'next/server'
+import { OPENF1_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
+import type { OpenF1Session } from '@/types/openf1'
 
-const OPENF1_BASE = 'https://api.openf1.org/v1'
-
-export async function GET() {
-  const res = await fetch(`${OPENF1_BASE}/sessions?year=2026&session_type=Race`, {
-    next: { revalidate: 60 },
-  })
-  const data = await res.json()
-  const latest = data?.[data.length - 1] ?? null
-
-  return NextResponse.json({ session: latest })
-}
+export const GET = seasonRoute(async season => {
+  if (season < 2023) return { season, session: null }
+  const sessions = await upstreamJson<OpenF1Session[]>(`${OPENF1_BASE}/sessions?year=${season}&session_type=Race`, 60)
+  const session = sessions.filter(s => Date.parse(s.date_start) <= Date.now()).sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start))[0] ?? null
+  return { season, session }
+})

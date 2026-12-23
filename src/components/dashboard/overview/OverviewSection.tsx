@@ -7,20 +7,25 @@ import { Reveal, RevealItem } from '@/components/motion/reveal'
 import Countdown from './Countdown'
 import CircuitCard from './CircuitCard'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import { seasonUrl } from '@/lib/season'
+import type { ScheduleResponse } from '@/types/jolpica'
+import { raceDayPassed, sessionStart, formatRaceDate } from '@/lib/race-time'
 
 export default function OverviewSection() {
+  const { season } = useSeason()
   const { accentColour } = usePitWallStore()
   const reduce = useReducedMotion()
-  const { data } = useSWR('/api/schedule', fetcher, { refreshInterval: 600000 })
+  const { data, error, isLoading } = useSWR(seasonUrl('/api/schedule', season), fetchJson<ScheduleResponse>, { refreshInterval: 600000 })
 
   const races = data?.races ?? []
   const now = new Date()
 
-  const nextRace = races.find((r: any) => new Date(`${r.date}T${r.time ?? '00:00:00'}`) > now)
-  const nextRaceIndex = races.indexOf(nextRace)
+  const nextRace = races.find(r => !raceDayPassed(r, now))
+  const nextRaceIndex = nextRace ? races.indexOf(nextRace) : -1
 
-  const targetDate = nextRace ? `${nextRace.date}T${nextRace.time ?? '14:00:00'}` : null
+  const targetDate = nextRace ? sessionStart(nextRace.date, nextRace.time) : null
 
   return (
     <Reveal className="space-y-5">
@@ -29,7 +34,7 @@ export default function OverviewSection() {
         <div className="flex items-center gap-3">
           <div className="w-1 h-5 rounded-full bg-accent" />
           <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
-            Round {nextRaceIndex + 1} · Up Next
+            {nextRace ? `Round ${nextRace.round} · Up Next` : `${season} season`}
           </span>
         </div>
       </RevealItem>
@@ -59,11 +64,9 @@ export default function OverviewSection() {
                 <div className="text-sm tracking-[0.25em] uppercase mb-5 text-white/40 font-cb">
                   Lights out in
                 </div>
-                {targetDate && <Countdown targetDate={targetDate} />}
+                {targetDate ? <Countdown targetDate={targetDate} /> : <p className="text-white/70">Start time to be confirmed</p>}
                 <div className="text-sm text-white/45 font-cb mt-6 tnum">
-                  {new Date(targetDate!).toLocaleDateString('en-GB', {
-                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-                  })}
+                  {formatRaceDate(nextRace.date)}
                 </div>
               </div>
             </div>
@@ -76,16 +79,16 @@ export default function OverviewSection() {
         </RevealItem>
       ) : (
         <RevealItem className="glass rounded-xl p-12 text-center text-white/30">
-          Loading next race…
+          {isLoading ? 'Loading schedule…' : error ? 'Schedule temporarily unavailable.' : races.length ? 'Season complete. Select another season to explore its calendar.' : 'Schedule has not been published yet.'}
         </RevealItem>
       )}
 
       {/* Upcoming — stacked on mobile, three across on large screens. Starts with the next race. */}
       {nextRace && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-          {races.slice(nextRaceIndex, nextRaceIndex + 3).map((r: any, idx: number) => {
+          {races.slice(nextRaceIndex, nextRaceIndex + 3).map((r, idx: number) => {
             const isNext = idx === 0
-            const target = `${r.date}T${r.time ?? '14:00:00'}`
+            const target = sessionStart(r.date, r.time)
             const loc = [r.Circuit?.Location?.country, r.Circuit?.Location?.locality]
               .filter(Boolean)
               .join(' · ')
@@ -126,7 +129,7 @@ export default function OverviewSection() {
                 </div>
 
                 <div className="flex-none">
-                  <Countdown targetDate={target} compact />
+                  {target ? <Countdown targetDate={target} compact /> : <span className="text-sm text-white/60">{formatRaceDate(r.date)} · Time TBC</span>}
                 </div>
               </motion.div>
             )

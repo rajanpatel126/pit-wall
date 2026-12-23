@@ -1,34 +1,31 @@
-import { NextResponse } from 'next/server'
+import { JOLPICA_BASE, OPENF1_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
+import type { JolpicaResponse } from '@/types/jolpica'
+import type { OpenF1Session, OpenF1Stint, OpenF1Weather } from '@/types/openf1'
 
-const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1'
-const OPENF1_BASE = 'https://api.openf1.org/v1'
+export const GET = seasonRoute(async season => {
+  const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/last/results.json?limit=100`)
+  const race = data.MRData.RaceTable?.Races[0] ?? null
+  let weather: OpenF1Weather | null = null
+  let stints: OpenF1Stint[] = []
 
-export async function GET() {
-  const resultsRes = await fetch(`${JOLPICA_BASE}/2026/last/results.json`, {
-    next: { revalidate: 600 },
-  })
-  const resultsData = await resultsRes.json()
-  const race = resultsData?.MRData?.RaceTable?.Races?.[0] ?? null
-
-  let weather = null
-  let stints = null
-
-  if (race) {
-    const [weatherRes, stintsRes] = await Promise.all([
-      fetch(
-        `${OPENF1_BASE}/weather?meeting_key=latest&session_key=latest`,
-        { next: { revalidate: 600 } }
-      ),
-      fetch(
-        `${OPENF1_BASE}/stints?session_key=latest`,
-        { next: { revalidate: 600 } }
-      ),
-    ])
-    const weatherData = await weatherRes.json()
-    const stintsData = await stintsRes.json()
-    weather = weatherData?.[weatherData.length - 1] ?? null
-    stints = stintsData ?? []
+  if (race && season >= 2023) {
+    try {
+      const sessions = await upstreamJson<OpenF1Session[]>(`${OPENF1_BASE}/sessions?year=${season}&session_type=Race`)
+      // Match the race's UTC date rather than the provider's independently latest session.
+      const matches = sessions.filter(session => session.date_start?.slice(0, 10) === race.date)
+      const session = matches.length === 1 ? matches[0] : undefined
+      if (session && Number.isSafeInteger(session.session_key)) {
+        const [weatherResult, stintResult] = await Promise.allSettled([
+          upstreamJson<OpenF1Weather[]>(`${OPENF1_BASE}/weather?session_key=${session.session_key}`),
+          upstreamJson<OpenF1Stint[]>(`${OPENF1_BASE}/stints?session_key=${session.session_key}`),
+        ])
+        if (weatherResult.status === 'fulfilled' && Array.isArray(weatherResult.value)) weather = weatherResult.value.at(-1) ?? null
+        if (stintResult.status === 'fulfilled' && Array.isArray(stintResult.value)) stints = stintResult.value
+      }
+    } catch {
+      // Race results have independent provenance; optional telemetry may be unavailable.
+    }
   }
 
-  return NextResponse.json({ race, weather, stints })
-}
+  return { season, race, weather, stints }
+})

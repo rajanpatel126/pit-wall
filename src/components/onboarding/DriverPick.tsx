@@ -3,22 +3,25 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { DRIVERS, TEAMS } from '@/lib/teams'
+import { selectableDrivers, TEAMS } from '@/lib/teams'
+import { useSeason } from '@/lib/use-season'
 
 interface DriverPickProps {
   onComplete: (driverCode: string, teamId: string) => void
 }
 
 export default function DriverPick({ onComplete }: DriverPickProps) {
+  const { current } = useSeason()
+  const drivers = selectableDrivers(current)
   const [hovered, setHovered] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
 
-  const hoveredDriver = DRIVERS.find(d => d.code === (hovered ?? selected))
+  const hoveredDriver = drivers.find(d => d.code === (hovered ?? selected))
   const hoveredTeam = hoveredDriver ? TEAMS[hoveredDriver.teamId] : null
 
   const handleConfirm = () => {
     if (!selected) return
-    const driver = DRIVERS.find(d => d.code === selected)!
+    const driver = drivers.find(d => d.code === selected)!
     onComplete(driver.code, driver.teamId)
   }
 
@@ -47,7 +50,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
       {/* Driver posters */}
       <div className="flex-1 overflow-y-auto px-4 md:px-10 pb-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 max-w-6xl mx-auto">
-          {DRIVERS.map((driver, i) => {
+          {drivers.map((driver, i) => {
             const team = TEAMS[driver.teamId]
             const p = team.primary
             const isSelected = selected === driver.code
@@ -181,7 +184,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
           disabled={!selected}
           className="w-full max-w-md mx-auto flex items-center justify-center gap-3 py-4 rounded-lg text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed text-white font-cb"
           style={{
-            background: selected ? TEAMS[DRIVERS.find(d => d.code === selected)!.teamId].primary : 'rgba(255,255,255,0.06)',
+            background: selected ? TEAMS[drivers.find(d => d.code === selected)!.teamId].primary : 'rgba(255,255,255,0.06)',
           }}
           whileTap={selected ? { scale: 0.98 } : {}}
         >

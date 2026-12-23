@@ -1,5 +1,6 @@
 export interface OpenF1Session {
   session_key: number
+  meeting_key: number
   session_name: string
   session_type: string
   status: string
@@ -9,6 +10,13 @@ export interface OpenF1Session {
   date_start: string
   date_end: string
   year: number
+}
+
+export interface LastRaceResponse {
+  season: number
+  race: import('./jolpica').JolpicaRaceResult | null
+  weather: OpenF1Weather | null
+  stints: OpenF1Stint[]
 }
 
 export interface OpenF1Weather {

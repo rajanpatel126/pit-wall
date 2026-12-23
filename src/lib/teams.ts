@@ -32,7 +32,7 @@ export const TEAMS: Record<string, Team> = {
 }
 
 export const DRIVERS: Driver[] = [
-  { code: 'VER', number: 1, firstName: 'Max', lastName: 'Verstappen', teamId: 'redbull', nationality: 'Dutch', flag: '🇳🇱', tagline: 'Red Bull Racing · Milton Keynes · Four-time champion' },
+  { code: 'VER', number: 3, firstName: 'Max', lastName: 'Verstappen', teamId: 'redbull', nationality: 'Dutch', flag: '🇳🇱', tagline: 'Red Bull Racing · Milton Keynes · Four-time champion' },
   { code: 'HAD', number: 6, firstName: 'Isack', lastName: 'Hadjar', teamId: 'redbull', nationality: 'French', flag: '🇫🇷', tagline: 'Red Bull Racing · Milton Keynes · Rookie sensation' },
   { code: 'LEC', number: 16, firstName: 'Charles', lastName: 'Leclerc', teamId: 'ferrari', nationality: 'Monégasque', flag: '🇲🇨', tagline: 'Scuderia Ferrari · Maranello · Monaco\'s finest' },
   { code: 'HAM', number: 44, firstName: 'Lewis', lastName: 'Hamilton', teamId: 'ferrari', nationality: 'British', flag: '🇬🇧', tagline: 'Scuderia Ferrari · Maranello · Seven-time legend' },
@@ -47,6 +47,7 @@ export const DRIVERS: Driver[] = [
   { code: 'ALB', number: 23, firstName: 'Alexander', lastName: 'Albon', teamId: 'williams', nationality: 'Thai', flag: '🇹🇭', tagline: 'Williams · Grove · Thai-British force' },
   { code: 'SAI', number: 55, firstName: 'Carlos', lastName: 'Sainz', teamId: 'williams', nationality: 'Spanish', flag: '🇪🇸', tagline: 'Williams · Grove · Smooth operator' },
   { code: 'OCO', number: 31, firstName: 'Esteban', lastName: 'Ocon', teamId: 'haas', nationality: 'French', flag: '🇫🇷', tagline: 'Haas · Kannapolis · Fighting spirit' },
+  { code: 'CAM', number: 51, firstName: 'Rafael', lastName: 'Câmara', teamId: 'haas', nationality: 'Brazilian', flag: '🇧🇷', tagline: 'Haas F1 Team · Brazil' },
   { code: 'BEA', number: 87, firstName: 'Oliver', lastName: 'Bearman', teamId: 'haas', nationality: 'British', flag: '🇬🇧', tagline: 'Haas · Kannapolis · Essex express' },
   { code: 'HUL', number: 27, firstName: 'Nico', lastName: 'Hülkenberg', teamId: 'audi', nationality: 'German', flag: '🇩🇪', tagline: 'Audi · Hinwil · The Hulk endures' },
   { code: 'BOR', number: 5, firstName: 'Gabriel', lastName: 'Bortoleto', teamId: 'audi', nationality: 'Brazilian', flag: '🇧🇷', tagline: 'Audi · Hinwil · Senna\'s nation reborn' },
@@ -55,6 +56,22 @@ export const DRIVERS: Driver[] = [
   { code: 'PER', number: 11, firstName: 'Sergio', lastName: 'Pérez', teamId: 'cadillac', nationality: 'Mexican', flag: '🇲🇽', tagline: 'Cadillac · Banbury · Mexico\'s hero returns' },
   { code: 'BOT', number: 77, firstName: 'Valtteri', lastName: 'Bottas', teamId: 'cadillac', nationality: 'Finnish', flag: '🇫🇮', tagline: 'Cadillac · Banbury · To whom it may concern' },
 ]
+
+// Keep former favorites in the catalog for existing browser profiles.
+// Confirmed 2027 lineup: https://www.formula1.com/en/latest/article/2027-f1-line-ups-confirmed-in-full-who-is-on-the-grid-for-next-season.4CSw0BzYUotJ459iJ8jEGX.4CSw0BzYUotJ459iJ8jEGX
+export function driverNumberForSeason(driver: Driver, season: number): number | null {
+  if (season === 2026) return driver.code === 'NOR' ? 1 : driver.number
+  if (season === 2027) {
+    const numbers: Record<string, number> = { ANT: 1, CAM: 50, NOR: 4, VER: 3 }
+    return numbers[driver.code] ?? driver.number
+  }
+  return null
+}
+
+export function selectableDrivers(season: number): Driver[] {
+  return DRIVERS.filter(driver => season >= 2027 ? driver.code !== 'OCO' : true)
+    .map(driver => ({ ...driver, number: driverNumberForSeason(driver, season) ?? driver.number }))
+}
 
 export function getTeamByDriverCode(code: string): Team | undefined {
   const driver = DRIVERS.find(d => d.code === code)

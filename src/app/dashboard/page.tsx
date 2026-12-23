@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, TEAMS } from '@/lib/teams'
+import { useSeason } from '@/lib/use-season'
+import { FIRST_SEASON } from '@/lib/season'
 import Ticker from '@/components/dashboard/Ticker'
 import StatStrip from '@/components/dashboard/StatStrip'
 import HeroName from '@/components/dashboard/HeroName'
@@ -35,6 +37,7 @@ const NAV_LINKS = [
 
 export default function DashboardPage() {
   const router = useRouter()
+  const { season, current, selected, select } = useSeason()
   const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
   const [mounted, setMounted] = useState(false)
 
@@ -109,7 +112,7 @@ export default function DashboardPage() {
           <div className="hidden lg:flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
             <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase whitespace-nowrap">
-              Live Edition · F1 2026
+              Season · F1 {season}
             </span>
           </div>
 
@@ -145,6 +148,14 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      <div className="flex items-center justify-end gap-3 px-[clamp(1.25rem,5vw,5rem)] py-3 border-b border-white/10">
+        <label htmlFor="season-select" className="text-sm text-white/65 font-cb">Season</label>
+        <select id="season-select" value={selected ?? 'auto'} onChange={event => select(event.target.value === 'auto' ? null : Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">
+          <option value="auto">Current ({current})</option>
+          {Array.from({ length: current + 2 - FIRST_SEASON }, (_, i) => current + 1 - i).map(year => <option key={year} value={year}>{year}</option>)}
+        </select>
+      </div>
+
       {/* Stat strip */}
       <StatStrip />
 
@@ -162,7 +173,7 @@ export default function DashboardPage() {
       <footer className="py-6 px-[clamp(1.25rem,5vw,5rem)] border-t border-white/[0.06] mt-8">
         <div className="max-w-[90rem] mx-auto text-center text-white/20 font-cb text-[0.7rem]">
           <span className="font-kind text-2xl text-white/35">The Pit Wall</span>
-          {' '}· F1 2026
+          {' '}· F1 {season}
         </div>
       </footer>
     </div>

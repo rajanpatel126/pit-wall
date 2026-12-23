@@ -5,27 +5,32 @@ import { useEffect, useRef } from 'react'
 import { Check } from 'lucide-react'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import { seasonUrl } from '@/lib/season'
+import type { ScheduleResponse } from '@/types/jolpica'
+import { raceDayPassed, formatRaceDate } from '@/lib/race-time'
 
 const COUNTRY_FLAGS: Record<string, string> = {
   Australia: '🇦🇺', China: '🇨🇳', Japan: '🇯🇵', Bahrain: '🇧🇭',
   'Saudi Arabia': '🇸🇦', USA: '🇺🇸', 'United States': '🇺🇸', Italy: '🇮🇹',
   Monaco: '🇲🇨', Spain: '🇪🇸', Canada: '🇨🇦', Austria: '🇦🇹',
   'United Kingdom': '🇬🇧', Hungary: '🇭🇺', Belgium: '🇧🇪',
+  Portugal: '🇵🇹', Türkiye: '🇹🇷', Turkey: '🇹🇷',
   Netherlands: '🇳🇱', Singapore: '🇸🇬', Mexico: '🇲🇽',
   Brazil: '🇧🇷', UAE: '🇦🇪', Qatar: '🇶🇦', Azerbaijan: '🇦🇿',
 }
 
 export default function CalendarSection() {
-  const { data, isLoading } = useSWR('/api/schedule', fetcher, { refreshInterval: 600000 })
+  const { season } = useSeason()
+  const { data, isLoading, error } = useSWR(seasonUrl('/api/schedule', season), fetchJson<ScheduleResponse>, { refreshInterval: 600000 })
 
-  const races: any[] = data?.races ?? []
+  const races = data?.races ?? []
   const now = new Date()
-  const at = (r: any) => new Date(`${r.date}T${r.time ?? '00:00:00'}`)
 
-  const nextRace = races.find((r: any) => at(r) > now)
+  const nextRace = races.find(r => !raceDayPassed(r, now))
   const nextRound = nextRace?.round
-  const doneCount = races.filter((r: any) => at(r) <= now).length
+  const doneCount = races.filter(r => raceDayPassed(r, now)).length
   const pct = races.length ? Math.round((doneCount / races.length) * 100) : 0
 
   // Auto-scroll the rail to the upcoming race — only when it's actually
@@ -46,7 +51,7 @@ export default function CalendarSection() {
           <div className="flex items-center gap-3">
             <div className="w-1 h-5 rounded-full bg-accent" />
             <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
-              Season Calendar · {races.length} Rounds · 2026
+              Season Calendar · {races.length} Rounds · {season}
             </span>
           </div>
           <span className="text-sm text-white/45 font-cb tnum">
@@ -60,6 +65,7 @@ export default function CalendarSection() {
           />
         </div>
       </RevealItem>
+      {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published 2027 calendar snapshot. Session times and changes will appear when the data provider updates.</p>}
 
       {isLoading ? (
         <div className="flex gap-4 overflow-hidden">
@@ -67,7 +73,7 @@ export default function CalendarSection() {
             <div key={i} className="flex-none w-48 lg:w-auto lg:flex-1 h-44 glass rounded-2xl animate-pulse" />
           ))}
         </div>
-      ) : (
+      ) : error ? <p role="status" className="text-white/60">Calendar temporarily unavailable.</p> : races.length === 0 ? <p className="text-white/60">Calendar has not been published yet.</p> : (
         <RevealItem>
           {/* Rail: horizontal scroll on mobile, full grid on large screens */}
           <div
@@ -75,8 +81,8 @@ export default function CalendarSection() {
             className="relative flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-1 px-1
                        lg:grid lg:grid-cols-6 lg:overflow-visible lg:snap-none lg:pb-0 lg:mx-0 lg:px-0"
           >
-            {races.map((r: any) => {
-              const isPast = at(r) <= now
+            {races.map((r) => {
+              const isPast = raceDayPassed(r, now)
               const isNext = r.round === nextRound
               const flag = COUNTRY_FLAGS[r.Circuit?.Location?.country] ?? '🏁'
 
@@ -126,7 +132,7 @@ export default function CalendarSection() {
 
                   {/* Date */}
                   <div className={`text-sm mt-3 font-medium tnum font-cb ${isNext ? 'text-accent' : 'text-white/45'}`}>
-                    {at(r).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                    {formatRaceDate(r.date)}
                   </div>
 
                   {isNext && (

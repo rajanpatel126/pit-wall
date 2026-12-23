@@ -40,7 +40,7 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
             className="text-[10px] tracking-[0.3em] uppercase"
             style={{ color: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-costa-brisa-sans)' }}
           >
-            F1 2026
+            Formula 1
           </span>
         </div>
         <h1

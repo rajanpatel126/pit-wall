@@ -25,8 +25,8 @@ const costaBrisaSans = localFont({
 })
 
 export const metadata: Metadata = {
-  title: 'The Pit Wall · F1 2026',
-  description: 'Your personal F1 2026 live dashboard.',
+  title: 'The Pit Wall · Formula 1',
+  description: 'Your personal Formula 1 dashboard.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

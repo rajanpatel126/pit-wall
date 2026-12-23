@@ -2,10 +2,14 @@
 
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
-import { DRIVERS, TEAMS } from '@/lib/teams'
+import { DRIVERS, TEAMS, driverNumberForSeason } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import { seasonUrl } from '@/lib/season'
+
+interface DriverStats { position: number | null; points: number | null; seasonWins: number | null; rounds: number; careerWins: number | null; careerPoles: number | null; form: { round: string; gp: string; pos: number | null; dnf: boolean; pts: number | null }[] }
 
 function StatCell({
   label,
@@ -40,13 +44,14 @@ function StatCell({
 }
 
 export default function DriverSpotlight() {
+  const { season } = useSeason()
   const { driverCode, teamId, accentColour } = usePitWallStore()
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
 
   const { data } = useSWR(
-    driverCode ? `/api/driver?code=${driverCode}` : null,
-    fetcher,
+    driverCode ? seasonUrl(`/api/driver?code=${encodeURIComponent(driverCode)}`, season) : null,
+    fetchJson<DriverStats>,
     { refreshInterval: 600000 }
   )
 
@@ -59,7 +64,7 @@ export default function DriverSpotlight() {
   const roundsSub = data?.rounds ? `${data.rounds} rounds` : ''
   const careerWins = data?.careerWins != null ? `${data.careerWins}` : dash
   const careerPoles = data?.careerPoles != null ? `${data.careerPoles}` : dash
-  const form: any[] = data?.form ?? []
+  const form = data?.form ?? []
 
   return (
     <Reveal className="space-y-5">
@@ -73,7 +78,7 @@ export default function DriverSpotlight() {
             </span>
           </div>
           <span className="text-xs tracking-[0.2em] uppercase text-white/40 font-cb">
-            {team.name} · live season + career numbers
+            {team.name} · {season} season + career numbers
           </span>
         </div>
       </RevealItem>
@@ -96,7 +101,7 @@ export default function DriverSpotlight() {
                   textShadow: `0 0 50px ${accentColour}44`,
                 }}
               >
-                {driver.number}
+                {driverNumberForSeason(driver, season) ?? '—'}
               </span>
 
               <div className="min-w-0">
@@ -151,7 +156,7 @@ export default function DriverSpotlight() {
                           {f.gp}
                         </div>
                         <div className="text-[10px] text-white/45 font-cb mt-0.5 tnum">
-                          {f.pts} pts
+                          {f.pts ?? '—'} pts
                         </div>
                       </div>
                     )

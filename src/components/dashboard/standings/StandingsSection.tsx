@@ -6,7 +6,10 @@ import { usePitWallStore } from '@/lib/store'
 import { constructorColour } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import { seasonUrl } from '@/lib/season'
+import type { StandingsResponse } from '@/types/jolpica'
 
 function PositionBadge({ pos, prev }: { pos: number; prev?: number }) {
   const delta = prev ? prev - pos : 0
@@ -22,8 +25,9 @@ function PositionBadge({ pos, prev }: { pos: number; prev?: number }) {
 }
 
 export default function StandingsSection() {
+  const { season } = useSeason()
   const { driverCode } = usePitWallStore()
-  const { data, isLoading } = useSWR('/api/standings', fetcher, { refreshInterval: 600000 })
+  const { data, isLoading, error } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600000 })
 
   const drivers = data?.drivers ?? []
   const constructors = data?.constructors ?? []
@@ -53,9 +57,11 @@ export default function StandingsSection() {
               </div>
             ))}
           </div>
+        ) : drivers.length === 0 ? (
+          <p className="p-7 text-white/60">{error ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
-            {drivers.map((d: any) => {
+            {drivers.map((d) => {
               const code = d.Driver?.code
               const myDriver = isMyDriver(code)
               const colour = getTeamColour(d.Constructors?.[0]?.constructorId)
@@ -115,12 +121,14 @@ export default function StandingsSection() {
               </div>
             ))}
           </div>
+        ) : constructors.length === 0 ? (
+          <p className="p-7 text-white/60">{error ? 'Standings temporarily unavailable.' : 'No constructor standings published for this season.'}</p>
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.04} amount={0.05}>
-            {constructors.map((c: any) => {
+            {constructors.map((c) => {
               const colour = getTeamColour(c.Constructor?.constructorId)
               const maxPts = parseFloat(constructors[0]?.points ?? 1)
-              const pct = (parseFloat(c.points) / maxPts) * 100
+              const pct = maxPts > 0 ? (parseFloat(c.points) / maxPts) * 100 : 0
 
               return (
                 <RevealItem key={c.Constructor?.constructorId} className="px-7 py-4">

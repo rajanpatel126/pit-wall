@@ -5,7 +5,11 @@ import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
 import { DRIVERS } from '@/lib/teams'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import { seasonUrl } from '@/lib/season'
+import type { StandingsResponse } from '@/types/jolpica'
+import type { LastRaceResponse } from '@/types/openf1'
 
 function StatBlock({
   label,
@@ -41,17 +45,18 @@ function StatBlock({
 }
 
 export default function StatStrip() {
+  const { season } = useSeason()
   const { driverCode } = usePitWallStore()
-  const { data: standings } = useSWR('/api/standings', fetcher, { refreshInterval: 600000 })
-  const { data: lastRace } = useSWR('/api/last-race', fetcher, { refreshInterval: 600000 })
+  const { data: standings } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600000 })
+  const { data: lastRace } = useSWR(seasonUrl('/api/last-race', season), fetchJson<LastRaceResponse>, { refreshInterval: 600000 })
 
   const leader = standings?.drivers?.[0]
   const myDriver = standings?.drivers?.find(
-    (d: any) => d.Driver?.code === driverCode
+    (d) => d.Driver?.code === driverCode
   )
   const winner = lastRace?.race?.Results?.[0]
   const fastestLap = lastRace?.race?.Results?.find(
-    (r: any) => r.FastestLap?.rank === '1'
+    (r) => r.FastestLap?.rank === '1'
   )
 
   const leaderName = leader

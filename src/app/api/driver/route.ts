@@ -1,88 +1,35 @@
 import { NextResponse } from 'next/server'
+import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
+import { parseSeason } from '@/lib/season'
+import type { JolpicaResponse } from '@/types/jolpica'
 
-const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1'
-const SEASON = '2026'
-
-// GET /api/driver?code=VER
-// Combines this-season standing + form with all-time career numbers.
 export async function GET(request: Request) {
-  const code = new URL(request.url).searchParams.get('code')?.toUpperCase()
-  if (!code) {
-    return NextResponse.json({ error: 'code required' }, { status: 400 })
+  const params = new URL(request.url).searchParams
+  const season = parseSeason(params.get('season'))
+  const code = params.get('code')?.toUpperCase()
+  if (season === null || !code || !/^[A-Z]{3}$/.test(code)) {
+    return NextResponse.json({ error: 'Invalid season or driver code' }, { status: 400 })
   }
-
-  // 1. Standing this season (gives us driverId, position, points, season wins)
-  const standingsRes = await fetch(`${JOLPICA_BASE}/${SEASON}/driverStandings.json`, {
-    next: { revalidate: 600 },
-  })
-  const standingsData = await standingsRes.json()
-  const standings: any[] =
-    standingsData?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? []
-
-  const standing = standings.find((s) => s.Driver?.code === code)
-  const driverId: string | undefined = standing?.Driver?.driverId
-
-  if (!driverId) {
-    // Driver hasn't scored / not in standings yet — return shell so UI can degrade.
-    return NextResponse.json({
-      code,
-      driverId: null,
-      position: null,
-      points: null,
-      seasonWins: null,
-      rounds: 0,
-      careerWins: null,
-      careerPoles: null,
-      form: [],
-    })
-  }
-
-  // 2. Career wins, career poles, season results — in parallel
-  const [careerWinsRes, careerPolesRes, seasonRes] = await Promise.all([
-    fetch(`${JOLPICA_BASE}/drivers/${driverId}/results/1.json?limit=1`, {
-      next: { revalidate: 86400 },
-    }),
-    fetch(`${JOLPICA_BASE}/drivers/${driverId}/qualifying/1.json?limit=1`, {
-      next: { revalidate: 86400 },
-    }),
-    fetch(`${JOLPICA_BASE}/${SEASON}/drivers/${driverId}/results.json?limit=100`, {
-      next: { revalidate: 600 },
-    }),
-  ])
-
-  const [careerWinsData, careerPolesData, seasonData] = await Promise.all([
-    careerWinsRes.json(),
-    careerPolesRes.json(),
-    seasonRes.json(),
-  ])
-
-  const careerWins = Number(careerWinsData?.MRData?.total ?? 0)
-  const careerPoles = Number(careerPolesData?.MRData?.total ?? 0)
-
-  const races: any[] = seasonData?.MRData?.RaceTable?.Races ?? []
-
-  // Last 5 races, most recent last (matches the left-to-right "recent form" strip)
-  const form = races.slice(-5).map((race) => {
-    const r = race.Results?.[0]
-    const finished = /^[0-9]+$/.test(r?.positionText ?? '')
-    return {
-      round: race.round,
-      gp: (race.raceName ?? '').replace(' Grand Prix', ' GP'),
-      pos: finished ? Number(r.position) : null,
-      dnf: !finished,
-      pts: Number(r?.points ?? 0),
+  try {
+    const standings = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/driverStandings.json?limit=100`)
+    const standing = standings.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings?.find(s => s.Driver.code === code)
+    const driverId = standing?.Driver.driverId
+    if (!driverId || !/^[a-z0-9_]+$/i.test(driverId)) {
+      return NextResponse.json({ season, code, driverId: null, position: null, points: null, seasonWins: null, rounds: 0, careerWins: null, careerPoles: null, form: [] })
     }
-  })
-
-  return NextResponse.json({
-    code,
-    driverId,
-    position: standing?.position ? Number(standing.position) : null,
-    points: standing?.points ? Number(standing.points) : null,
-    seasonWins: standing?.wins != null ? Number(standing.wins) : null,
-    rounds: races.length,
-    careerWins,
-    careerPoles,
-    form,
-  })
+    const [wins, poles, results] = await Promise.all([
+      upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/drivers/${driverId}/results/1.json?limit=1`, 86400),
+      upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/drivers/${driverId}/qualifying/1.json?limit=1`, 86400),
+      upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/drivers/${driverId}/results.json?limit=100`),
+    ])
+    const races = results.MRData.RaceTable?.Races ?? []
+    const form = races.slice(-5).map(race => {
+      const result = race.Results?.[0]
+      const finished = /^[0-9]+$/.test(result?.positionText ?? '')
+      return { round: race.round, gp: race.raceName.replace(' Grand Prix', ' GP'), pos: finished ? Number(result.position) : null, dnf: !finished, pts: result ? Number(result.points) : null }
+    })
+    return NextResponse.json({ season, code, driverId, position: Number(standing.position), points: Number(standing.points), seasonWins: Number(standing.wins), rounds: races.length, careerWins: Number(wins.MRData.total), careerPoles: Number(poles.MRData.total), form })
+  } catch {
+    return NextResponse.json({ error: 'Driver data temporarily unavailable' }, { status: 502 })
+  }
 }
