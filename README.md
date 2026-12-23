@@ -55,6 +55,8 @@ Teammate Battle compares two drivers' official season points and wins, head-to-h
 
 Championship progression loads race and sprint scoring data on demand for the top eight drivers, with a chart and accessible totals. The chart reflects points earned on track and the legend reports official championship standings separately.
 
+Calendar export supports `.ics` downloads and a subscription URL that can be added to a calendar application. Choose a 15-, 30- or 60-minute calendar reminder for timed sessions. Calendar clients control actual notification delivery and subscription refresh intervals; date-only schedules export all-day entries without fabricated start times.
+
 ## Working together
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the shared Git and review workflow and [AGENTS.md](AGENTS.md) for repository-specific instructions for AI coding tools.
