@@ -61,6 +61,14 @@ Race replay matches the selected race to its historical OpenF1 race session (202
 
 Live race centre is optional. Copy `.env.example` to `.env.local` and set `OPENF1_LIVE_ENABLED=true`, `OPENF1_USERNAME` and `OPENF1_PASSWORD` only with an OpenF1 subscription that permits the intended use and distribution. The server exchanges credentials for a short-lived token, keeps it out of the client bundle and refreshes a shared timing snapshot approximately every 30 seconds while the centre is open. With no credentials configured, the app displays the unavailable live-feed state. See [OpenF1 authentication](https://openf1.org/auth.html).
 
+## Private prediction leagues
+
+Prediction leagues require PostgreSQL storage shared by all deployment instances. Set `DATABASE_URL` in `.env.local` or the deployment environment, then run `npm run db:migrate` against that database before using the feature. Migration is additive and creates the `pw_` tables. Hosted database connections verify TLS certificates. The rest of Pit Wall runs without this optional configuration.
+
+Members create an invite-only league or join with a random invitation code. Membership uses a server-managed random HttpOnly session cookie, stored as a hash in the database. Keep the cookie to retain access from that browser. Invitations can be rotated by the owner. Each member predicts three distinct podium finishers, with 3 points for an exact position and 1 for a correct podium driver in another position. Other members' picks remain concealed until the server-calculated deadline. When precise start times are unavailable the deadline uses the earliest published weekend date at midnight UTC; saved deadlines can move earlier but never reopen a locked round. Scores are calculated from published official podium results, and missing results are left unscored.
+
+Use a database account scoped to the application's tables. League mutations are limited to 40 requests per ten minutes per trusted Vercel IP (one shared bucket on other hosts), stored as keyed hashes with short-lived counters. Additional hosting-level protection can be configured for large deployments. CI exercises the migration, membership boundaries, rate limits and deadline rules using a local PostgreSQL-compatible PGlite test database.
+
 ## Working together
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the shared Git and review workflow and [AGENTS.md](AGENTS.md) for repository-specific instructions for AI coding tools.

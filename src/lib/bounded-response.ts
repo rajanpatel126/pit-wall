@@ -1,4 +1,4 @@
-export async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+export async function readBoundedText(response: Pick<Response, 'headers' | 'body'>, maxBytes: number): Promise<string> {
   const length = response.headers.get('content-length')
   if (length !== null && Number(length) > maxBytes) throw new Error('Upstream response exceeds size limit')
   if (!response.body) throw new Error('Upstream response is empty')

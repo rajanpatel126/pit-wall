@@ -1,0 +1,127 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import useSWR from 'swr'
+import { Copy, Trophy, Users } from 'lucide-react'
+import { usePitWallStore } from '@/lib/store'
+import { fetchJson } from '@/lib/api-client'
+import { useSeason } from '@/lib/use-season'
+import type { LeagueDetail, LeagueSummary, LeagueRound, Podium } from '@/lib/league-types'
+
+interface LeagueListResponse { configured: boolean; leagues: LeagueSummary[] }
+interface LeagueDetailResponse { configured: boolean; detail: LeagueDetail }
+interface ActionResponse { leagueId?: string; invite?: string; saved?: boolean; error?: string }
+
+async function sendAction(body: object): Promise<ActionResponse> {
+  const response = await fetch('/api/leagues', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await response.json() as ActionResponse
+  if (!response.ok) throw new Error(data.error ?? 'Request failed')
+  return data
+}
+
+function PickForm({ detail, round, onSaved }: { detail: LeagueDetail; round: LeagueRound; onSaved: () => Promise<unknown> }) {
+  const existing = detail.picks.find(pick => pick.memberId === detail.league.memberId && pick.round === round.round)
+  const [podium, setPodium] = useState<Podium>(existing?.podium ?? ['', '', ''])
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const locked = round.locked || Date.parse(round.deadline) <= now
+  const valid = podium.every(Boolean) && new Set(podium).size === 3
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    setMessage('')
+    try {
+      await sendAction({ action: 'predict', leagueId: detail.league.id, round: round.round, podium })
+      setMessage('Prediction saved.')
+      await onSaved()
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Prediction could not be saved') } finally { setSaving(false) }
+  }
+
+  return (
+    <form onSubmit={submit} className="rounded-xl border border-white/10 p-4 space-y-4">
+      <div><h3 className="font-bold text-white">Your podium prediction</h3><p className="text-xs text-white/60 mt-1">{locked ? 'Predictions are locked.' : `Locks ${new Date(round.deadline).toLocaleString()}`}</p></div>
+      <div className="grid sm:grid-cols-3 gap-3">
+        {podium.map((code, index) => <label key={index} className="flex flex-col gap-1 text-sm text-white/65">{['Winner', 'Second place', 'Third place'][index]}<select aria-label={['Winner', 'Second place', 'Third place'][index]} value={code} disabled={locked || saving} onChange={event => { const next = [...podium] as Podium; next[index] = event.target.value; setPodium(next) }} className="min-w-0 bg-surface border border-white/20 rounded-lg px-3 py-2 text-white disabled:opacity-60"><option value="">Choose driver</option>{detail.drivers.map(driver => <option key={driver.code} value={driver.code} disabled={podium.some((selected, i) => i !== index && selected === driver.code)}>{driver.name}</option>)}</select></label>)}
+      </div>
+      {!locked && <button type="submit" disabled={!valid || saving} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold disabled:opacity-40">{saving ? 'Saving…' : existing ? 'Update prediction' : 'Save prediction'}</button>}
+      {message && <p role="status" className="text-sm text-white/70">{message}</p>}
+    </form>
+  )
+}
+
+function LeagueView({ detail, invite, onInvite, onSaved }: { detail: LeagueDetail; invite: string | null; onInvite: (code: string) => void; onSaved: () => Promise<unknown> }) {
+  const [roundNumber, setRoundNumber] = useState<number | null>(null)
+  const [message, setMessage] = useState('')
+  const [rotating, setRotating] = useState(false)
+  const { league, rounds, leaderboard, picks, members } = detail
+  const round = rounds.find(item => item.round === roundNumber) ?? rounds.find(item => !item.locked) ?? rounds.at(-1)
+  const revealed = round?.locked ? picks.filter(pick => pick.round === round.round) : []
+
+  async function newInvite() {
+    setRotating(true)
+    try { const result = await sendAction({ action: 'invite', leagueId: league.id }); if (result.invite) onInvite(result.invite); setMessage('New invitation generated.') } catch (error) { setMessage(error instanceof Error ? error.message : 'Invitation unavailable') } finally { setRotating(false) }
+  }
+
+  return (
+    <div className="mt-6 space-y-5">
+      <div className="flex flex-wrap justify-between items-start gap-3"><div><h3 className="flex items-center gap-2 text-xl font-bold text-white"><Users size={20} aria-hidden="true" />{league.name}</h3><p className="mt-1 text-sm text-white/60">{league.season} · {members.length} member{members.length === 1 ? '' : 's'} · {league.displayName}</p></div>{league.owner && <button disabled={rotating} type="button" onClick={newInvite} className="px-3 py-2 rounded-lg border border-white/15 text-sm text-white">{rotating ? 'Generating…' : 'Generate new invite'}</button>}</div>
+      {league.owner && <p className="text-xs text-white/60">Generating a new invite invalidates previous invite codes. Existing members retain access.</p>}
+      {invite && <div className="flex flex-wrap items-center gap-3 bg-white/5 border border-white/15 p-3 rounded-lg"><code className="text-sm text-white break-all">{invite}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(invite); setMessage('Invite copied.') } catch { setMessage('Select and copy the invite code.') } }} className="flex gap-2 items-center text-sm text-accent"><Copy size={15} aria-hidden="true" />Copy invite</button></div>}
+      {message && <p role="status" className="text-sm text-white/65">{message}</p>}
+      {!round ? <p className="text-white/65">The season schedule is not available yet.</p> : <><div className="flex flex-col gap-1"><label htmlFor="prediction-round" className="text-sm text-white/65">Race</label><select id="prediction-round" value={round.round} onChange={event => setRoundNumber(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{rounds.map(item => <option key={item.round} value={item.round}>Round {item.round} — {item.name}{item.locked ? ' (locked)' : ''}</option>)}</select></div><PickForm key={`${league.id}-${round.round}`} detail={detail} round={round} onSaved={onSaved} /></>}
+      <div className="rounded-xl overflow-hidden border border-white/10"><div className="flex gap-2 items-center p-4 border-b border-white/10"><Trophy size={18} className="text-accent" aria-hidden="true" /><h3 className="font-bold text-white">League leaderboard</h3></div><table className="w-full text-left text-sm"><thead className="text-white/60 bg-white/5"><tr><th className="p-3">Member</th><th className="p-3">Scored races</th><th className="p-3">Points</th></tr></thead><tbody className="divide-y divide-white/10">{leaderboard.map(member => <tr key={member.id}><td className="p-3">{member.displayName}{member.id === league.memberId ? ' (you)' : ''}</td><td className="p-3 tabular-nums">{member.scoredPicks}</td><td className="p-3 font-bold tabular-nums">{member.scoredPicks ? member.points : '—'}</td></tr>)}</tbody></table><p className="text-xs text-white/60 p-3">Exact podium position = 3 points. Correct driver in another podium position = 1 point. {detail.scoringAvailable ? 'Scores use published official results.' : 'Some race results are temporarily unavailable.'}</p></div>
+      {round && <div className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold text-white">Round predictions</h3>{round.locked ? revealed.length ? <ul className="mt-3 space-y-2">{revealed.map(pick => <li key={pick.memberId} className="text-sm text-white/70 flex justify-between gap-2"><span>{members.find(member => member.id === pick.memberId)?.displayName}</span><span className="font-mono">{pick.podium.join(' · ')}</span></li>)}</ul> : <p className="text-sm text-white/60 mt-2">Nobody has submitted a prediction.</p> : <p className="text-sm text-white/60 mt-2">Other members&apos; picks are revealed after the race deadline.</p>}</div>}
+    </div>
+  )
+}
+
+export default function PredictionLeagues() {
+  const { current, season } = useSeason()
+  const { userName } = usePitWallStore()
+  const [opened, setOpened] = useState(false)
+  const [selection, setSelection] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [displayName, setDisplayName] = useState(userName)
+  const [inviteInput, setInviteInput] = useState('')
+  const [leagueSeason, setLeagueSeason] = useState(season >= current ? season : current)
+  const [invite, setInvite] = useState<{ leagueId: string; code: string } | null>(null)
+  const [pending, setPending] = useState(false)
+  const [message, setMessage] = useState('')
+  const { data, error, isLoading, mutate } = useSWR(opened ? '/api/leagues' : null, fetchJson<LeagueListResponse>, { revalidateOnFocus: false })
+  const leagues = data?.leagues ?? []
+  const leagueId = leagues.find(league => league.id === selection)?.id ?? leagues[0]?.id
+  const { data: leagueResponse, error: detailError, isLoading: detailLoading, mutate: refresh } = useSWR(leagueId ? `/api/leagues?league=${encodeURIComponent(leagueId)}` : null, fetchJson<LeagueDetailResponse>, { refreshInterval: 60_000 })
+
+  async function perform(action: 'create' | 'join') {
+    setPending(true)
+    setMessage('')
+    try {
+      const result = await sendAction(action === 'create' ? { action, name, displayName, season: leagueSeason } : { action, invite: inviteInput, displayName })
+      if (result.leagueId) { setSelection(result.leagueId); if (result.invite) setInvite({ leagueId: result.leagueId, code: result.invite }) }
+      setMessage(action === 'create' ? 'League created.' : 'League joined.')
+      await mutate()
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Request failed') } finally { setPending(false) }
+  }
+
+  return (
+    <section className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent" aria-labelledby="predictions-title">
+      <div className="flex flex-wrap items-start gap-3 justify-between"><div><h2 id="predictions-title" className="text-2xl font-bold text-white">Prediction leagues</h2><p className="text-sm text-white/60 mt-1">Predict the podium with friends in private season-long leagues.</p></div>{!opened && <button type="button" onClick={() => setOpened(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Open predictions</button>}</div>
+      {opened && (isLoading ? <p role="status" className="mt-5 text-white/65">Loading leagues…</p> : error ? <p role="status" className="mt-5 text-white/65">Leagues are temporarily unavailable.</p> : !data?.configured ? <p role="status" className="mt-5 text-white/65">Private leagues are unavailable until shared database storage is configured.</p> : <>
+        {leagues.length > 0 && <label className="flex flex-col gap-1 mt-5 text-sm text-white/65">Your leagues<select value={leagueId} onChange={event => setSelection(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{leagues.map(league => <option key={league.id} value={league.id}>{league.name} · {league.season}</option>)}</select></label>}
+        {detailLoading && <p role="status" className="mt-5 text-white/65">Loading league…</p>}
+        {detailError && <p role="status" className="mt-5 text-white/65">League details temporarily unavailable.</p>}
+        {leagueResponse?.detail && <LeagueView key={leagueResponse.detail.league.id} detail={leagueResponse.detail} invite={invite?.leagueId === leagueId ? invite.code : null} onInvite={code => setInvite({ leagueId: leagueResponse.detail.league.id, code })} onSaved={refresh} />}
+        <details open={leagues.length === 0 ? true : undefined} className="mt-6 rounded-xl border border-white/10 p-4"><summary className="font-bold cursor-pointer text-white">Create or join a league</summary><label className="flex flex-col gap-1 text-sm text-white/65 mt-4">Your display name<input value={displayName} maxLength={40} onChange={event => setDisplayName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" /></label><div className="grid md:grid-cols-2 gap-4 mt-4">
+          <form className="space-y-3" onSubmit={event => { event.preventDefault(); void perform('create') }}><label className="flex flex-col gap-1 text-sm text-white/65">League name<input value={name} maxLength={60} onChange={event => setName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" required /></label><label className="flex flex-col gap-1 text-sm text-white/65">Season<select value={leagueSeason} onChange={event => setLeagueSeason(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white"><option value={current}>{current}</option><option value={current + 1}>{current + 1}</option></select></label><button type="submit" disabled={pending || !name.trim() || !displayName.trim()} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent disabled:opacity-40">Create league</button></form>
+          <form className="space-y-3" onSubmit={event => { event.preventDefault(); void perform('join') }}><label className="flex flex-col gap-1 text-sm text-white/65">Invitation code<input value={inviteInput} maxLength={22} onChange={event => setInviteInput(event.target.value)} autoComplete="off" className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" required /></label><button type="submit" disabled={pending || !inviteInput.trim() || !displayName.trim()} className="px-4 py-2 rounded-lg border border-white/20 text-white disabled:opacity-40">Join league</button></form>
+        </div>{message && <p role="status" className="text-sm text-white/65 mt-4">{message}</p>}<p className="text-xs text-white/55 mt-4">Your league membership is linked to this browser. Keep its session cookie to retain access.</p></details>
+      </>)}
+    </section>
+  )
+}
