@@ -53,6 +53,8 @@ The race weekend hub lets fans choose a round, view practice, qualifying, sprint
 
 Teammate Battle compares two drivers' official season points and wins, head-to-head qualifying positions, and classified race finishes in shared rounds. Missing results remain unavailable, and retired or non-classified race finishes are excluded from the comparison.
 
+Championship progression loads race and sprint scoring data on demand for the top eight drivers, with a chart and accessible totals. The chart reflects points earned on track and the legend reports official championship standings separately.
+
 ## Working together
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the shared Git and review workflow and [AGENTS.md](AGENTS.md) for repository-specific instructions for AI coding tools.
