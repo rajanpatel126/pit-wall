@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { currentSeason, parseSeason } from '@/lib/season'
-import { JOLPICA_BASE, publicData, upstreamJson } from '@/lib/upstream'
-import { comparePositions, qualifyingPositions, racePositions } from '@/lib/comparison'
-import type { JolpicaResponse } from '@/types/jolpica'
+import { publicData } from '@/lib/upstream'
+import { comparePositions, qualifyingPositions, racePositions, gridPositions } from '@/lib/comparison'
+import { getSeasonRaceResults, getSeasonQualifyingResults } from '@/lib/season-results'
 import { getDriverStandings } from '@/lib/standings'
 
 export async function GET(request: Request) {
@@ -21,17 +21,18 @@ export async function GET(request: Request) {
     if (!ids.every(id => id && /^[a-z0-9_]+$/i.test(id))) return publicData({ race: null, qualifying: null })
     const [a, b] = ids as [string, string]
 
-    const fetchResults = (id: string, kind: 'results' | 'qualifying') => upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/drivers/${id}/${kind}.json`)
-    const [raceA, raceB, qualA, qualB] = await Promise.allSettled([
-      fetchResults(a, 'results'), fetchResults(b, 'results'), fetchResults(a, 'qualifying'), fetchResults(b, 'qualifying'),
+    const [raceResults, qualifyingResults] = await Promise.allSettled([
+      getSeasonRaceResults(season), getSeasonQualifyingResults(season),
     ])
-    const race = raceA.status === 'fulfilled' && raceB.status === 'fulfilled'
-      ? comparePositions(racePositions(raceA.value.MRData.RaceTable?.Races ?? [], a), racePositions(raceB.value.MRData.RaceTable?.Races ?? [], b)) : null
-    const qualifying = qualA.status === 'fulfilled' && qualB.status === 'fulfilled'
-      ? comparePositions(qualifyingPositions(qualA.value.MRData.RaceTable?.Races ?? [], a), qualifyingPositions(qualB.value.MRData.RaceTable?.Races ?? [], b)) : null
+    const race = raceResults.status === 'fulfilled'
+      ? comparePositions(racePositions(raceResults.value, a), racePositions(raceResults.value, b)) : null
+    const qualifying = qualifyingResults.status === 'fulfilled'
+      ? comparePositions(qualifyingPositions(qualifyingResults.value, a), qualifyingPositions(qualifyingResults.value, b)) : null
+    const grid = raceResults.status === 'fulfilled'
+      ? comparePositions(gridPositions(raceResults.value, a), gridPositions(raceResults.value, b)) : null
 
     if (!race && !qualifying) return NextResponse.json({ error: 'Comparison temporarily unavailable' }, { status: 502 })
-    return publicData({ race, qualifying })
+    return publicData({ race, qualifying, grid })
   } catch {
     return NextResponse.json({ error: 'Comparison temporarily unavailable' }, { status: 502 })
   }

@@ -6,7 +6,7 @@ import { usePitWallStore } from '@/lib/store'
 import { DRIVERS } from '@/lib/teams'
 
 import { fetchJson } from '@/lib/api-client'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 import type { StandingsResponse } from '@/types/jolpica'
 import type { LastRaceResponse } from '@/types/openf1'
@@ -45,7 +45,7 @@ function StatBlock({
 }
 
 export default function StatStrip() {
-  const { season } = useSeason()
+  const { season, upcoming } = useStatisticsSeason()
   const { driverCode } = usePitWallStore()
   const { data: standings } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600000 })
   const { data: lastRace } = useSWR(seasonUrl('/api/last-race', season), fetchJson<LastRaceResponse>, { refreshInterval: 600000 })
@@ -83,25 +83,25 @@ export default function StatStrip() {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 bg-surface border-b border-white/[0.06]">
       <StatBlock
-        label="Championship Lead"
+        label={`${season} ${upcoming ? 'Championship Margin' : 'Championship Lead'}`}
         value={leaderGap}
-        sub={`${leaderName} leads`}
+        sub={leader ? `${leaderName}${upcoming ? ' · final margin' : ' leads'}` : 'Standings pending'}
         delay={0}
       />
       <StatBlock
-        label="Last Race · Fastest Lap"
+        label={`${season} Last Race · Fastest Lap`}
         value={fastestTime}
         sub={`${fastestName} · ${raceName}`}
         delay={0.05}
       />
       <StatBlock
-        label="Last Race · Winner"
+        label={`${season} Last Race · Winner`}
         value={winnerName}
         sub={`${raceName}`}
         delay={0.1}
       />
       <StatBlock
-        label="Your Driver"
+        label={`Your Driver · ${season}`}
         value={myPos}
         sub={`${myDriverInfo?.lastName ?? '—'} · ${myPts}`}
         accent

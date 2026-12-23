@@ -1,11 +1,41 @@
 import 'server-only'
 import postgres from 'postgres'
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { DbParameter, DbQuery, LeagueDatabase } from './league-store'
 
 let database: LeagueDatabase | null = null
+let localDatabaseRequest: Promise<LeagueDatabase> | null = null
 
-export function leagueDatabase(): LeagueDatabase | null {
-  if (!process.env.DATABASE_URL) return null
+export function localLeagueMode(hostname: string): boolean {
+  return !process.env.DATABASE_URL && process.env.PREDICTION_LOCAL_DB === 'true' && process.env.VERCEL !== '1' && ['localhost', '127.0.0.1', '[::1]'].includes(hostname)
+}
+
+async function embeddedDatabase(): Promise<LeagueDatabase> {
+  const { PGlite } = await import('@electric-sql/pglite')
+  const directory = join(process.cwd(), '.local-data', 'predictions')
+  await mkdir(directory, { recursive: true })
+  const db = new PGlite(directory)
+  try {
+    await db.exec(await readFile(join(process.cwd(), 'db', '001_prediction_leagues.sql'), 'utf8'))
+  } catch (error) {
+    await db.close()
+    throw error
+  }
+  const wrap = (client: { query<T>(statement: string, params?: DbParameter[]): Promise<{ rows: T[] }> }): DbQuery => ({
+    async query<T extends object>(statement: string, params: DbParameter[] = []): Promise<T[]> {
+      return (await client.query<T>(statement, params)).rows
+    },
+  })
+  return { ...wrap(db), transaction: work => db.transaction(tx => work(wrap(tx))) }
+}
+
+export async function leagueDatabase(hostname: string): Promise<LeagueDatabase | null> {
+  if (!process.env.DATABASE_URL) {
+    if (!localLeagueMode(hostname)) return null
+    if (!localDatabaseRequest) localDatabaseRequest = embeddedDatabase().catch(error => { localDatabaseRequest = null; throw error })
+    return localDatabaseRequest
+  }
   if (database) return database
   const url = new URL(process.env.DATABASE_URL)
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)

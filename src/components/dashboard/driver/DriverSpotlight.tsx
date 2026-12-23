@@ -6,7 +6,7 @@ import { DRIVERS, TEAMS, driverNumberForSeason } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 
 interface DriverStats { position: number | null; points: number | null; seasonWins: number | null; rounds: number | null; careerWins: number | null; careerPoles: number | null; form: { round: string; gp: string; pos: number | null; dnf: boolean; pts: number | null }[] }
@@ -44,7 +44,7 @@ function StatCell({
 }
 
 export default function DriverSpotlight() {
-  const { season } = useSeason()
+  const { season, selectedSeason } = useStatisticsSeason()
   const { driverCode, teamId, accentColour } = usePitWallStore()
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
@@ -101,7 +101,7 @@ export default function DriverSpotlight() {
                   textShadow: `0 0 50px ${accentColour}44`,
                 }}
               >
-                {driverNumberForSeason(driver, season) ?? '—'}
+                {driverNumberForSeason(driver, selectedSeason) ?? '—'}
               </span>
 
               <div className="min-w-0">
@@ -131,7 +131,7 @@ export default function DriverSpotlight() {
             {/* Recent form */}
             <div className="mt-7">
               <div className="text-xs tracking-[0.2em] uppercase text-white/45 font-cb mb-2.5">
-                Recent form · this season
+                Recent form · {season}
               </div>
               {form.length > 0 ? (
                 <div className="flex gap-2 flex-wrap">
@@ -175,8 +175,8 @@ export default function DriverSpotlight() {
           <div className="grid grid-cols-2 gap-3 content-start xl:w-[22rem] flex-none">
             <StatCell label="Standing" value={standing} sub={standingSub} accentColour={accentColour} />
             <StatCell label="Season Wins" value={seasonWins} sub={roundsSub} accentColour={accentColour} />
-            <StatCell label="Career Wins" value={careerWins} sub="all-time" accentColour={accentColour} />
-            <StatCell label="Career Poles" value={careerPoles} sub="all-time" accentColour={accentColour} />
+            {data?.careerWins != null ? <StatCell label="Career Wins" value={careerWins} sub="all-time" accentColour={accentColour} /> : <StatCell label={`${season} Points`} value={data?.points != null ? String(data.points) : dash} sub="championship" accentColour={accentColour} />}
+            {data?.careerPoles != null ? <StatCell label="Career Poles" value={careerPoles} sub="all-time" accentColour={accentColour} /> : <StatCell label={`${season} Races`} value={data?.rounds != null ? String(data.rounds) : dash} sub="entered" accentColour={accentColour} />}
           </div>
         </div>
       </RevealItem>

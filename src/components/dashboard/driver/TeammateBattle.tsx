@@ -4,16 +4,16 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { usePitWallStore } from '@/lib/store'
 import { constructorColour, selectableDrivers, TEAMS } from '@/lib/teams'
 import type { HeadToHead } from '@/lib/comparison'
 import type { StandingsResponse } from '@/types/jolpica'
 
-interface ComparisonResponse { race: HeadToHead | null; qualifying: HeadToHead | null }
+interface ComparisonResponse { race: HeadToHead | null; qualifying: HeadToHead | null; grid?: HeadToHead | null }
 
 export default function TeammateBattle() {
-  const { season } = useSeason()
+  const { season } = useStatisticsSeason()
   const { driverCode, teamId } = usePitWallStore()
   const [selection, setSelection] = useState<{ season: number; code: string } | null>(null)
   const [showHeadToHead, setShowHeadToHead] = useState(false)
@@ -53,8 +53,8 @@ export default function TeammateBattle() {
         <div className="rounded-xl bg-accent/10 p-4 border border-accent/40"><p className="font-bold text-accent">{driverCode}</p><p className="text-3xl font-bold tabular-nums mt-2">{myStanding?.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{myStanding?.wins ?? '—'} wins</p></div>
         <div className="rounded-xl p-4 border border-white/15" style={{ borderTopColor: rival.colour }}><p className="font-bold" style={{ color: rival.colour }}>{rival.code}</p><p className="text-3xl font-bold tabular-nums mt-2">{rival.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{rival.wins ?? '—'} wins</p></div>
       </div>
-      {showHeadToHead ? <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{renderMetric('Qualifying', comparison?.qualifying)}</div> : <button type="button" onClick={() => setShowHeadToHead(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Load head-to-head</button>}
-      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || data?.driversUnavailable || comparisonError ? 'Some statistics are temporarily unavailable.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
+      {showHeadToHead ? <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{comparison?.qualifying ? renderMetric('Qualifying', comparison.qualifying) : renderMetric('Starting grid', comparison?.grid)}</div> : <button type="button" onClick={() => setShowHeadToHead(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Load head-to-head</button>}
+      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || data?.driversUnavailable || comparisonError ? 'Some statistics are temporarily unavailable.' : comparison?.grid && !comparison.qualifying ? 'Qualifying classifications are unavailable. The starting grid reflects official grid positions, including penalties.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
     </section>
   )
 }

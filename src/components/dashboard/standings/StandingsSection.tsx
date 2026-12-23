@@ -7,7 +7,7 @@ import { constructorColour } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 import type { StandingsResponse } from '@/types/jolpica'
 
@@ -25,7 +25,7 @@ function PositionBadge({ pos, prev }: { pos: number; prev?: number }) {
 }
 
 export default function StandingsSection() {
-  const { season } = useSeason()
+  const { season, upcoming } = useStatisticsSeason()
   const { driverCode } = usePitWallStore()
   const { data, isLoading, error } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600000 })
 
@@ -44,7 +44,7 @@ export default function StandingsSection() {
           <div className="flex items-center gap-2.5">
             <div className="w-1 h-5 rounded-full bg-accent" />
             <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
-              Drivers&apos; Championship
+              {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
             </h2>
           </div>
         </div>
@@ -108,7 +108,7 @@ export default function StandingsSection() {
           <div className="flex items-center gap-2.5">
             <div className="w-1 h-5 rounded-full bg-accent" />
             <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
-              Constructors&apos; Cup
+              {season} Constructors&apos; Championship{upcoming ? ' · Final' : ''}
             </h2>
           </div>
         </div>

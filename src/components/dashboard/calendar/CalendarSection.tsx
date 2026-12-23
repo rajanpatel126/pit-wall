@@ -67,7 +67,7 @@ export default function CalendarSection() {
         </div>
       </RevealItem>
       <CalendarExport season={season} />
-      {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published 2027 calendar snapshot. Session times and changes will appear when the data provider updates.</p>}
+      {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published 2027 calendar and confirmed race, qualifying and sprint starts. Other sessions are pending provider updates.</p>}
 
       {isLoading ? (
         <div className="flex gap-4 overflow-hidden">

@@ -1,13 +1,12 @@
-import { JOLPICA_BASE, OPENF1_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
-import type { JolpicaResponse } from '@/types/jolpica'
+import { OPENF1_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
+import { getSeasonRaceResults } from '@/lib/season-results'
 import type { OpenF1Session, OpenF1Stint, OpenF1Weather } from '@/types/openf1'
 import { currentSeason } from '@/lib/season'
 import { matchRaceSession } from '@/lib/openf1-session'
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, race: null, weather: null, stints: [] }
-  const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/last/results.json`)
-  const race = data.MRData.RaceTable?.Races[0] ?? null
+  const race = (await getSeasonRaceResults(season)).at(-1) ?? null
   let weather: OpenF1Weather | null = null
   let stints: OpenF1Stint[] = []
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { currentSeason, parseSeason } from '@/lib/season'
-import { JOLPICA_BASE, publicData, upstreamJson } from '@/lib/upstream'
-import type { JolpicaResponse } from '@/types/jolpica'
+import { publicData } from '@/lib/upstream'
+import { getSeasonRaceResults } from '@/lib/season-results'
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -12,8 +12,7 @@ export async function GET(request: Request) {
   }
   try {
     if (season > currentSeason()) return publicData({ season, round, race: null })
-    const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/${round}/results.json`)
-    const race = data.MRData.RaceTable?.Races.find(r => r.season === String(season) && r.round === round) ?? null
+    const race = (await getSeasonRaceResults(season)).find(r => r.round === round) ?? null
     return publicData({ season, round, race })
   } catch {
     return NextResponse.json({ error: 'Race results temporarily unavailable' }, { status: 502 })

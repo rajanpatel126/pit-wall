@@ -8,7 +8,7 @@ import { fetchJson } from '@/lib/api-client'
 import { useSeason } from '@/lib/use-season'
 import type { LeagueDetail, LeagueSummary, LeagueRound, Podium } from '@/lib/league-types'
 
-interface LeagueListResponse { configured: boolean; leagues: LeagueSummary[] }
+interface LeagueListResponse { configured: boolean; local?: boolean; leagues: LeagueSummary[] }
 interface LeagueDetailResponse { configured: boolean; detail: LeagueDetail }
 interface ActionResponse { leagueId?: string; invite?: string; saved?: boolean; error?: string }
 
@@ -113,6 +113,7 @@ export default function PredictionLeagues() {
     <section className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent" aria-labelledby="predictions-title">
       <div className="flex flex-wrap items-start gap-3 justify-between"><div><h2 id="predictions-title" className="text-2xl font-bold text-white">Prediction leagues</h2><p className="text-sm text-white/60 mt-1">Predict the podium with friends in private season-long leagues.</p></div>{!opened && <button type="button" onClick={() => setOpened(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Open predictions</button>}</div>
       {opened && (isLoading ? <p role="status" className="mt-5 text-white/65">Loading leagues…</p> : error ? <p role="status" className="mt-5 text-white/65">Leagues are temporarily unavailable.</p> : !data?.configured ? <p role="status" className="mt-5 text-white/65">Private leagues are unavailable until shared database storage is configured.</p> : <>
+        {data.local && <p className="mt-4 text-xs text-white/65">Local leagues are stored on this computer. Shared online leagues require a hosted PostgreSQL database.</p>}
         {leagues.length > 0 && <label className="flex flex-col gap-1 mt-5 text-sm text-white/65">Your leagues<select value={leagueId} onChange={event => setSelection(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{leagues.map(league => <option key={league.id} value={league.id}>{league.name} · {league.season}</option>)}</select></label>}
         {detailLoading && <p role="status" className="mt-5 text-white/65">Loading league…</p>}
         {detailError && <p role="status" className="mt-5 text-white/65">League details temporarily unavailable.</p>}

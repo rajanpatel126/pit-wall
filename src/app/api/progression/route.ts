@@ -1,37 +1,8 @@
 import { currentSeason } from '@/lib/season'
-import { JOLPICA_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
+import { seasonRoute } from '@/lib/upstream'
 import { buildProgression, type ScoredResult } from '@/lib/progression'
-import type { JolpicaResult } from '@/types/jolpica'
 import { getDriverStandings } from '@/lib/standings'
-
-interface ResultPage {
-  MRData: { total: string; limit: string; offset: string; RaceTable?: { Races: { round: string; Results?: JolpicaResult[]; SprintResults?: JolpicaResult[] }[] } }
-}
-
-async function readScores(season: number, kind: 'race' | 'sprint'): Promise<ScoredResult[]> {
-  const endpoint = `${JOLPICA_BASE}/${season}/${kind === 'race' ? 'results' : 'sprint'}.json`
-  const results: ScoredResult[] = []
-  const limit = 100
-  for (let offset = 0; offset < 2000;) {
-    const data = await upstreamJson<ResultPage>(`${endpoint}?limit=${limit}&offset=${offset}`, 3600)
-    const total = Number(data.MRData.total)
-    if (!Number.isInteger(total) || total < 0 || total > 2000) throw new Error('Invalid result count')
-    if (Number(data.MRData.offset) !== offset) throw new Error('Unexpected result page')
-    const races = data.MRData.RaceTable?.Races ?? []
-    const previousCount = results.length
-    for (const race of races) {
-      for (const result of (kind === 'race' ? race.Results : race.SprintResults) ?? []) {
-        if (!result.Driver?.driverId || !Number.isFinite(Number(result.points))) throw new Error('Invalid result')
-        results.push({ round: race.round, driverId: result.Driver.driverId, points: Number(result.points), kind })
-      }
-    }
-    const received = results.length - previousCount
-    if (offset + received >= total) return results
-    if (!received) throw new Error('Incomplete results')
-    offset += received
-  }
-  throw new Error('Result pagination limit exceeded')
-}
+import { getSeasonRaceResults, getSeasonSprintResults } from '@/lib/season-results'
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, rounds: [], series: [] }
@@ -44,7 +15,8 @@ export const GET = seasonRoute(async season => {
     constructorId: standing.Constructors.at(-1)?.constructorId,
     officialPoints: Number(standing.points),
   }))
-  const races = await readScores(season, 'race')
-  const sprints = season >= 2021 ? await readScores(season, 'sprint') : []
+  const [raceResults, sprintResults] = await Promise.all([getSeasonRaceResults(season), getSeasonSprintResults(season)])
+  const races: ScoredResult[] = raceResults.flatMap(race => race.Results.map(result => ({ round: race.round, driverId: result.Driver.driverId, points: Number(result.points), kind: 'race' })))
+  const sprints: ScoredResult[] = sprintResults.flatMap(race => race.SprintResults.map(result => ({ round: race.round, driverId: result.Driver.driverId, points: Number(result.points), kind: 'sprint' })))
   return { season, ...buildProgression(drivers, [...races, ...sprints]) }
 })

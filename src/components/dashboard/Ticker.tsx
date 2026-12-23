@@ -5,12 +5,12 @@ import useSWR from 'swr'
 import { constructorColour } from '@/lib/teams'
 
 import { fetchJson } from '@/lib/api-client'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 import type { StandingsResponse } from '@/types/jolpica'
 
 export default function Ticker() {
-  const { season } = useSeason()
+  const { season, upcoming } = useStatisticsSeason()
   const { data } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600000 })
 
   const drivers = data?.drivers ?? []
@@ -34,7 +34,7 @@ export default function Ticker() {
       <div className="flex-none flex items-center gap-1.5 px-3 z-10 border-r border-white/[0.08] bg-[#141414]">
         <div className="w-1.5 h-1.5 rounded-full bg-accent" />
         <span className="text-[10px] font-bold tracking-widest uppercase text-accent font-cb">
-          Standings
+          {season} {upcoming ? 'Final standings' : 'Standings'}
         </span>
       </div>
 

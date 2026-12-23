@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
-import { leagueDatabase } from '@/lib/league-database'
-import { cleanName, createLeague, getMembership, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, validSession } from '@/lib/league-store'
+import { leagueDatabase, localLeagueMode } from '@/lib/league-database'
+import { cleanName, createLeague, getMembership, hashSecret, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, validSession } from '@/lib/league-store'
 import { currentSeason, parseSeason } from '@/lib/season'
 import { getSchedule } from '@/lib/schedule'
 import { sessionStart } from '@/lib/race-time'
 import { selectableDrivers } from '@/lib/teams'
-import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
 import { readBoundedText } from '@/lib/bounded-response'
-import type { JolpicaRace, JolpicaResponse } from '@/types/jolpica'
+import type { JolpicaRace } from '@/types/jolpica'
 import type { LeagueDetail, LeagueDriver, Podium } from '@/lib/league-types'
 import { getDriverStandings } from '@/lib/standings'
+import { getSeasonRaceResults } from '@/lib/season-results'
 
 const COOKIE = 'pit-wall-league-session'
 
@@ -27,7 +27,7 @@ function fail(error: unknown) {
 function mutationBucket(request: NextRequest): string {
   // Vercel overwrites this header at its edge; do not trust forwarded IPs on other hosts.
   const ip = process.env.VERCEL === '1' ? request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() : undefined
-  return createHmac('sha256', process.env.DATABASE_URL!).update(ip && isIP(ip) ? ip : 'shared-local-bucket').digest('hex')
+  return ip && isIP(ip) && process.env.DATABASE_URL ? createHmac('sha256', process.env.DATABASE_URL).update(ip).digest('hex') : hashSecret('shared-local-bucket')
 }
 
 function withSession(request: NextRequest, body: object, token?: string) {
@@ -51,29 +51,20 @@ async function eligibleDrivers(season: number): Promise<LeagueDriver[]> {
 }
 
 async function officialPodiums(season: number): Promise<Map<number, Podium>> {
-  const pages = await Promise.all([1, 2, 3].map(position => upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/results/${position}.json`, 3600)))
-  const rounds = new Map<number, (string | undefined)[]>()
-  for (const [index, page] of pages.entries()) {
-    for (const race of page.MRData.RaceTable?.Races ?? []) {
-      if (race.season !== String(season)) continue
-      const row = race.Results?.find(result => result.position === String(index + 1))
-      const code = row?.Driver.code
-      if (!code || !/^[A-Z]{3}$/.test(code)) continue
-      const podium = rounds.get(Number(race.round)) ?? [undefined, undefined, undefined]
-      podium[index] = code
-      rounds.set(Number(race.round), podium)
-    }
-  }
-  return new Map([...rounds].filter((entry): entry is [number, Podium] => validPodium(entry[1])))
+  const races = await getSeasonRaceResults(season)
+  const rounds = races.map(race => [Number(race.round), [1, 2, 3].map(position => race.Results.find(result => Number(result.position) === position)?.Driver.code)] as const)
+  const result = new Map<number, Podium>()
+  for (const [round, podium] of rounds) if (validPodium(podium)) result.set(round, podium)
+  return result
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const db = leagueDatabase()
+    const db = await leagueDatabase(request.nextUrl.hostname)
     if (!db) return json({ configured: false, leagues: [] })
     const hash = await validSession(db, request.cookies.get(COOKIE)?.value)
     const leagueId = request.nextUrl.searchParams.get('league')
-    if (!leagueId) return json({ configured: true, leagues: hash ? await listLeagues(db, hash) : [] })
+    if (!leagueId) return json({ configured: true, local: localLeagueMode(request.nextUrl.hostname), leagues: hash ? await listLeagues(db, hash) : [] })
     if (!validLeagueId(leagueId)) return json({ error: 'Invalid league' }, 400)
     if (!hash) return json({ error: 'League not found' }, 404)
     const league = await getMembership(db, hash, leagueId)
@@ -110,7 +101,7 @@ export async function POST(request: NextRequest) {
   if (request.headers.get('origin') !== request.nextUrl.origin) return json({ error: 'Invalid request origin' }, 403)
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'Expected JSON' }, 415)
   try {
-    const db = leagueDatabase()
+    const db = await leagueDatabase(request.nextUrl.hostname)
     if (!db) return json({ error: 'Prediction leagues are not configured' }, 503)
     let value: unknown
     try { value = JSON.parse(await readBoundedText(request, 8192)) } catch { return json({ error: 'Invalid request body' }, 400) }

@@ -37,3 +37,12 @@ export function qualifyingPositions(races: JolpicaQualifyingRace[], driverId: st
   }
   return positions
 }
+
+export function gridPositions(races: JolpicaRaceResult[], driverId: string): Map<string, number> {
+  const positions = new Map<string, number>()
+  for (const race of races) {
+    const result = race.Results.find(item => item.Driver.driverId === driverId)
+    if (result && /^\d+$/.test(result.grid) && Number(result.grid) > 0) positions.set(race.round, Number(result.grid))
+  }
+  return positions
+}

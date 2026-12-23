@@ -7,7 +7,7 @@ import { usePitWallStore } from '@/lib/store'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 import type { LastRaceResponse } from '@/types/openf1'
 
@@ -20,7 +20,7 @@ const COMPOUND_COLOURS: Record<string, string> = {
 }
 
 export default function LastRaceSection() {
-  const { season } = useSeason()
+  const { season } = useStatisticsSeason()
   const { driverCode } = usePitWallStore()
   const { data, isLoading, error } = useSWR(seasonUrl('/api/last-race', season), fetchJson<LastRaceResponse>, { refreshInterval: 600000 })
 
@@ -65,7 +65,7 @@ export default function LastRaceSection() {
         <div className="flex items-center gap-3">
           <div className="w-1 h-5 rounded-full bg-accent" />
           <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
-            Last Race · {race.raceName}
+            {season} Last Race · {race.raceName}
           </span>
         </div>
       </RevealItem>

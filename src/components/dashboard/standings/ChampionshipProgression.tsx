@@ -4,7 +4,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
-import { useSeason } from '@/lib/use-season'
+import { useStatisticsSeason } from '@/lib/use-season'
 import { constructorColour } from '@/lib/teams'
 import type { ProgressionSeries } from '@/lib/progression'
 
@@ -15,7 +15,7 @@ const CHART_HEIGHT = 300
 const DASHES = ['', '8 4', '2 4', '12 4 2 4', '5 3', '4 7', '14 6', '1 5']
 
 export default function ChampionshipProgression() {
-  const { season } = useSeason()
+  const { season } = useStatisticsSeason()
   const [opened, setOpened] = useState(false)
   const [hidden, setHidden] = useState<string[]>([])
   const { data, error, isLoading } = useSWR(opened ? seasonUrl('/api/progression', season) : null, fetchJson<ProgressionResponse>, { revalidateOnFocus: false, errorRetryCount: 1, dedupingInterval: 60_000 })

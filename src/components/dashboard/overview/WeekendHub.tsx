@@ -128,7 +128,7 @@ export default function WeekendHub({ schedule }: Props) {
               </li>
             ))}
           </ol>
-          <p className="text-xs text-white/55 mt-4">{source === 'published-calendar' ? 'Published calendar snapshot · Exact session times unavailable' : 'Jolpica schedule · Start times are scheduled and may change'}.</p>
+          <p className="text-xs text-white/55 mt-4">{source === 'published-calendar' ? 'Published calendar · Race, qualifying and sprint times confirmed; other sessions pending' : 'Jolpica schedule · Start times are scheduled and may change'}.</p>
         </div>
       </div>
     </section>

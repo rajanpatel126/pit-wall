@@ -38,15 +38,21 @@ test('missing session times stay unknown and UTC starts remain consistent', () =
   assert.equal(raceDayPassed(calendar2027[0], new Date('2027-03-15T00:00:00Z')), true)
 })
 
-test('2027 snapshot contains 24 increasing rounds with no invented start times', () => {
+test('2027 snapshot contains 24 increasing rounds with published start times', () => {
   assert.equal(calendar2027.length, 24)
   assert.equal(calendar2027[0].date, '2027-03-14')
   assert.equal(calendar2027.at(-1).date, '2027-12-12')
   for (const [index, race] of calendar2027.entries()) {
     assert.equal(race.round, String(index + 1))
-    assert.equal(race.time, undefined)
+    assert.ok(sessionStart(race.date, race.time))
+    assert.ok(sessionStart(race.Qualifying.date, race.Qualifying.time))
     if (index) assert.ok(race.date > calendar2027[index - 1].date)
   }
+  assert.equal(calendar2027[0].time, '15:00:00Z')
+  assert.equal(calendar2027[2].Sprint.time, '01:00:00Z')
+  assert.equal(calendar2027[2].time, '05:00:00Z')
+  assert.equal(calendar2027[21].date, '2027-11-21')
+  assert.equal(calendar2027[21].time, '04:00:00Z')
 })
 
 test('2027 driver selection replaces Ocon with Camara', () => {
@@ -68,8 +74,8 @@ test('2027 fallback identifies ten sprint weekends without guessing session star
   assert.equal(calendar2027.filter(race => race.weekendFormat === 'sprint').length, 10)
   const sessions = weekendSessions(calendar2027[0])
   assert.deepEqual(sessions.map(session => session.id), ['fp1', 'sq', 'sprint', 'qualifying', 'race'])
-  assert.ok(sessions.every(session => session.start === null))
-  assert.equal(nextWeekendSession(sessions, Date.parse('2027-03-12T00:00:00Z')), undefined)
+  assert.ok(sessions.slice(0, 2).every(session => session.start === null))
+  assert.equal(nextWeekendSession(sessions, Date.parse('2027-03-12T00:00:00Z')).id, 'sprint')
   assert.deepEqual(weekendSessions(calendar2027[1]).map(session => session.id), ['fp1', 'fp2', 'fp3', 'qualifying', 'race'])
 })
 

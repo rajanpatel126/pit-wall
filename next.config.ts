@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ['@electric-sql/pglite'],
   async headers() {
     const development = process.env.NODE_ENV !== 'production'
     const contentSecurityPolicy = [
