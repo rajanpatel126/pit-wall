@@ -26,7 +26,7 @@ git diff
 
 Stage the intended files, commit with a descriptive message, and push the task branch when ready. Open a pull request targeting `master`. Ask the other collaborator to review changes, especially those affecting persistent state, external data, dependencies or the visual experience. Merge once relevant checks pass and review feedback is addressed.
 
-GitHub Actions checks the production build on pull requests and pushes to `master`. The initial setup identified 32 existing ESLint errors and three warnings (mostly explicit `any` and state updates inside effects). Run lint locally and address any new violations. Enable lint as a required CI check once the existing violations are resolved.
+GitHub Actions checks dependencies for high and critical advisories, runs lint and regression tests, and builds the production app on pull requests and pushes to `master`. Run these checks locally before opening a pull request.
 
 ## Working with AI
 

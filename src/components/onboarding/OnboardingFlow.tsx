@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePitWallStore } from '@/lib/store'
+import { useHydrated } from '@/lib/use-hydrated'
 import LogoScreen from './LogoScreen'
 import NameEntry from './NameEntry'
 import DriverPick from './DriverPick'
@@ -14,12 +15,8 @@ export default function OnboardingFlow() {
   const router = useRouter()
   const { onboardingComplete, setUserName, setDriver, completeOnboarding } = usePitWallStore()
   const [step, setStep] = useState<Step>('logo')
-  const [mounted, setMounted] = useState(false)
+  const mounted = useHydrated()
   const [isCompleting, setIsCompleting] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     // Only trigger logo splash for genuine return visits, not mid-flow completion

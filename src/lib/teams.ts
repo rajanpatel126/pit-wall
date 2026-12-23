@@ -80,7 +80,7 @@ export function getTeamByDriverCode(code: string): Team | undefined {
 }
 
 export function getAccentColour(teamId: string): string {
-  return TEAMS[teamId]?.primary ?? '#E30118'
+  return Object.hasOwn(TEAMS, teamId) ? TEAMS[teamId].primary : '#E30118'
 }
 
 // Jolpica/Ergast constructorIds don't all match our team ids (e.g. red_bull, aston_martin, rb).
@@ -95,7 +95,8 @@ const CONSTRUCTOR_ID_ALIASES: Record<string, string> = {
 
 export function teamFromConstructorId(constructorId?: string): Team | undefined {
   if (!constructorId) return undefined
-  return TEAMS[CONSTRUCTOR_ID_ALIASES[constructorId] ?? constructorId]
+  const id = Object.hasOwn(CONSTRUCTOR_ID_ALIASES, constructorId) ? CONSTRUCTOR_ID_ALIASES[constructorId] : constructorId
+  return Object.hasOwn(TEAMS, id) ? TEAMS[id] : undefined
 }
 
 export function constructorColour(constructorId?: string): string {

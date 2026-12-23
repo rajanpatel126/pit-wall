@@ -9,7 +9,7 @@ import { fetchJson } from '@/lib/api-client'
 import { useSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 
-interface DriverStats { position: number | null; points: number | null; seasonWins: number | null; rounds: number; careerWins: number | null; careerPoles: number | null; form: { round: string; gp: string; pos: number | null; dnf: boolean; pts: number | null }[] }
+interface DriverStats { position: number | null; points: number | null; seasonWins: number | null; rounds: number | null; careerWins: number | null; careerPoles: number | null; form: { round: string; gp: string; pos: number | null; dnf: boolean; pts: number | null }[] }
 
 function StatCell({
   label,
@@ -49,7 +49,7 @@ export default function DriverSpotlight() {
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
 
-  const { data } = useSWR(
+  const { data, error } = useSWR(
     driverCode ? seasonUrl(`/api/driver?code=${encodeURIComponent(driverCode)}`, season) : null,
     fetchJson<DriverStats>,
     { refreshInterval: 600000 }
@@ -164,7 +164,7 @@ export default function DriverSpotlight() {
                 </div>
               ) : (
                 <div className="text-xs text-white/30 font-cb py-3">
-                  No race results yet this season.
+                  {error || data?.rounds === null ? 'Driver statistics temporarily unavailable.' : 'No race results yet this season.'}
                 </div>
               )}
             </div>

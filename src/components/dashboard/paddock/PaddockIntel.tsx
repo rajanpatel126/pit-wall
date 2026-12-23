@@ -6,7 +6,10 @@ import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, TEAMS } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import { fetchJson } from '@/lib/api-client'
+
+interface NewsItem { title: string; link: string; date: string; summary: string; image: string | null }
+interface NewsResponse { items: NewsItem[]; source: string }
 
 function timeAgo(dateStr: string): string {
   const t = new Date(dateStr).getTime()
@@ -22,7 +25,7 @@ function timeAgo(dateStr: string): string {
 }
 
 type NewsCardProps = {
-  item: any
+  item: NewsItem
   source: string
   accentColour: string
   mine: boolean
@@ -48,6 +51,7 @@ function NewsCard({ item, source, accentColour, mine, featured, className }: New
           src={item.image}
           alt=""
           loading="lazy"
+          referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
         />
       ) : (
@@ -99,9 +103,9 @@ function NewsCard({ item, source, accentColour, mine, featured, className }: New
 
 export default function PaddockIntel() {
   const { accentColour, driverCode } = usePitWallStore()
-  const { data, isLoading } = useSWR('/api/intel', fetcher, { refreshInterval: 600000 })
+  const { data, isLoading } = useSWR('/api/intel', fetchJson<NewsResponse>, { refreshInterval: 600000 })
 
-  const items: any[] = (data?.items ?? []).slice(0, 9)
+  const items = (data?.items ?? []).slice(0, 9)
   const source: string = data?.source ?? 'Motorsport.com'
 
   const myInfo = DRIVERS.find(d => d.code === driverCode)

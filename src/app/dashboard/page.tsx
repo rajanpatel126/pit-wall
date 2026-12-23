@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
@@ -8,6 +8,7 @@ import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, TEAMS } from '@/lib/teams'
 import { useSeason } from '@/lib/use-season'
 import { FIRST_SEASON } from '@/lib/season'
+import { useHydrated } from '@/lib/use-hydrated'
 import Ticker from '@/components/dashboard/Ticker'
 import StatStrip from '@/components/dashboard/StatStrip'
 import HeroName from '@/components/dashboard/HeroName'
@@ -39,7 +40,7 @@ export default function DashboardPage() {
   const router = useRouter()
   const { season, current, selected, select } = useSeason()
   const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
-  const [mounted, setMounted] = useState(false)
+  const mounted = useHydrated()
 
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
@@ -62,7 +63,6 @@ export default function DashboardPage() {
     </button>
   )
 
-  useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => {
     const timer = setTimeout(() => {

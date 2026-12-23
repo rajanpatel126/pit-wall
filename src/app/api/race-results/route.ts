@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { parseSeason } from '@/lib/season'
-import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
+import { currentSeason, parseSeason } from '@/lib/season'
+import { JOLPICA_BASE, publicData, upstreamJson } from '@/lib/upstream'
 import type { JolpicaResponse } from '@/types/jolpica'
 
 export async function GET(request: Request) {
@@ -11,9 +11,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Invalid season or round' }, { status: 400 })
   }
   try {
-    const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/${round}/results.json?limit=100`)
+    if (season > currentSeason()) return publicData({ season, round, race: null })
+    const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/${round}/results.json`)
     const race = data.MRData.RaceTable?.Races.find(r => r.season === String(season) && r.round === round) ?? null
-    return NextResponse.json({ season, round, race })
+    return publicData({ season, round, race })
   } catch {
     return NextResponse.json({ error: 'Race results temporarily unavailable' }, { status: 502 })
   }

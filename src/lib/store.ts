@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { TEAMS, getAccentColour } from './teams'
+import { DRIVERS, TEAMS, getAccentColour } from './teams'
 
 interface PitWallState {
   userName: string
@@ -23,16 +23,18 @@ export const usePitWallStore = create<PitWallState>()(
       accentColour: '#E30118',
       onboardingComplete: false,
 
-      setUserName: (name) => set({ userName: name }),
+      setUserName: (name) => set({ userName: name.trim().slice(0, 24) }),
 
-      setDriver: (code, teamId) =>
+      setDriver: (code, teamId) => {
+        if (!DRIVERS.some(driver => driver.code === code && driver.teamId === teamId)) return
         set({
           driverCode: code,
           teamId,
           accentColour: getAccentColour(teamId),
-        }),
+        })
+      },
 
-      completeOnboarding: () => set({ onboardingComplete: true }),
+      completeOnboarding: () => set(state => ({ onboardingComplete: Boolean(state.userName && state.driverCode && state.teamId) })),
 
       reset: () =>
         set({
@@ -43,6 +45,16 @@ export const usePitWallStore = create<PitWallState>()(
           onboardingComplete: false,
         }),
     }),
-    { name: 'pit-wall-profile' }
+    {
+      name: 'pit-wall-profile',
+      merge: (persisted, current) => {
+        if (!persisted || typeof persisted !== 'object') return current
+        const saved = persisted as Partial<PitWallState>
+        const userName = typeof saved.userName === 'string' ? saved.userName.trim().slice(0, 24) : ''
+        const driverCode = typeof saved.driverCode === 'string' && DRIVERS.some(driver => driver.code === saved.driverCode) ? saved.driverCode : ''
+        const teamId = typeof saved.teamId === 'string' && Object.hasOwn(TEAMS, saved.teamId) ? saved.teamId : ''
+        return { ...current, userName, driverCode, teamId, accentColour: getAccentColour(teamId), onboardingComplete: saved.onboardingComplete === true && Boolean(userName && driverCode && teamId) }
+      },
+    }
   )
 )

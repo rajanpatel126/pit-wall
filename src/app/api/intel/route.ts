@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { safeNewsUrl } from '@/lib/safe-url'
+import { readBoundedText } from '@/lib/bounded-response'
 
 // Motorsport.com Formula 1 news feed (open RSS, no key).
 const FEED = 'https://www.motorsport.com/rss/f1/news/'
@@ -27,12 +29,14 @@ export async function GET() {
     const res = await fetch(FEED, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PitWall/1.0)' },
       next: { revalidate: 600 }, // 10 min
+      signal: AbortSignal.timeout(10_000),
+      redirect: 'error',
     })
     if (!res.ok) {
       return NextResponse.json({ items: [], source: 'Motorsport.com' }, { status: 200 })
     }
 
-    const xml = await res.text()
+    const xml = await readBoundedText(res, 2 * 1024 * 1024)
     const blocks = xml
       .split(/<item[\s>]/i)
       .slice(1)
@@ -45,10 +49,10 @@ export async function GET() {
         const media = b.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/i)
         return {
           title: decode(tag(b, 'title') ?? ''),
-          link: decode(tag(b, 'link') ?? ''),
+          link: safeNewsUrl(decode(tag(b, 'link') ?? '')),
           date: decode(tag(b, 'pubDate') ?? ''),
           summary: decode(tag(b, 'description') ?? '').slice(0, 220),
-          image: enc?.[1] ?? media?.[1] ?? null,
+          image: safeNewsUrl(decode(enc?.[1] ?? media?.[1] ?? ''), true),
         }
       })
       .filter(i => i.title && i.link)

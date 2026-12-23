@@ -29,18 +29,6 @@ export default function HeroName({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    const alreadyTyped =
-      typeof window !== 'undefined' && localStorage.getItem(TYPED_KEY)
-
-    if (alreadyTyped || reduce) {
-      setN1(line1.length)
-      setN2(line2.length)
-      setPhase('done')
-      return
-    }
-
-    setLive(true)
-
     let i = 0
     let j = 0
 
@@ -51,7 +39,7 @@ export default function HeroName({
         timer.current = setTimeout(typeL2, L2_SPEED)
       } else {
         setPhase('done')
-        localStorage.setItem(TYPED_KEY, '1')
+        try { localStorage.setItem(TYPED_KEY, '1') } catch { /* browser storage may be unavailable */ }
       }
     }
 
@@ -66,11 +54,22 @@ export default function HeroName({
       }
     }
 
-    typeL1()
+    timer.current = setTimeout(() => {
+      let alreadyTyped = false
+      try { alreadyTyped = Boolean(localStorage.getItem(TYPED_KEY)) } catch { /* browser storage may be unavailable */ }
+      if (alreadyTyped || reduce) {
+        setN1(line1.length)
+        setN2(line2.length)
+        setPhase('done')
+        setLive(false)
+        return
+      }
+      setLive(true)
+      typeL1()
+    }, 0)
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce, line1, line2])
 
   const lineSize = 'text-[clamp(3rem,9vw,9rem)] leading-[1.2] min-h-[1.2em] block'
