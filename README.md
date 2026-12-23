@@ -49,6 +49,8 @@ Profiles are persisted in the browser via Zustand under `pit-wall-profile`. Use 
 
 The locally maintained driver catalog in `src/lib/teams.ts` includes the confirmed 2027 lineup and preserves former favorites. Review the roster before each new season. The [published 2027 calendar](https://www.formula1.com/en/racing/2027) serves as a dated fallback when Jolpica has no schedule; exact session times are supplied only by the upstream data.
 
+The race weekend hub lets fans choose a round, view practice, qualifying, sprint and race schedules in local time or UTC, count down to the next scheduled session and see the published race podium. The 2027 fallback identifies the ten announced sprint weekends without assigning unconfirmed session times. Scheduled start times do not establish live session status.
+
 ## Working together
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the shared Git and review workflow and [AGENTS.md](AGENTS.md) for repository-specific instructions for AI coding tools.

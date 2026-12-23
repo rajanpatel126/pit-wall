@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { currentSeason, parseSeason, seasonUrl } from '../src/lib/season.ts'
-import { sessionStart, raceDayPassed } from '../src/lib/race-time.ts'
+import { sessionStart, raceDayPassed, weekendSessions, nextWeekendSession, sessionStatus } from '../src/lib/race-time.ts'
 import { calendar2027 } from '../src/lib/schedule-2027.ts'
 import { DRIVERS, driverNumberForSeason, selectableDrivers } from '../src/lib/teams.ts'
 
@@ -53,4 +53,29 @@ test('champion numbers and Camara number are season specific', () => {
     assert.equal(driverNumberForSeason(driver, 2026), number2026)
     assert.equal(driverNumberForSeason(driver, 2027), number2027)
   }
+})
+
+test('2027 fallback identifies ten sprint weekends without guessing session starts', () => {
+  assert.equal(calendar2027.filter(race => race.weekendFormat === 'sprint').length, 10)
+  const sessions = weekendSessions(calendar2027[0])
+  assert.deepEqual(sessions.map(session => session.id), ['fp1', 'sq', 'sprint', 'qualifying', 'race'])
+  assert.ok(sessions.every(session => session.start === null))
+  assert.equal(nextWeekendSession(sessions, Date.parse('2027-03-12T00:00:00Z')), undefined)
+  assert.deepEqual(weekendSessions(calendar2027[1]).map(session => session.id), ['fp1', 'fp2', 'fp3', 'qualifying', 'race'])
+})
+
+test('sprint session selection respects scheduled UTC starts', () => {
+  const race = {
+    ...calendar2027[0],
+    FirstPractice: { date: '2027-03-12', time: '11:00:00Z' },
+    SprintQualifying: { date: '2027-03-12', time: '15:00:00Z' },
+    Sprint: { date: '2027-03-13', time: '11:00:00Z' },
+    Qualifying: { date: '2027-03-13', time: '16:00:00Z' },
+    time: '15:00:00Z',
+  }
+  const sessions = weekendSessions(race)
+  const now = Date.parse('2027-03-12T12:00:00Z')
+  assert.equal(nextWeekendSession(sessions, now).id, 'sq')
+  assert.equal(sessionStatus(sessions[0], now), 'Scheduled start passed')
+  assert.equal(sessionStatus(sessions[1], now), 'Upcoming')
 })

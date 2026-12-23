@@ -3,6 +3,9 @@ import type { JolpicaRace } from '@/types/jolpica'
 // Published calendar, checked 23 December 2026. Exact session times come from Jolpica.
 export const CALENDAR_2027_SOURCE = 'https://www.formula1.com/en/racing/2027'
 
+// https://corp.formula1.com/2027-calendar-announced-with-10-sprint-events/
+const sprintRounds = new Set([1, 3, 4, 7, 8, 10, 14, 21, 23, 24])
+
 const rounds = [
   ['03-12', '03-14', 'Bahrain', 'bahrain', 'Bahrain International Circuit', 'Sakhir', 'Bahrain'],
   ['03-19', '03-21', 'Saudi Arabian', 'jeddah', 'Jeddah Corniche Circuit', 'Jeddah', 'Saudi Arabia'],
@@ -33,5 +36,6 @@ const rounds = [
 export const calendar2027: JolpicaRace[] = rounds.map(([start, end, name, circuitId, circuitName, locality, country], index) => ({
   season: '2027', round: String(index + 1), raceName: `${name} Grand Prix`,
   date: `2027-${end}`, weekendStart: `2027-${start}`,
+  weekendFormat: sprintRounds.has(index + 1) ? 'sprint' : 'standard',
   Circuit: { circuitId, circuitName, Location: { lat: '', long: '', locality, country } },
 }))

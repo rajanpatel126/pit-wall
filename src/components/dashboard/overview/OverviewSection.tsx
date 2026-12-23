@@ -6,6 +6,7 @@ import { usePitWallStore } from '@/lib/store'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 import Countdown from './Countdown'
 import CircuitCard from './CircuitCard'
+import WeekendHub from './WeekendHub'
 
 import { fetchJson } from '@/lib/api-client'
 import { useSeason } from '@/lib/use-season'
@@ -82,6 +83,8 @@ export default function OverviewSection() {
           {isLoading ? 'Loading schedule…' : error ? 'Schedule temporarily unavailable.' : races.length ? 'Season complete. Select another season to explore its calendar.' : 'Schedule has not been published yet.'}
         </RevealItem>
       )}
+
+      {data && data.races.length > 0 && <WeekendHub schedule={data} />}
 
       {/* Upcoming — stacked on mobile, three across on large screens. Starts with the next race. */}
       {nextRace && (

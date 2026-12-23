@@ -27,7 +27,7 @@ const CalendarSection = dyn(() => import('@/components/dashboard/calendar/Calend
 const PaddockIntel = dyn(() => import('@/components/dashboard/paddock/PaddockIntel'))
 
 const NAV_LINKS = [
-  { label: 'Overview', href: '#overview' },
+  { label: 'Race Weekend', href: '#overview' },
   { label: 'Your Driver', href: '#driver' },
   { label: 'Standings', href: '#standings' },
   { label: 'Last Race', href: '#last-race' },
