@@ -1,0 +1,59 @@
+'use client'
+
+import { useState } from 'react'
+import useSWR from 'swr'
+import { fetchJson } from '@/lib/api-client'
+import { seasonUrl } from '@/lib/season'
+import { useSeason } from '@/lib/use-season'
+import { usePitWallStore } from '@/lib/store'
+import { constructorColour, selectableDrivers, TEAMS } from '@/lib/teams'
+import type { HeadToHead } from '@/lib/comparison'
+import type { StandingsResponse } from '@/types/jolpica'
+
+interface ComparisonResponse { race: HeadToHead | null; qualifying: HeadToHead | null }
+
+export default function TeammateBattle() {
+  const { season } = useSeason()
+  const { driverCode, teamId } = usePitWallStore()
+  const [selection, setSelection] = useState<{ season: number; code: string } | null>(null)
+  const { data, error } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600_000 })
+  const standings = data?.drivers ?? []
+  const myStanding = standings.find(item => item.Driver.code === driverCode)
+  const constructor = myStanding?.Constructors.at(-1)?.constructorId
+  const all = standings.length ? standings.filter(item => item.Driver.code && item.Driver.code !== driverCode).map(item => ({
+    code: item.Driver.code, name: `${item.Driver.givenName} ${item.Driver.familyName}`, points: item.points, wins: item.wins,
+    colour: constructorColour(item.Constructors.at(-1)?.constructorId), teammate: Boolean(constructor && item.Constructors.at(-1)?.constructorId === constructor),
+  })) : (season >= 2026 && season <= 2027 ? selectableDrivers(season) : []).filter(driver => driver.code !== driverCode).map(driver => ({
+    code: driver.code, name: `${driver.firstName} ${driver.lastName}`, points: null, wins: null, colour: TEAMS[driver.teamId].primary, teammate: driver.teamId === teamId,
+  }))
+  const rival = all.find(item => selection?.season === season && item.code === selection.code) ?? all.find(item => item.teammate) ?? all[0]
+  const comparisonKey = rival ? seasonUrl(`/api/compare?first=${encodeURIComponent(driverCode)}&second=${encodeURIComponent(rival.code)}`, season) : null
+  const { data: comparison, error: comparisonError, isLoading } = useSWR(comparisonKey, fetchJson<ComparisonResponse>, { revalidateOnFocus: false, errorRetryCount: 1 })
+  if (!rival) return null
+
+  const renderMetric = (label: string, value: HeadToHead | null | undefined) => (
+    <div className="p-4 border border-white/10 rounded-xl">
+      <p className="font-cb text-sm text-white/65">{label}</p>
+      <div className="flex justify-between items-baseline my-2 text-2xl font-bold tabular-nums"><span className="text-accent">{value?.first ?? '—'}</span><span className="text-white/40 text-sm">{value?.compared ?? 0} shared rounds</span><span style={{ color: rival.colour }}>{value?.second ?? '—'}</span></div>
+      <div className="h-2 rounded-full bg-white/10 overflow-hidden flex" aria-hidden="true">
+        {value && value.compared > 0 && <><div className="bg-accent" style={{ width: `${value.first / value.compared * 100}%` }} /><div className="bg-white/20" style={{ width: `${value.ties / value.compared * 100}%` }} /><div style={{ backgroundColor: rival.colour, width: `${value.second / value.compared * 100}%` }} /></>}
+      </div>
+      {value && value.ties > 0 && <p className="text-xs text-white/60 mt-2">{value.ties} tied</p>}
+    </div>
+  )
+
+  return (
+    <section className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent" aria-labelledby="battle-title">
+      <div className="flex flex-wrap gap-4 justify-between items-start mb-6">
+        <div><h2 id="battle-title" className="text-2xl font-bold">Teammate battle</h2><p className="text-sm text-white/60 mt-1">{season} · Compare shared race and qualifying rounds</p></div>
+        <div className="flex flex-col gap-1 w-full sm:w-auto"><label htmlFor="rival" className="text-xs text-white/65">Compare against</label><select id="rival" value={rival.code} onChange={event => setSelection({ season, code: event.target.value })} className="max-w-full bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">{all.map(item => <option key={item.code} value={item.code}>{item.name}{item.teammate ? ' · Teammate' : ''}</option>)}</select></div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="rounded-xl bg-accent/10 p-4 border border-accent/40"><p className="font-bold text-accent">{driverCode}</p><p className="text-3xl font-bold tabular-nums mt-2">{myStanding?.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{myStanding?.wins ?? '—'} wins</p></div>
+        <div className="rounded-xl p-4 border border-white/15" style={{ borderTopColor: rival.colour }}><p className="font-bold" style={{ color: rival.colour }}>{rival.code}</p><p className="text-3xl font-bold tabular-nums mt-2">{rival.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{rival.wins ?? '—'} wins</p></div>
+      </div>
+      <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{renderMetric('Qualifying', comparison?.qualifying)}</div>
+      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || comparisonError ? 'Some statistics are temporarily unavailable.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
+    </section>
+  )
+}
