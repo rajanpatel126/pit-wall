@@ -11,6 +11,7 @@ import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
 import { readBoundedText } from '@/lib/bounded-response'
 import type { JolpicaRace, JolpicaResponse } from '@/types/jolpica'
 import type { LeagueDetail, LeagueDriver, Podium } from '@/lib/league-types'
+import { getDriverStandings } from '@/lib/standings'
 
 const COOKIE = 'pit-wall-league-session'
 
@@ -45,8 +46,8 @@ async function eligibleDrivers(season: number): Promise<LeagueDriver[]> {
   if (season === 2027 || season === 2026) {
     return selectableDrivers(season).map(driver => ({ code: driver.code, name: `${driver.firstName} ${driver.lastName}` }))
   }
-  const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/driverStandings.json`)
-  return (data.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings ?? []).filter(driver => /^[A-Z]{3}$/.test(driver.Driver.code)).map(driver => ({ code: driver.Driver.code, name: `${driver.Driver.givenName} ${driver.Driver.familyName}` }))
+  const data = await getDriverStandings(season)
+  return data.filter(driver => /^[A-Z]{3}$/.test(driver.Driver.code)).map(driver => ({ code: driver.Driver.code, name: `${driver.Driver.givenName} ${driver.Driver.familyName}` }))
 }
 
 async function officialPodiums(season: number): Promise<Map<number, Podium>> {

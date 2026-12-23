@@ -45,7 +45,7 @@ The stack is Next.js 16, React 19, TypeScript, Tailwind CSS 4, SWR, Zustand, Fra
 
 The app uses Jolpica for standings, schedules and race results, OpenF1 for sessions and telemetry, Motorsport.com RSS for news, and public circuit GeoJSON for track maps. Most requests go through local API routes, which use Next.js fetch revalidation. An unavailable external service may leave parts of the dashboard empty.
 
-Profiles are persisted in the browser via Zustand under `pit-wall-profile`. Use **edit profile** on the dashboard to start onboarding again. The dashboard defaults to the current UTC calendar year and allows browsing any season from 1950 through next year. The API defaults to the same current year when no `season` query is supplied. The profile's favorite driver and team are independent of historical season selection.
+Profiles are persisted in the browser via Zustand under `pit-wall-profile`. Use **edit profile** on the dashboard to start onboarding again. Automatic season selection follows the current UTC calendar year and advances to the upcoming season after all scheduled race dates have passed and the next calendar is available. Users can browse any season from 1950 through next year. APIs without a `season` query default to the current UTC calendar year. The profile's favorite driver and team are independent of historical season selection.
 
 The locally maintained driver catalog in `src/lib/teams.ts` includes the confirmed 2027 lineup and preserves former favorites. Review the roster before each new season. The [published 2027 calendar](https://www.formula1.com/en/racing/2027) serves as a dated fallback when Jolpica has no schedule; exact session times are supplied only by the upstream data.
 

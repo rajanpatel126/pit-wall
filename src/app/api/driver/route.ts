@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { JOLPICA_BASE, publicData, upstreamJson } from '@/lib/upstream'
 import { currentSeason, parseSeason } from '@/lib/season'
 import type { JolpicaResponse } from '@/types/jolpica'
+import { getDriverStandings } from '@/lib/standings'
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -11,8 +12,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Invalid season or driver code' }, { status: 400 })
   }
   try {
-    const standings = season > currentSeason() ? null : await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/driverStandings.json`)
-    const standing = standings?.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings?.find(s => s.Driver.code === code)
+    const standings = season > currentSeason() ? [] : await getDriverStandings(season)
+    const standing = standings.find(s => s.Driver.code === code)
     const driverId = standing?.Driver.driverId
     if (!driverId || !/^[a-z0-9_]+$/i.test(driverId)) {
       return publicData({ season, code, driverId: null, position: null, points: null, seasonWins: null, rounds: 0, careerWins: null, careerPoles: null, form: [] })
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     const [wins, poles, results] = await Promise.allSettled([
       upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/drivers/${driverId}/results/1.json?limit=1`, 86400),
       upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/drivers/${driverId}/qualifying/1.json?limit=1`, 86400),
-      upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/drivers/${driverId}/results.json?limit=100`),
+      upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/drivers/${driverId}/results.json`),
     ])
     const races = results.status === 'fulfilled' ? results.value.MRData.RaceTable?.Races ?? [] : []
     const form = races.slice(-5).map(race => {

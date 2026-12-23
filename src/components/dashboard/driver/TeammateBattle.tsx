@@ -16,6 +16,7 @@ export default function TeammateBattle() {
   const { season } = useSeason()
   const { driverCode, teamId } = usePitWallStore()
   const [selection, setSelection] = useState<{ season: number; code: string } | null>(null)
+  const [showHeadToHead, setShowHeadToHead] = useState(false)
   const { data, error } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600_000 })
   const standings = data?.drivers ?? []
   const myStanding = standings.find(item => item.Driver.code === driverCode)
@@ -27,7 +28,7 @@ export default function TeammateBattle() {
     code: driver.code, name: `${driver.firstName} ${driver.lastName}`, points: null, wins: null, colour: TEAMS[driver.teamId].primary, teammate: driver.teamId === teamId,
   }))
   const rival = all.find(item => selection?.season === season && item.code === selection.code) ?? all.find(item => item.teammate) ?? all[0]
-  const comparisonKey = rival ? seasonUrl(`/api/compare?first=${encodeURIComponent(driverCode)}&second=${encodeURIComponent(rival.code)}`, season) : null
+  const comparisonKey = rival && showHeadToHead ? seasonUrl(`/api/compare?first=${encodeURIComponent(driverCode)}&second=${encodeURIComponent(rival.code)}`, season) : null
   const { data: comparison, error: comparisonError, isLoading } = useSWR(comparisonKey, fetchJson<ComparisonResponse>, { revalidateOnFocus: false, errorRetryCount: 1 })
   if (!rival) return null
 
@@ -52,8 +53,8 @@ export default function TeammateBattle() {
         <div className="rounded-xl bg-accent/10 p-4 border border-accent/40"><p className="font-bold text-accent">{driverCode}</p><p className="text-3xl font-bold tabular-nums mt-2">{myStanding?.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{myStanding?.wins ?? '—'} wins</p></div>
         <div className="rounded-xl p-4 border border-white/15" style={{ borderTopColor: rival.colour }}><p className="font-bold" style={{ color: rival.colour }}>{rival.code}</p><p className="text-3xl font-bold tabular-nums mt-2">{rival.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{rival.wins ?? '—'} wins</p></div>
       </div>
-      <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{renderMetric('Qualifying', comparison?.qualifying)}</div>
-      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || comparisonError ? 'Some statistics are temporarily unavailable.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
+      {showHeadToHead ? <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{renderMetric('Qualifying', comparison?.qualifying)}</div> : <button type="button" onClick={() => setShowHeadToHead(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Load head-to-head</button>}
+      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || data?.driversUnavailable || comparisonError ? 'Some statistics are temporarily unavailable.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
     </section>
   )
 }

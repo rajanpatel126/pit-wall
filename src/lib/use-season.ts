@@ -2,7 +2,10 @@
 
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
-import { currentSeason } from './season'
+import useSWR from 'swr'
+import { automaticSeason, seasonFinished, seasonUrl } from './season'
+import { fetchJson } from './api-client'
+import type { ScheduleResponse } from '@/types/jolpica'
 
 const useSeasonPreference = create<{ selected: number | null; select: (year: number | null) => void }>(set => ({
   selected: null,
@@ -19,7 +22,14 @@ function subscribe(listener: () => void) {
 }
 
 export function useSeason() {
-  const current = useSyncExternalStore(subscribe, currentSeason, currentSeason)
+  const today = useSyncExternalStore(subscribe, utcDate, utcDate)
+  const current = Number(today.slice(0, 4))
   const { selected, select } = useSeasonPreference()
-  return { season: selected ?? current, current, selected, select }
+  const { data: currentSchedule } = useSWR(seasonUrl('/api/schedule', current), fetchJson<ScheduleResponse>, { refreshInterval: 600_000, errorRetryCount: 1 })
+  const completed = seasonFinished(currentSchedule?.races ?? [], today)
+  const { data: nextSchedule } = useSWR(completed ? seasonUrl('/api/schedule', current + 1) : null, fetchJson<ScheduleResponse>, { refreshInterval: 600_000, errorRetryCount: 1 })
+  const automatic = automaticSeason(current, completed, Boolean(nextSchedule?.races.length))
+  return { season: selected ?? automatic, current, automatic, selected, select }
 }
+
+function utcDate(): string { return new Date().toISOString().slice(0, 10) }

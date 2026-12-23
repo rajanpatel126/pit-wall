@@ -46,7 +46,7 @@ const NAV_LINKS = [
 
 export default function DashboardPage() {
   const router = useRouter()
-  const { season, current, selected, select } = useSeason()
+  const { season, current, automatic, selected, select } = useSeason()
   const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
   const mounted = useHydrated()
 
@@ -159,7 +159,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-end gap-3 px-[clamp(1.25rem,5vw,5rem)] py-3 border-b border-white/10">
         <label htmlFor="season-select" className="text-sm text-white/65 font-cb">Season</label>
         <select id="season-select" value={selected ?? 'auto'} onChange={event => select(event.target.value === 'auto' ? null : Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">
-          <option value="auto">Current ({current})</option>
+          <option value="auto">Automatic ({automatic})</option>
           {Array.from({ length: current + 2 - FIRST_SEASON }, (_, i) => current + 1 - i).map(year => <option key={year} value={year}>{year}</option>)}
         </select>
       </div>

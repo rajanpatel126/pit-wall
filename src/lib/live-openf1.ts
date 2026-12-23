@@ -1,3 +1,4 @@
+import 'server-only'
 import { readBoundedText } from './bounded-response'
 
 let cachedToken: { value: string; expires: number } | null = null

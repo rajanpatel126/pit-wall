@@ -1,16 +1,18 @@
-import { JOLPICA_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
-import type { JolpicaResponse } from '@/types/jolpica'
+import { seasonRoute } from '@/lib/upstream'
+import { getConstructorStandings, getDriverStandings } from '@/lib/standings'
 import { currentSeason } from '@/lib/season'
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, drivers: [], constructors: [] }
-  const [driverData, constructorData] = await Promise.all([
-    upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/driverStandings.json`),
-    upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/constructorStandings.json`),
+  const [driverData, constructorData] = await Promise.allSettled([
+    getDriverStandings(season), getConstructorStandings(season),
   ])
+  if (driverData.status === 'rejected' && constructorData.status === 'rejected') throw new Error('Standings unavailable')
   return {
     season,
-    drivers: driverData.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings ?? [],
-    constructors: constructorData.MRData.StandingsTable?.StandingsLists[0]?.ConstructorStandings ?? [],
+    drivers: driverData.status === 'fulfilled' ? driverData.value : [],
+    constructors: constructorData.status === 'fulfilled' ? constructorData.value : [],
+    driversUnavailable: driverData.status === 'rejected',
+    constructorsUnavailable: constructorData.status === 'rejected',
   }
 })

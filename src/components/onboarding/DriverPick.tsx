@@ -11,18 +11,18 @@ interface DriverPickProps {
 }
 
 export default function DriverPick({ onComplete }: DriverPickProps) {
-  const { current } = useSeason()
-  const drivers = selectableDrivers(current)
+  const { automatic } = useSeason()
+  const drivers = selectableDrivers(automatic)
   const [hovered, setHovered] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const selectedDriver = drivers.find(driver => driver.code === selected)
 
   const hoveredDriver = drivers.find(d => d.code === (hovered ?? selected))
   const hoveredTeam = hoveredDriver ? TEAMS[hoveredDriver.teamId] : null
 
   const handleConfirm = () => {
     if (!selected) return
-    const driver = drivers.find(d => d.code === selected)!
-    onComplete(driver.code, driver.teamId)
+    if (selectedDriver) onComplete(selectedDriver.code, selectedDriver.teamId)
   }
 
   return (
@@ -181,10 +181,10 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
       <div className="flex-none px-6 md:px-12 pb-8 pt-3">
         <motion.button
           onClick={handleConfirm}
-          disabled={!selected}
+          disabled={!selectedDriver}
           className="w-full max-w-md mx-auto flex items-center justify-center gap-3 py-4 rounded-lg text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed text-white font-cb"
           style={{
-            background: selected ? TEAMS[drivers.find(d => d.code === selected)!.teamId].primary : 'rgba(255,255,255,0.06)',
+            background: selectedDriver ? TEAMS[selectedDriver.teamId].primary : 'rgba(255,255,255,0.06)',
           }}
           whileTap={selected ? { scale: 0.98 } : {}}
         >

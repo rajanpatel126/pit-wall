@@ -1,0 +1,33 @@
+import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
+import type { JolpicaConstructorStanding, JolpicaDriverStanding, JolpicaResponse } from '@/types/jolpica'
+
+async function readStandings<T>(season: number, endpoint: string, select: (data: JolpicaResponse) => T[]): Promise<T[]> {
+  const results: T[] = []
+  for (let offset = 0; offset < 500;) {
+    const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/${endpoint}.json${offset ? `?offset=${offset}` : ''}`)
+    const total = Number(data.MRData.total)
+    const page = select(data)
+    if (!Array.isArray(page) || !Number.isInteger(total) || total < 0 || total > 500) throw new Error('Invalid standings response')
+    results.push(...page)
+    if (results.length >= total) return results
+    if (!page.length) throw new Error('Incomplete standings')
+    offset += page.length
+  }
+  throw new Error('Standings pagination limit exceeded')
+}
+
+export function getDriverStandings(season: number): Promise<JolpicaDriverStanding[]> {
+  return readStandings(season, 'driverstandings', data => {
+    const rows = data.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings ?? []
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row.Driver?.driverId !== 'string' || typeof row.Driver.givenName !== 'string' || typeof row.Driver.familyName !== 'string' || !Array.isArray(row.Constructors) || !Number.isFinite(Number(row.points)) || !Number.isInteger(Number(row.position)))) throw new Error('Invalid driver standings')
+    return rows
+  })
+}
+
+export function getConstructorStandings(season: number): Promise<JolpicaConstructorStanding[]> {
+  return readStandings(season, 'constructorstandings', data => {
+    const rows = data.MRData.StandingsTable?.StandingsLists[0]?.ConstructorStandings ?? []
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row.Constructor?.constructorId !== 'string' || typeof row.Constructor?.name !== 'string' || !Number.isFinite(Number(row.points)) || !Number.isInteger(Number(row.position)))) throw new Error('Invalid constructor standings')
+    return rows
+  })
+}

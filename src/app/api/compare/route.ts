@@ -3,6 +3,7 @@ import { currentSeason, parseSeason } from '@/lib/season'
 import { JOLPICA_BASE, publicData, upstreamJson } from '@/lib/upstream'
 import { comparePositions, qualifyingPositions, racePositions } from '@/lib/comparison'
 import type { JolpicaResponse } from '@/types/jolpica'
+import { getDriverStandings } from '@/lib/standings'
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -15,8 +16,7 @@ export async function GET(request: Request) {
 
   if (season > currentSeason()) return publicData({ race: null, qualifying: null })
   try {
-    const standings = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/driverStandings.json`)
-    const drivers = standings.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings ?? []
+    const drivers = await getDriverStandings(season)
     const ids = [first, second].map(code => drivers.find(driver => driver.Driver.code === code)?.Driver.driverId)
     if (!ids.every(id => id && /^[a-z0-9_]+$/i.test(id))) return publicData({ race: null, qualifying: null })
     const [a, b] = ids as [string, string]

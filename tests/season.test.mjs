@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { currentSeason, parseSeason, seasonUrl } from '../src/lib/season.ts'
+import { automaticSeason, currentSeason, parseSeason, seasonFinished, seasonUrl } from '../src/lib/season.ts'
 import { sessionStart, raceDayPassed, weekendSessions, nextWeekendSession, sessionStatus } from '../src/lib/race-time.ts'
 import { calendar2027 } from '../src/lib/schedule-2027.ts'
 import { DRIVERS, driverNumberForSeason, selectableDrivers } from '../src/lib/teams.ts'
@@ -8,6 +8,15 @@ import { DRIVERS, driverNumberForSeason, selectableDrivers } from '../src/lib/te
 test('automatic rollover follows the UTC calendar year', () => {
   assert.equal(currentSeason(new Date('2026-12-31T23:59:59Z')), 2026)
   assert.equal(currentSeason(new Date('2027-01-01T00:00:00Z')), 2027)
+})
+
+test('offseason rollover requires a completed schedule and published next calendar', () => {
+  const finished = seasonFinished([{ date: '2026-12-06' }], '2026-12-23')
+  assert.equal(finished, true)
+  assert.equal(automaticSeason(2026, finished, true), 2027)
+  assert.equal(automaticSeason(2026, finished, false), 2026)
+  assert.equal(seasonFinished([], '2026-12-23'), false)
+  assert.equal(seasonFinished([{ date: '2026-12-23' }], '2026-12-23'), false)
 })
 
 test('season parameter accepts only supported four-digit years', () => {

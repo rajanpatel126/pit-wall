@@ -9,6 +9,9 @@ Read `README.md` for setup and `CONTRIBUTING.md` for the shared development work
 - `src/lib/teams.ts` owns driver and team metadata, colors and constructor ID aliases. Reuse its lookup functions wherever upstream constructor IDs are displayed.
 - `src/app/api/*/route.ts` exposes server-side data to dashboard components using SWR. External API types live in `src/types/`.
 - `src/app/globals.css` and `src/app/layout.tsx` define the theme, fonts and team colors. Reuse current CSS variables, shared components and animation primitives.
+- `src/lib/season.ts`, `src/lib/use-season.ts` and `src/lib/schedule.ts` resolve season selection and published schedule data. Every season-sensitive SWR key includes the selected year.
+- `src/lib/upstream.ts` bounds outbound data requests to known providers. Live OpenF1 access is optional and credentials remain server-side in `src/lib/live-openf1.ts`.
+- Private predictions are optional PostgreSQL-backed features. `db/001_prediction_leagues.sql`, `src/lib/league-store.ts` and `/api/leagues` own schema, session authorization, membership, invitations, deadlines and scoring. Preserve membership checks, parameterized queries, rate limits and private response caching.
 
 ## Development expectations
 
@@ -29,7 +32,7 @@ Read `README.md` for setup and `CONTRIBUTING.md` for the shared development work
 ## Before handing off a change
 
 1. Review the diff for unintended changes and check affected callers.
-2. Run `npm run lint` and `npm run build`. Fix regressions caused by the change and report existing failures or checks that could not run.
+2. Run `npm run lint`, `npm test`, `npm run build` and `npm audit --audit-level=high`. Fix regressions caused by the change and report existing failures or checks that could not run.
 3. For interactive changes, smoke-test the relevant route and profile lifecycle. For data changes, verify response shapes and failure/empty cases. Add focused regression tests when useful and feasible.
 4. Update setup, architecture or configuration documentation when the change makes it inaccurate. Keep guidance grounded in the current code.
 5. Summarize what changed, verification performed and remaining issues. Keep commits, pushes and pull requests within the authorization given by the developer.

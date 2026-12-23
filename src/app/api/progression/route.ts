@@ -1,7 +1,8 @@
 import { currentSeason } from '@/lib/season'
 import { JOLPICA_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
 import { buildProgression, type ScoredResult } from '@/lib/progression'
-import type { JolpicaResponse, JolpicaResult } from '@/types/jolpica'
+import type { JolpicaResult } from '@/types/jolpica'
+import { getDriverStandings } from '@/lib/standings'
 
 interface ResultPage {
   MRData: { total: string; limit: string; offset: string; RaceTable?: { Races: { round: string; Results?: JolpicaResult[]; SprintResults?: JolpicaResult[] }[] } }
@@ -34,8 +35,7 @@ async function readScores(season: number, kind: 'race' | 'sprint'): Promise<Scor
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, rounds: [], series: [] }
-  const standingsData = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}/driverStandings.json`)
-  const standings = standingsData.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings ?? []
+  const standings = await getDriverStandings(season)
   if (!standings.length) return { season, rounds: [], series: [] }
   const drivers = standings.slice(0, 8).map(standing => ({
     id: standing.Driver.driverId,

@@ -87,7 +87,7 @@ export interface JolpicaQualifyingRace extends JolpicaRace {
 }
 
 export interface ScheduleResponse { season: number; races: JolpicaRace[]; source: 'jolpica' | 'published-calendar' }
-export interface StandingsResponse { season: number; drivers: JolpicaDriverStanding[]; constructors: JolpicaConstructorStanding[] }
+export interface StandingsResponse { season: number; drivers: JolpicaDriverStanding[]; constructors: JolpicaConstructorStanding[]; driversUnavailable?: boolean; constructorsUnavailable?: boolean }
 
 export interface JolpicaResponse {
   MRData: {

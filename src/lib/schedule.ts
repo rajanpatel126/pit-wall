@@ -2,10 +2,17 @@ import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
 import { calendar2027 } from '@/lib/schedule-2027'
 import type { JolpicaResponse, ScheduleResponse } from '@/types/jolpica'
 
+function validDate(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
+}
+
 export async function getSchedule(season: number): Promise<ScheduleResponse> {
   try {
     const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}.json?limit=100`)
     const races = data.MRData.RaceTable?.Races ?? []
+    if (!Array.isArray(races) || races.length > 100 || races.some(race => !race || race.season !== String(season) || !/^(?:[1-9]|[1-9][0-9])$/.test(race.round) || !validDate(race.date) || typeof race.raceName !== 'string' || typeof race.Circuit?.circuitId !== 'string' || typeof race.Circuit?.circuitName !== 'string' || typeof race.Circuit?.Location?.country !== 'string' || typeof race.Circuit?.Location?.locality !== 'string')) throw new Error('Invalid schedule response')
+    races.sort((a, b) => Number(a.round) - Number(b.round))
+    if (new Set(races.map(race => race.round)).size !== races.length) throw new Error('Duplicate race rounds')
     if (races.length || season !== 2027) return { season, races, source: 'jolpica' }
   } catch (error) {
     if (season !== 2027) throw error

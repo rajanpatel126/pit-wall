@@ -58,7 +58,7 @@ export default function StandingsSection() {
             ))}
           </div>
         ) : drivers.length === 0 ? (
-          <p className="p-7 text-white/60">{error ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
+          <p className="p-7 text-white/60">{error || data?.driversUnavailable ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
             {drivers.map((d) => {
@@ -122,7 +122,7 @@ export default function StandingsSection() {
             ))}
           </div>
         ) : constructors.length === 0 ? (
-          <p className="p-7 text-white/60">{error ? 'Standings temporarily unavailable.' : 'No constructor standings published for this season.'}</p>
+          <p className="p-7 text-white/60">{error || data?.constructorsUnavailable ? 'Standings temporarily unavailable.' : 'No constructor standings published for this season.'}</p>
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.04} amount={0.05}>
             {constructors.map((c) => {

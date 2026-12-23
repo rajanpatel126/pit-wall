@@ -62,6 +62,7 @@ export const DRIVERS: Driver[] = [
 export function driverNumberForSeason(driver: Driver, season: number): number | null {
   if (season === 2026) return driver.code === 'NOR' ? 1 : driver.number
   if (season === 2027) {
+    if (driver.code === 'OCO') return null
     const numbers: Record<string, number> = { ANT: 1, CAM: 50, NOR: 4, VER: 3 }
     return numbers[driver.code] ?? driver.number
   }
