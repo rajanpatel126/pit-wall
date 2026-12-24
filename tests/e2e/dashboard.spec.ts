@@ -208,6 +208,54 @@ test('dashboard controls stay visible and standings remain navigable while scrol
   }
 })
 
+test('race replay accumulates newest-first race control messages and rewinds history', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Replay Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
+  await page.route('**/api/replay?*', route => route.fulfill({ json: {
+    season: 2026, round: '23', raceName: 'Replay fixture', start: '2026-12-06T13:00:00Z', duration: 240,
+    drivers: [{ number: 1, code: 'ANT', name: 'Andrea Kimi Antonelli', colour: '#00D2BE' }],
+    events: [{ time: 0, driver: 1, position: 1 }],
+    notices: Array.from({ length: 25 }, (_, i) => ({ time: i * 10, category: 'Flag', message: `Race control message ${i}` })),
+  } }))
+  await page.goto('/dashboard')
+  await page.getByRole('button', { name: 'Load race replay' }).click()
+  const control = page.getByRole('region', { name: 'Race control', exact: true })
+  const history = control.getByRole('region', { name: 'Race control message history' })
+  const timeline = page.getByRole('slider', { name: 'Replay timeline' })
+  await expect(control.getByText('0 messages', { exact: true })).toBeVisible()
+  await expect(history).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.clock.runFor(1100)
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect(history.getByRole('listitem').filter({ hasText: 'Race control message 0' })).toHaveCount(1)
+  await timeline.fill('25')
+  await expect(control.getByText('3 messages', { exact: true })).toBeVisible()
+  await expect(history.getByRole('listitem')).toHaveText([
+    /Race control message 2$/, /Race control message 1$/, /Race control message 0$/,
+  ])
+
+  await timeline.fill('240')
+  await expect(control.getByText('25 messages', { exact: true })).toBeVisible()
+  await expect(history.getByRole('listitem').first()).toContainText('Race control message 24')
+  await expect(history.getByRole('listitem').last()).toContainText('Race control message 0')
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const dimensions = await history.evaluate(element => ({ height: element.clientHeight, scroll: element.scrollHeight }))
+    expect(dimensions.scroll).toBeGreaterThan(dimensions.height)
+    await history.evaluate(element => { element.scrollTop = element.scrollHeight })
+    await expect.poll(() => history.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+    await expectNoPageOverflow(page)
+  }
+
+  await timeline.fill('10')
+  await expect(control.getByText('2 messages', { exact: true })).toBeVisible()
+  await expect(history.getByRole('listitem').first()).toContainText('Race control message 1')
+  await page.getByRole('button', { name: 'Restart', exact: true }).click()
+  await expect(control.getByText('0 messages', { exact: true })).toBeVisible()
+  await expect(history).toHaveCount(0)
+})
+
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
   await prepareDashboard(page, request)
   await page.setViewportSize({ width: 320, height: 568 })
