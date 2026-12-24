@@ -81,6 +81,18 @@ interface CircuitReference {
   firstGrandPrix: number | null
 }
 
+interface ExactLayout { path: string; transform: string | null }
+
+async function fetchExactLayout(url: string): Promise<ExactLayout> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
+  if (!response.ok) throw new Error('Historical layout unavailable')
+  const data: unknown = await response.json()
+  if (!data || typeof data !== 'object' || !('path' in data) || typeof data.path !== 'string' || data.path.length > 20_000 || !/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(data.path)) throw new Error('Invalid historical geometry')
+  const transform = 'transform' in data ? data.transform : null
+  if (transform !== null && (typeof transform !== 'string' || !/^translate\([-+\d.eE,\s]+\)$/.test(transform))) throw new Error('Invalid historical geometry transform')
+  return { path: data.path, transform }
+}
+
 async function fetchCircuitReference(url: string): Promise<CircuitReference> {
   const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
   if (!response.ok) throw new Error('Circuit unavailable')
@@ -97,15 +109,24 @@ export default function CircuitCard({ race }: CircuitCardProps) {
   const { accentColour } = usePitWallStore()
   const reduce = useReducedMotion()
   const file = Object.hasOwn(CIRCUIT_GEO, race.Circuit.circuitId) ? CIRCUIT_GEO[race.Circuit.circuitId] : undefined
-  const { data: reference, error } = useSWR(file ? `/circuits/${file}.geojson` : null, fetchCircuitReference, { revalidateOnFocus: false, revalidateIfStale: false })
-  const path = reference?.path
-  const failed = !file || Boolean(error)
+  const candidate = race.layout
+  const layout = candidate && /^[a-z0-9-]{1,80}$/.test(candidate.id) && [candidate.lengthKm, candidate.turns, candidate.laps, candidate.distanceKm].every(value => Number.isFinite(value) && value > 0) ? candidate : undefined
+  const layoutId = layout?.id ?? null
+  const { data: exact, error: layoutError } = useSWR(layoutId ? `/circuit-layouts/${layoutId}.json` : null, fetchExactLayout, { revalidateOnFocus: false, revalidateIfStale: false, errorRetryCount: 1 })
+  const { data: reference, error } = useSWR((!layoutId || layoutError) && file ? `/circuits/${file}.geojson` : null, fetchCircuitReference, { revalidateOnFocus: false, revalidateIfStale: false })
+  const path = exact?.path ?? reference?.path
+  const failed = !path && (!layoutId || Boolean(layoutError)) && (!file || Boolean(error))
   const rows = [
     { label: 'Circuit', value: race.Circuit.circuitName },
     { label: 'Location', value: race.Circuit.Location.locality },
     { label: 'Round', value: race.round },
     { label: 'Race Date', value: formatRaceDate(race.localDate ?? race.date) },
-    ...(reference?.length != null ? [{ label: 'Reference length', value: `${(reference.length / 1000).toFixed(3)} km` }] : []),
+    ...(layout ? [
+      { label: 'Course length', value: `${layout.lengthKm.toFixed(3)} km` },
+      { label: 'Turns', value: String(layout.turns) },
+      { label: 'Race laps', value: String(layout.laps) },
+      { label: 'Race distance', value: `${layout.distanceKm.toFixed(3)} km` },
+    ] : reference?.length != null ? [{ label: 'Reference length', value: `${(reference.length / 1000).toFixed(3)} km` }] : []),
     ...(reference?.altitude != null ? [{ label: 'Approx. altitude', value: `${reference.altitude} m` }] : []),
     ...(reference?.firstGrandPrix != null ? [{ label: 'First Grand Prix', value: String(reference.firstGrandPrix) }] : []),
   ]
@@ -116,18 +137,18 @@ export default function CircuitCard({ race }: CircuitCardProps) {
         {race?.Circuit?.circuitName ?? 'Circuit'}
       </div>
 
-      {/* Real circuit outline — drawn on, accent car follows the true path */}
       {path && !failed && (
         <div className="w-full mb-4 rounded-lg overflow-hidden bg-white/[0.03]">
-          <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="w-full" style={{ display: 'block', height: 'auto' }}>
+          <svg role="img" aria-label={exact ? `${race.Circuit.circuitName} ${race.season} historical layout` : `${race.Circuit.circuitName} reference layout`} viewBox={exact ? '0 0 500 500' : `0 0 ${VB_W} ${VB_H}`} className={`w-full block ${exact ? 'max-h-72' : ''}`}>
             {/* faint guide */}
-            <path d={path} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={4.5} strokeLinejoin="round" strokeLinecap="round" />
+            <path d={path} transform={exact?.transform ?? undefined} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={exact ? 10 : 4.5} strokeLinejoin="round" strokeLinecap="round" />
             {/* drawn outline */}
             <motion.path
               d={path}
+              transform={exact?.transform ?? undefined}
               fill="none"
               stroke={accentColour}
-              strokeWidth={3.5}
+              strokeWidth={exact ? 7 : 3.5}
               strokeLinecap="round"
               strokeLinejoin="round"
               initial={{ pathLength: reduce ? 1 : 0 }}
@@ -137,7 +158,7 @@ export default function CircuitCard({ race }: CircuitCardProps) {
               style={{ filter: `drop-shadow(0 0 6px ${accentColour}88)` }}
             />
             {/* parade of cars — one per team, varied lap times so they overtake */}
-            {PARADE.map(({ colour, duration }, i) => (
+            {!exact && !reduce && PARADE.map(({ colour, duration }, i) => (
               <circle
                 key={i}
                 r={2.6}
@@ -159,7 +180,8 @@ export default function CircuitCard({ race }: CircuitCardProps) {
       )}
 
       {failed && <p className="text-xs text-white/60 mb-4">Circuit map unavailable.</p>}
-      {path && !failed && <p className="text-xs text-white/50 mb-4">Reference layout and illustrative animation. Track configuration and length may vary by season. <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Circuit data source</a></p>}
+      {exact && <p className="text-xs text-white/60 mb-4">Layout used in {race.season}. Geometry by Jules Roy and F1DB contributors (<a href="https://github.com/f1db/f1db/tree/v2026.23.0/src/assets/circuits" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">source</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">CC BY 4.0</a>).</p>}
+      {path && !exact && !failed && <p className="text-xs text-white/50 mb-4">Reference layout and illustrative animation. Track configuration and length may vary by season. <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Circuit data source</a></p>}
 
       {/* graceful fallback while loading / when no geometry mapped */}
       {!path && !failed && (

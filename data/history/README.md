@@ -6,7 +6,7 @@ The files include all completed seasons from 1950 through 2026. They contain his
 
 ## Refreshing the archive
 
-Select a pinned F1DB release containing a completed season. Download its `f1db-json-splitted.zip` and verify its SHA-256 against the release's `checksums_sha256.txt`. The current digest is recorded in `source.json`. Extract the verified archive outside the repository. Update the release tag, timestamp, digest, last completed year and expected final round count in `scripts/import-history.mjs`, then run:
+Select a pinned F1DB release containing a completed season. Download its `f1db-json-splitted.zip` and verify its SHA-256 against the release's `checksums_sha256.txt`. The current digest is recorded in `source.json`. Extract the verified archive outside the repository. Update the release tag, timestamp, digest, last completed year and expected final round count in `scripts/import-history.mjs`, and refresh the matching [circuit geometry](../../public/circuit-layouts/README.md) from the same release, then run:
 
 ```sh
 node scripts/import-history.mjs /path/to/extracted-release

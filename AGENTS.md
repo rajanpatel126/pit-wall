@@ -14,6 +14,7 @@ Read `README.md` for setup and `CONTRIBUTING.md` for the shared development work
 - `src/lib/season-results.ts` shares complete paginated results across consumers. Use its individual-race helper for a single round and preserve provider-error handling, request deadlines and data validation.
 - `src/lib/history.ts` serves the pinned F1DB archive for completed seasons. Keep archived standings, results and schedules on the same source to preserve driver identities; use `isProfileDriver` for favorite-driver matching. Follow `data/history/README.md` when refreshing the archive.
 - `public/circuits/` contains licensed reference layouts. Preserve the license and source attribution, and label historical layout differences when displaying circuit facts.
+- `public/circuit-layouts/` contains the geometry corresponding to F1DB's archived layout IDs. Preserve the source attribution and use the importer rather than copying raw SVG markup into React.
 - Private predictions are optional PostgreSQL-backed features. `db/001_prediction_leagues.sql`, `src/lib/league-store.ts` and `/api/leagues` own schema, session authorization, membership, invitations, deadlines and scoring. Preserve membership checks, parameterized queries, rate limits and private response caching.
 
 ## Development expectations

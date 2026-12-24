@@ -42,6 +42,7 @@ const toRace = row => {
   if (!circuit || !gp) throw new Error(`Unknown circuit or Grand Prix for race ${row.id}`)
   return {
     season: String(row.year), round: String(row.round), raceName: gp.fullName, date: row.date, time: utc(row.time),
+    layout: { id: row.circuitLayoutId, lengthKm: row.courseLength, turns: row.turns, laps: row.laps, distanceKm: row.distance },
     Circuit: { circuitId: circuitAliases[circuit.id] ?? circuit.id.replaceAll('-', '_'), circuitName: circuit.fullName, Location: { lat: stringify(circuit.latitude), long: stringify(circuit.longitude), locality: circuit.placeName, country: countryNames[circuit.countryId] ?? countryById.get(circuit.countryId)?.name ?? '' } },
     FirstPractice: session(row.freePractice1Date, row.freePractice1Time), SecondPractice: session(row.freePractice2Date, row.freePractice2Time), ThirdPractice: session(row.freePractice3Date, row.freePractice3Time),
     Qualifying: session(row.qualifyingDate, row.qualifyingTime), Sprint: session(row.sprintRaceDate, row.sprintRaceTime),

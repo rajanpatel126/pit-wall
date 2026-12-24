@@ -51,6 +51,7 @@ export interface JolpicaRace {
   Circuit: JolpicaCircuit
   date: string
   localDate?: string
+  layout?: { id: string; lengthKm: number; turns: number; laps: number; distanceKm: number }
   weekendStart?: string
   weekendFormat?: 'standard' | 'sprint'
   time?: string

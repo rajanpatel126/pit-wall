@@ -11,6 +11,7 @@ test('pinned historical archive has the complete racing calendar and valid resul
   const metadata = JSON.parse(await readFile(new URL('source.json', directory), 'utf8'))
   assert.equal(metadata.release, 'v2026.23.0')
   let races = 0, entries = 0, qualifying = 0, sprints = 0
+  const layoutIds = new Set()
   for (let year = metadata.firstYear; year <= metadata.lastYear; year++) {
     const data = await read(year)
     assert.equal(data.season, year)
@@ -20,6 +21,9 @@ test('pinned historical archive has the complete racing calendar and valid resul
       assert.equal(entry.race.season, String(year))
       assert.ok(entry.Results.length)
       assert.ok(entry.Results.every(result => result.Driver.driverId && result.Constructor.constructorId))
+      const layout = entry.race.layout
+      assert.ok(layout.id && [layout.lengthKm, layout.turns, layout.laps, layout.distanceKm].every(value => Number.isFinite(value) && value > 0))
+      layoutIds.add(layout.id)
       entries += entry.Results.length
       qualifying += entry.QualifyingResults.length
       sprints += entry.SprintResults.length
@@ -30,15 +34,24 @@ test('pinned historical archive has the complete racing calendar and valid resul
   assert.equal(entries, 27797)
   assert.equal(qualifying, 27214)
   assert.equal(sprints, 612)
+  assert.equal(layoutIds.size, 160)
+  for (const id of layoutIds) {
+    const geometry = JSON.parse(await readFile(new URL(`../public/circuit-layouts/${id}.json`, import.meta.url), 'utf8'))
+    assert.match(geometry.path, /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/)
+    if (geometry.transform !== null) assert.match(geometry.transform, /^translate\([-+\d.eE,\s]+\)$/)
+  }
 })
 
 test('archive retains early records and applies current driver identity without abbreviation collisions', async () => {
   const first = await read(1950)
   assert.equal(first.races.length, 7)
   assert.equal(first.races[0].Results[0].Driver.driverId, 'nino-farina')
+  assert.equal(first.races[0].race.layout.id, 'silverstone-1')
+  assert.equal(first.races[0].race.layout.lengthKm, 4.649)
   assert.equal(first.constructors.length, 0)
   const latest = await read(2026)
   assert.equal(latest.races.length, 23)
+  assert.notEqual(latest.races.find(entry => entry.race.Circuit.circuitId === 'silverstone').race.layout.id, first.races[0].race.layout.id)
   const antonelli = resolveDriverCode(latest.drivers, 'ANT')
   assert.equal(antonelli.Driver.driverId, 'kimi-antonelli')
   assert.equal(antonelli.points, '442')
