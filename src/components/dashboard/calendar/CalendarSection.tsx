@@ -11,10 +11,28 @@ import { Reveal, RevealItem } from '@/components/motion/reveal'
 import { fetchJson } from '@/lib/api-client'
 import { useSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
-import type { ScheduleResponse } from '@/types/jolpica'
+import type { JolpicaRace, ScheduleResponse } from '@/types/jolpica'
+import { useCircuitLayout } from '@/lib/use-circuit-layout'
 import { raceDayPassed, formatRaceDate } from '@/lib/race-time'
 import CalendarExport from './CalendarExport'
 import { useWeekendSelection } from '@/lib/use-weekend-selection'
+
+function CircuitThumbnail({ race }: { race: JolpicaRace }) {
+  const { path, exact, viewBox } = useCircuitLayout(race)
+  if (!path) return null
+
+  return (
+    <svg
+      role="img"
+      aria-label={`${race.Circuit.circuitName} ${exact ? race.season + ' layout' : 'reference map'}`}
+      viewBox={viewBox}
+      className="h-16 w-[28%] shrink-0 text-ink-secondary"
+    >
+      <path d={path} transform={exact?.transform ?? undefined} fill="none" stroke="currentColor"
+        strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 export default function CalendarSection() {
   const { season } = useSeason()
@@ -40,7 +58,7 @@ export default function CalendarSection() {
   }, [races.length, nextRound])
 
   return (
-    <Reveal className="space-y-5">
+    <Reveal className="@container space-y-5">
       {/* Header + season progress */}
       <RevealItem>
         <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
@@ -67,9 +85,9 @@ export default function CalendarSection() {
       {data?.source === 'f1db-archive' && <p className="text-xs text-ink-muted">Historical calendar from the F1DB archive.</p>}
 
       {isLoading ? (
-        <div className="flex gap-4 overflow-hidden">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex-none w-48 lg:w-auto lg:flex-1 h-44 glass rounded-2xl animate-pulse" />
+        <div className="flex gap-4 overflow-hidden @[960px]:grid @[960px]:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex-none w-72 @[960px]:w-auto h-52 glass rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : error ? <p role="status" className="text-ink-muted">Calendar temporarily unavailable.</p> : races.length === 0 ? <p className="text-ink-muted">Calendar has not been published yet.</p> : (
@@ -78,18 +96,19 @@ export default function CalendarSection() {
           <div
             ref={railRef}
             className="relative flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-1 px-1
-                       lg:grid lg:grid-cols-6 lg:overflow-visible lg:snap-none lg:pb-0 lg:mx-0 lg:px-0"
+                       @[500px]:grid @[500px]:grid-cols-2 @[500px]:overflow-visible @[500px]:snap-none @[500px]:pb-0 @[500px]:mx-0 @[500px]:px-0
+                       @[730px]:grid-cols-3 @[960px]:grid-cols-4"
           >
             {races.map((r) => {
               const isPast = raceDayPassed(r, now)
               const isNext = r.round === nextRound
 
               const base =
-                'group flex-none w-44 lg:w-auto snap-start rounded-2xl p-5 relative overflow-hidden flex flex-col transition-all duration-300'
+                'group flex-none w-[min(100%,18rem)] @[500px]:w-auto snap-start rounded-2xl p-4 relative overflow-hidden flex flex-col transition-all duration-300'
               const state = isNext
                 ? 'bg-accent/[0.1] border border-accent/40 border-t-2 border-t-accent'
                 : isPast
-                ? 'bg-white/[0.015] border border-white/[0.05] opacity-60 hover:opacity-90'
+                ? 'bg-white/[0.015] border border-border'
                 : 'bg-white/[0.04] border border-white/[0.08] hover:border-white/20'
 
               return (
@@ -121,12 +140,18 @@ export default function CalendarSection() {
                     )}
                   </div>
 
-                  {/* Flag + name */}
-                  <div className="mb-3"><CountryFlag code={countryFlagCode(r.Circuit.Location.country)} label={r.Circuit.Location.country} className="w-9" /></div>
-                  <div className="text-lg font-bold text-white leading-tight">
-                    {r.raceName?.replace(' Grand Prix', '')}
+                  <div className="flex flex-1 items-center justify-between gap-2">
+                    <div className="min-w-0 self-start">
+                      <CountryFlag code={countryFlagCode(r.Circuit.Location.country)} label={r.Circuit.Location.country} className="mb-2 w-8" />
+                      <div className="text-base font-bold leading-tight">
+                        {r.raceName?.replace(/ Grand Prix$/, ' GP')}
+                      </div>
+                      <div className="mt-1 text-sm leading-snug text-ink-secondary wrap-anywhere">
+                        {r.Circuit.circuitName}
+                      </div>
+                    </div>
+                    <CircuitThumbnail race={r} />
                   </div>
-                  <div className="text-xs text-ink-muted">Grand Prix</div>
 
                   {/* Date */}
                   <div className={`text-sm mt-3 font-medium tnum ${isNext ? 'text-accent' : 'text-ink-muted'}`}>
@@ -149,6 +174,12 @@ export default function CalendarSection() {
               )
             })}
           </div>
+          <p className="mt-3 text-xs text-ink-muted">
+            {races.some(r => r.layout) && (
+              <>Historical layouts by <a className="underline" href="https://github.com/f1db/f1db/tree/v2026.23.0/src/assets/circuits">Jules Roy and F1DB contributors</a> (<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).{' '}</>
+            )}
+            <a className="underline" href="https://github.com/bacinger/f1-circuits">Reference maps</a> may differ from the race layout.
+          </p>
         </RevealItem>
       )}
     </Reveal>
