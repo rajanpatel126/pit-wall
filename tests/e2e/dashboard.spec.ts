@@ -139,6 +139,20 @@ test('standings ticker pauses in place and resumes from that position', async ({
   expect((await position()).offset).toBeLessThan(paused.offset)
 })
 
+test('teammate battle uses singular and plural win labels', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Win Label Test', driverCode: 'HAM', teamId: 'ferrari', onboardingComplete: true }, version: 0 })))
+  await page.goto('/dashboard')
+  const battle = page.getByRole('region', { name: 'Teammate battle' })
+  const rival = battle.getByLabel('Compare against')
+  await expect(battle.getByText('1 win', { exact: true })).toHaveCount(2)
+  await rival.selectOption('oscar-piastri')
+  await expect(battle.getByText('0 wins', { exact: true })).toBeVisible()
+  await rival.selectOption('kimi-antonelli')
+  await expect(battle.getByText('10 wins', { exact: true })).toBeVisible()
+  await expect(battle.getByText('1 win', { exact: true })).toHaveCount(1)
+})
+
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
   await prepareDashboard(page, request)
   await page.setViewportSize({ width: 320, height: 568 })

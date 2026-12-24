@@ -221,7 +221,7 @@ export default function LastRaceSection() {
         <RevealItem className="glass rounded-2xl border-t-2 border-t-accent overflow-hidden">
           <div className="px-7 py-5 border-b border-white/[0.06]">
             <div className="text-sm uppercase tracking-widest text-white/50 font-cb">
-              Full Classification · {results.length} entries
+              Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
             </div>
           </div>
           <RaceClassification race={race} />

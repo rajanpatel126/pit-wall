@@ -142,7 +142,7 @@ export default function WeekendHub({ schedule }: Props) {
           <p className="text-xs text-white/55 mt-4">{source === 'f1db-archive' ? 'Historical F1DB timetable' : source === 'published-calendar' ? 'Published FIA session timetable · Start times may change' : source === 'jolpica-with-published-times' ? 'Jolpica schedule with matching FIA timetable information · Start times may change' : 'Jolpica schedule · Start times may change'}.</p>
         </div>
       </div>
-      {result?.race && result.race.Results.length > 0 && <details key={`${season}-${race.round}`} className="border-t border-white/10 p-5 md:p-8"><summary className="font-semibold text-white cursor-pointer">Full race classification ({result.race.Results.length} entries)</summary><div className="mt-4 rounded-xl border border-white/10 overflow-hidden"><RaceClassification race={result.race} /></div></details>}
+      {result?.race && result.race.Results.length > 0 && <details key={`${season}-${race.round}`} className="border-t border-white/10 p-5 md:p-8"><summary className="font-semibold text-white cursor-pointer">Full race classification ({result.race.Results.length} {result.race.Results.length === 1 ? 'entry' : 'entries'})</summary><div className="mt-4 rounded-xl border border-white/10 overflow-hidden"><RaceClassification race={result.race} /></div></details>}
       {qualifyingEligible && <WeekendSessionResults key={`${season}-${race.round}-qualifying`} race={race} session="qualifying" />}
       {sprintEligible && <WeekendSessionResults key={`${season}-${race.round}-sprint`} race={race} session="sprint" />}
     </section>

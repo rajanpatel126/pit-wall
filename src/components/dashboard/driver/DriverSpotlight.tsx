@@ -61,7 +61,7 @@ export default function DriverSpotlight() {
   const standing = data?.position ? `P${data.position}` : dash
   const standingSub = data?.points != null ? `${data.points} pts` : ''
   const seasonWins = data?.seasonWins != null ? `${data.seasonWins}` : dash
-  const roundsSub = data?.rounds ? `${data.rounds} rounds` : ''
+  const roundsSub = data?.rounds ? `${data.rounds} ${data.rounds === 1 ? 'round' : 'rounds'}` : ''
   const careerWins = data?.careerWins != null ? `${data.careerWins}` : dash
   const careerPoles = data?.careerPoles != null ? `${data.careerPoles}` : dash
   const form = data?.form ?? []
