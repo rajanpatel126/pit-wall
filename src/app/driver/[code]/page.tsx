@@ -94,46 +94,42 @@ function DriverDetailContent() {
       <main className="max-w-[80rem] mx-auto px-[clamp(1rem,5vw,5rem)] py-10 space-y-10">
         {/* Driver identity */}
         <div
-          className="glass rounded-2xl p-8 md:p-12 border-t-2"
+          className="glass rounded-2xl p-5 sm:p-8 md:p-12 border-t-2"
           style={{ borderTopColor: accentColour, boxShadow: `0 0 60px ${accentColour}1a` }}
         >
-          <div className="flex flex-col md:flex-row md:items-end gap-6">
-            <div className="flex items-start gap-6">
-              <span
-                className="leading-none flex-none text-[clamp(5rem,12vw,9rem)]"
-                style={{ color: teamText(accentColour), textShadow: `0 0 60px ${accentColour}44` }}
-              >
-                {number ?? '—'}
-              </span>
-              <div>
-                <span
-                  className="inline-block px-2 py-0.5 rounded text-xs font-bold tracking-widest mb-2"
-                  style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
-                >
-                  {code}
-                </span>
-                <h1 className="text-5xl md:text-7xl font-bold leading-none text-white">
-                  {driver.firstName}{' '}
-                  <span style={{ color: teamText(accentColour) }}>{driver.lastName}</span>
-                </h1>
-                <p className="mt-3 text-sm tracking-widest uppercase text-ink-muted">
-                  {data?.constructorName ?? team.name} · <CountryFlag code={driver.countryCode} className="w-5" /> {driver.nationality}
-                </p>
-              </div>
-            </div>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 md:gap-x-6">
+            <span
+              className="text-4xl leading-none md:row-span-3 md:self-start md:text-[clamp(5rem,12vw,9rem)]"
+              style={{ color: teamText(accentColour), textShadow: `0 0 60px ${accentColour}44` }}
+            >
+              {number ?? '—'}
+            </span>
+            <span
+              className="justify-self-start rounded px-2 py-0.5 text-xs font-bold tracking-widest"
+              style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
+            >
+              {code}
+            </span>
+            <h1 className="col-span-2 text-[clamp(1.875rem,8vw,3rem)] font-bold leading-tight text-balance wrap-anywhere md:col-span-1 md:text-[clamp(3rem,5.5vw,4.5rem)]">
+              {driver.firstName}{' '}
+              <span style={{ color: teamText(accentColour) }}>{driver.lastName}</span>
+            </h1>
+            <p className="col-span-2 text-xs tracking-wider uppercase text-ink-muted wrap-anywhere md:col-span-1 md:text-sm md:tracking-widest">
+              {data?.constructorName ?? team.name} · <CountryFlag code={driver.countryCode} className="w-5" /> {driver.nationality}
+            </p>
           </div>
         </div>
 
         {/* Stats grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {[
             { label: 'Championship', value: data?.position ? `P${data.position}` : '—', sub: data?.points != null ? `${data.points} pts` : '' },
             { label: 'Season Wins', value: String(wins), sub: `${podiums} podiums` },
             { label: 'DNFs', value: String(dnfs), sub: `${races.length} races` },
             { label: 'Career Wins', value: data?.careerWins != null ? String(data.careerWins) : '—', sub: data?.careerPoles != null ? `${data.careerPoles} poles` : 'all-time' },
           ].map(({ label, value, sub }) => (
-            <div key={label} className="glass rounded-xl p-5 border-t-2" style={{ borderTopColor: accentColour }}>
-              <div className="text-xs uppercase tracking-widest text-ink-muted mb-1">{label}</div>
+            <div key={label} className="glass min-w-0 rounded-xl p-3 sm:p-5 border-t-2" style={{ borderTopColor: accentColour }}>
+              <div className="text-xs uppercase tracking-normal sm:tracking-wider text-ink-muted mb-1 wrap-anywhere">{label}</div>
               <div className="text-3xl font-bold" style={{ color: teamText(accentColour) }}>{value}</div>
               <div className="text-xs text-ink-muted mt-0.5">{sub}</div>
             </div>

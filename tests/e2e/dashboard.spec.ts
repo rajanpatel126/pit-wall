@@ -478,6 +478,19 @@ test('maximum-length profile names remain visible on a 320px viewport', async ({
   const dimensions = await nameLine.evaluate(element => ({ text: element.scrollWidth, box: element.clientWidth }))
   expect(dimensions.text).toBeLessThanOrEqual(dimensions.box + 2)
   await expectNoPageOverflow(page)
+
+  await page.getByRole('link', { name: 'Full season', exact: true }).click()
+  const driverName = page.getByRole('heading', { name: 'Andrea Kimi Antonelli' })
+  await expect(driverName).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const overflow = await driverName.evaluate(element => {
+    const card = element.closest('.glass')!.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return Array.from(range.getClientRects()).some(line => line.left < card.left || line.right > card.right)
+  })
+  expect(overflow).toBe(false)
+  await expectNoPageOverflow(page)
 })
 
 test('a fragment invitation survives onboarding and requires an explicit join', async ({ page, request }) => {
