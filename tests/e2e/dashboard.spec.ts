@@ -17,7 +17,12 @@ async function prepareDashboard(page: Page, request: APIRequestContext) {
 async function onboard(page: Page, name = 'Browser Tester') {
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByRole('button', { name: /Andrea Kimi.*Antonelli/ }).click()
+  const antonelli = page.getByRole('button', { name: /Andrea Kimi.*Antonelli/ })
+  await expect(antonelli.getByText('1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Rafael.*Câmara/ }).getByText('50', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Max.*Verstappen/ }).getByText('3', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Lando.*Norris/ }).getByText('4', { exact: true })).toBeVisible()
+  await antonelli.click()
   await page.getByRole('button', { name: /Confirm driver/ }).click()
   await page.waitForURL('**/dashboard**')
 }
@@ -100,6 +105,28 @@ test('temporary standings failure can be recovered from the dashboard', async ({
   await retry.click()
   await expect(retry).toBeHidden()
   await expect(page.getByText('Career Wins', { exact: true })).toBeVisible()
+})
+
+test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.setViewportSize({ width: 320, height: 568 })
+  const name = 'W'.repeat(24)
+  const displayed = `W${'w'.repeat(23)}'s`
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Your name' }).fill(name)
+  const preview = page.getByText(displayed, { exact: true })
+  await expect(preview).toBeVisible()
+  const previewBox = await preview.boundingBox()
+  expect(previewBox).not.toBeNull()
+  expect(previewBox!.x + previewBox!.width).toBeLessThanOrEqual(320)
+  await onboard(page, name)
+  const heading = page.getByRole('heading', { name: `${displayed} Pit Wall` })
+  await expect(heading).toBeVisible()
+  const nameLine = heading.locator('span').first()
+  await expect(nameLine).toHaveText(displayed)
+  const dimensions = await nameLine.evaluate(element => ({ text: element.scrollWidth, box: element.clientWidth }))
+  expect(dimensions.text).toBeLessThanOrEqual(dimensions.box + 2)
+  await expectNoPageOverflow(page)
 })
 
 test('a fragment invitation survives onboarding and requires an explicit join', async ({ page, request }) => {

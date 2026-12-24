@@ -20,6 +20,7 @@ export default function HeroName({
 }) {
   const reduce = useReducedMotion()
   const line1 = `${titleCase(userName)}'s`
+  const characters = Array.from(line1)
   const line2 = 'Pit Wall'
 
   const [n1, setN1] = useState(0)
@@ -31,6 +32,7 @@ export default function HeroName({
   useEffect(() => {
     let i = 0
     let j = 0
+    const nameLength = Array.from(line1).length
 
     const typeL2 = () => {
       if (j <= line2.length) {
@@ -44,7 +46,7 @@ export default function HeroName({
     }
 
     const typeL1 = () => {
-      if (i <= line1.length) {
+      if (i <= nameLength) {
         setN1(i)
         i++
         timer.current = setTimeout(typeL1, L1_SPEED)
@@ -58,7 +60,7 @@ export default function HeroName({
       let alreadyTyped = false
       try { alreadyTyped = Boolean(localStorage.getItem(TYPED_KEY)) } catch { /* browser storage may be unavailable */ }
       if (alreadyTyped || reduce) {
-        setN1(line1.length)
+        setN1(nameLength)
         setN2(line2.length)
         setPhase('done')
         setLive(false)
@@ -73,16 +75,17 @@ export default function HeroName({
   }, [reduce, line1, line2])
 
   const lineSize = 'text-[clamp(3rem,9vw,9rem)] leading-[1.2] min-h-[1.2em] block'
+  const nameSize = 'text-[clamp(2.5rem,8vw,8rem)] leading-[1.2] min-h-[1.2em] block'
 
   return (
     <div>
-      <h1 className="m-0 p-0 leading-none">
+      <h1 className="m-0 p-0 leading-none" aria-label={`${line1} ${line2}`}>
         {/* Line 1 — the name, widely tracked, script face */}
         <span
-          className={`${lineSize} font-script text-accent tracking-[0.22em] whitespace-nowrap`}
+          className={`${nameSize} font-script text-accent tracking-[0.06em] md:tracking-[0.14em] whitespace-normal [overflow-wrap:anywhere]`}
           style={{ textShadow: `0 0 60px ${accentColour}44` }}
         >
-          {line1.slice(0, n1)}
+          {characters.slice(0, n1).join('')}
           {live && phase === 'l1' && <span className="caret h-[0.82em]" />}
         </span>
 

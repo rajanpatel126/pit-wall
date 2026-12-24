@@ -20,7 +20,7 @@ export default function NameEntry({ onComplete }: NameEntryProps) {
 
   return (
     <motion.div
-      className="fixed inset-0 flex flex-col items-center justify-center px-6 bg-base"
+      className="fixed inset-0 flex flex-col items-center justify-center-safe overflow-y-auto px-6 py-6 bg-base"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, x: -40 }}
@@ -49,7 +49,7 @@ export default function NameEntry({ onComplete }: NameEntryProps) {
       {/* Name preview */}
       {name && (
         <motion.div
-          className="mb-6 text-center"
+          className="mb-6 w-full max-w-md text-center [overflow-wrap:anywhere]"
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
         >
