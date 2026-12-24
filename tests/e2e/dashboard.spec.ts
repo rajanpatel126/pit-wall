@@ -213,8 +213,8 @@ test('race replay accumulates newest-first race control messages and rewinds his
   await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Replay Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
   await page.route('**/api/replay?*', route => route.fulfill({ json: {
     season: 2026, round: '23', raceName: 'Replay fixture', start: '2026-12-06T13:00:00Z', duration: 240,
-    drivers: [{ number: 1, code: 'ANT', name: 'Andrea Kimi Antonelli', colour: '#00D2BE' }],
-    events: [{ time: 0, driver: 1, position: 1 }],
+    drivers: Array.from({ length: 20 }, (_, i) => ({ number: i + 1, code: `D${i + 1}`, name: `Driver ${i + 1}`, colour: '#00D2BE' })),
+    events: Array.from({ length: 20 }, (_, i) => ({ time: i === 0 ? 0 : 5, driver: i + 1, position: i + 1 })),
     notices: Array.from({ length: 25 }, (_, i) => ({ time: i * 10, category: 'Flag', message: `Race control message ${i}` })),
   } }))
   await page.goto('/dashboard')
@@ -243,6 +243,11 @@ test('race replay accumulates newest-first race control messages and rewinds his
     await page.setViewportSize({ width, height: 844 })
     const dimensions = await history.evaluate(element => ({ height: element.clientHeight, scroll: element.scrollHeight }))
     expect(dimensions.scroll).toBeGreaterThan(dimensions.height)
+    if (width === 1440) {
+      const tower = page.getByRole('region', { name: 'Timing tower' })
+      await expect.poll(async () => Math.abs((await tower.boundingBox())!.height - (await control.boundingBox())!.height)).toBeLessThan(2)
+      expect(dimensions.height).toBeGreaterThan(576)
+    }
     await history.evaluate(element => { element.scrollTop = element.scrollHeight })
     await expect.poll(() => history.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
     await expectNoPageOverflow(page)
