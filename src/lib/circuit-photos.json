@@ -1,5 +1,6 @@
 {
   "albert_park": {
+    "file": "Australia.webp",
     "author": "Planet Labs, Inc.",
     "source": "https://commons.wikimedia.org/wiki/File:Melbourne_Grand_Prix_Circuit,_March_22,_2018_SkySat_(cropped).jpg",
     "license": "CC BY-SA 4.0",
@@ -8,6 +9,7 @@
     "position": "58% 50%"
   },
   "austin": {
+    "file": "USA-Austin.webp",
     "author": "el_ave",
     "source": "https://commons.wikimedia.org/wiki/File:View_of_the_track_(31611000362).jpg",
     "license": "CC BY 2.0",
@@ -16,6 +18,7 @@
     "position": "72% 38%"
   },
   "bahrain": {
+    "file": "Bahrain.webp",
     "author": "Derek Morrison",
     "source": "https://commons.wikimedia.org/wiki/File:Bahrain_Panorama_Trn2-3.jpg",
     "license": "CC BY 2.0",
@@ -24,6 +27,7 @@
     "position": "65% 48%"
   },
   "baku": {
+    "file": "Azerbaijan.webp",
     "author": "Planet Labs, Inc.",
     "source": "https://commons.wikimedia.org/wiki/File:Baku_City_Circuit,_April_9,_2018_SkySat.jpg",
     "license": "CC BY-SA 4.0",
@@ -32,6 +36,7 @@
     "position": "58% 50%"
   },
   "catalunya": {
+    "file": "Spain-Barcelona.webp",
     "author": "United Autosports",
     "source": "https://commons.wikimedia.org/wiki/File:2022_4_Hours_of_Barcelona_-_Main_Stand.jpg",
     "license": "CC BY-SA 2.0",
@@ -40,6 +45,7 @@
     "position": "58% 52%"
   },
   "hungaroring": {
+    "file": "Hungary.webp",
     "author": "LoMit",
     "source": "https://commons.wikimedia.org/wiki/File:Hungaroring_-_wide_view_from_gate_3_09-2022.jpg",
     "license": "CC BY 4.0",
@@ -48,6 +54,7 @@
     "position": "55% 58%"
   },
   "imola": {
+    "file": "Italy-Imola.webp",
     "author": "Jmmuguerza",
     "source": "https://commons.wikimedia.org/wiki/File:2025_Emilia_Romagna_Grand_Prix_03.jpg",
     "license": "CC BY-SA 4.0",
@@ -56,6 +63,7 @@
     "position": "62% 46%"
   },
   "interlagos": {
+    "file": "Brazil.webp",
     "author": "Governo do Estado de São Paulo",
     "source": "https://commons.wikimedia.org/wiki/File:Grande_Pr%C3%AAmio_S%C3%A3o_Paulo_de_F%C3%B3rmula_1_(52497080967).jpg",
     "license": "CC BY 2.0",
@@ -64,6 +72,7 @@
     "position": "59% 50%"
   },
   "istanbul": {
+    "file": "Turkey.webp",
     "author": "Adbar",
     "source": "https://commons.wikimedia.org/wiki/File:Istanbul_Park_aerial.jpg",
     "license": "CC BY-SA 3.0",
@@ -72,6 +81,7 @@
     "position": "67% 50%"
   },
   "jeddah": {
+    "file": "Saudi-Arabia.webp",
     "author": "Sammy Six",
     "source": "https://commons.wikimedia.org/wiki/File:Jeddah_Corniche_(6573472311).jpg",
     "license": "CC BY 2.0",
@@ -80,6 +90,7 @@
     "position": "68% 54%"
   },
   "losail": {
+    "file": "Qatar.webp",
     "author": "Trinidade",
     "source": "https://commons.wikimedia.org/wiki/File:Grand_Stand.JPG",
     "license": "CC BY-SA 3.0",
@@ -88,6 +99,7 @@
     "position": "62% 50%"
   },
   "madring": {
+    "file": "Spain-Madrid.webp",
     "author": "Luis García",
     "source": "https://commons.wikimedia.org/wiki/File:IFEMA_(Campo_de_las_Naciones)_01.jpg",
     "license": "CC BY-SA 3.0",
@@ -96,6 +108,7 @@
     "position": "55% 50%"
   },
   "marina_bay": {
+    "file": "Singapore.webp",
     "author": "Mikewho",
     "source": "https://commons.wikimedia.org/wiki/File:Singapore_F1.jpg",
     "license": "CC BY-SA 3.0",
@@ -104,6 +117,7 @@
     "position": "52% 48%"
   },
   "miami": {
+    "file": "USA-Miami.webp",
     "author": "Bassfish22",
     "source": "https://commons.wikimedia.org/wiki/File:Start-Finish_Straight_at_the_2024_Miami_Grand_Prix.jpg",
     "license": "CC BY-SA 4.0",
@@ -112,6 +126,7 @@
     "position": "62% 52%"
   },
   "monaco": {
+    "file": "Monaco.webp",
     "author": "Gabriel Hutchinson Photography",
     "source": "https://commons.wikimedia.org/wiki/File:Monaco_F1_2023.jpg",
     "license": "CC BY-SA 4.0",
@@ -120,6 +135,7 @@
     "position": "61% 54%"
   },
   "monza": {
+    "file": "Italy-Monza.webp",
     "author": "Dino246",
     "source": "https://commons.wikimedia.org/wiki/File:Monza_banking_2003.JPG",
     "license": "Public domain",
@@ -128,6 +144,7 @@
     "position": "61% 52%"
   },
   "mugello": {
+    "file": "Italy-Mugello.webp",
     "author": "joevanni_99",
     "source": "https://commons.wikimedia.org/wiki/File:Mugello_Circuit_(1).jpg",
     "license": "CC BY 2.0",
@@ -136,6 +153,7 @@
     "position": "60% 50%"
   },
   "portimao": {
+    "file": "Portugal.webp",
     "author": "Vitor Oliveira",
     "source": "https://commons.wikimedia.org/wiki/File:Aut%C3%B3dromo_Internacional_do_Algarve_-_Portim%C3%A3o_-_Portugal_%F0%9F%87%B5%F0%9F%87%B9_(53656876708).jpg",
     "license": "CC BY-SA 2.0",
@@ -144,6 +162,7 @@
     "position": "61% 61%"
   },
   "red_bull_ring": {
+    "file": "Austria.webp",
     "author": "United Autosports",
     "source": "https://commons.wikimedia.org/wiki/File:2021_4_Hours_of_Red_Bull_Ring_-_The_Bull.jpg",
     "license": "CC BY-SA 2.0",
@@ -152,6 +171,7 @@
     "position": "60% 48%"
   },
   "ricard": {
+    "file": "France.webp",
     "author": "Planet Labs, Inc.",
     "source": "https://commons.wikimedia.org/wiki/File:Circuit_Paul_Ricard,_April_22,_2018_SkySat.jpg",
     "license": "CC BY-SA 4.0",
@@ -160,6 +180,7 @@
     "position": "61% 54%"
   },
   "rodriguez": {
+    "file": "Mexico.webp",
     "author": "franko_castrejon",
     "source": "https://commons.wikimedia.org/wiki/File:Oscar_Piastri_2024_Mexico_City_Grand_Prix.jpg",
     "license": "CC BY 2.0",
@@ -168,6 +189,7 @@
     "position": "58% 60%"
   },
   "sepang": {
+    "file": "Malaysia.webp",
     "author": "Morio",
     "source": "https://commons.wikimedia.org/wiki/File:Sepang_International_Circuit_Grandstand_Tower_distance_2016_Malaysian_GP.jpg",
     "license": "CC BY-SA 4.0",
@@ -176,6 +198,7 @@
     "position": "53% 50%"
   },
   "shanghai": {
+    "file": "China.webp",
     "author": "triplefivechina",
     "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Circuit_Main_Grandstand_o.jpg",
     "license": "CC BY 2.0",
@@ -184,6 +207,7 @@
     "position": "55% 57%"
   },
   "silverstone": {
+    "file": "United-Kingdom.webp",
     "author": "Ian S",
     "source": "https://commons.wikimedia.org/wiki/File:Silverstone_Wing_-_geograph.org.uk_-_4590068_-_Ian_S.jpg",
     "license": "CC BY-SA 2.0",
@@ -192,6 +216,7 @@
     "position": "63% 47%"
   },
   "spa": {
+    "file": "Belgium.webp",
     "author": "United Autosports",
     "source": "https://commons.wikimedia.org/wiki/File:2021_6_Hours_of_Spa-Francorchamps_-_Raidillon.jpg",
     "license": "CC BY-SA 2.0",
@@ -200,6 +225,7 @@
     "position": "63% 56%"
   },
   "suzuka": {
+    "file": "Japan.webp",
     "author": "Tokumeigakarinoaoshima",
     "source": "https://commons.wikimedia.org/wiki/File:Suzuka_Circuit_Final_Corner.jpg",
     "license": "CC BY-SA 4.0",
@@ -208,6 +234,7 @@
     "position": "63% 62%"
   },
   "vegas": {
+    "file": "USA-Las-Vegas.webp",
     "author": "U.S. Department of Homeland Security",
     "source": "https://commons.wikimedia.org/wiki/File:Las_Vegas_Grand_Prix_(54941208862).jpg",
     "license": "Public domain",
@@ -216,6 +243,7 @@
     "position": "70% 50%"
   },
   "villeneuve": {
+    "file": "Canada.webp",
     "author": "magicfab",
     "source": "https://commons.wikimedia.org/wiki/File:Circuit_Gilles_Villeneuve_Hairpin.jpg",
     "license": "CC BY 2.0",
@@ -224,6 +252,7 @@
     "position": "56% 50%"
   },
   "yas_marina": {
+    "file": "United-Arab-Emirates.webp",
     "author": "JiteshJagadish",
     "source": "https://commons.wikimedia.org/wiki/File:Yas_Marina_circuit_by_night.jpg",
     "license": "CC BY 2.0",
@@ -232,6 +261,7 @@
     "position": "56% 65%"
   },
   "zandvoort": {
+    "file": "Netherlands.webp",
     "author": "dronepicr",
     "source": "https://commons.wikimedia.org/wiki/File:Luftbild_der_Circuit_Park_Zandvoort_Rennstrecke_Formel_1_(47980248052).jpg",
     "license": "CC BY 2.0",
