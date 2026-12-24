@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
-import { cleanName, createLeague, getMembership, hashSecret, joinLeague, limitMutation, listLeagues, readLeague, rotateInvite, savePrediction, scorePodium, validPodium, validSession } from '../src/lib/league-store.ts'
+import { cleanName, createLeague, getMembership, hashSecret, joinLeague, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, validPodium, validSession } from '../src/lib/league-store.ts'
 
 test('podium scoring and validation are deterministic', () => {
   assert.equal(scorePodium(['VER', 'ANT', 'NOR'], ['VER', 'NOR', 'ANT']), 5)
@@ -59,5 +59,15 @@ test('PostgreSQL schema enforces invitations, membership, concealed picks, and d
     }
     assert.equal((await listLeagues(db, memberHash)).length, 20)
     await assert.rejects(createLeague(db, joined.token, 'Over limit', 'Bob', 2027), /membership limit/)
+
+    assert.equal(await renewSession(db, ownerHash), false)
+    await db.query("UPDATE pw_sessions SET expires_at = now() + interval '30 days' WHERE token_hash = $1", [ownerHash])
+    assert.equal(await renewSession(db, ownerHash), true)
+    assert.equal(await renewSession(db, ownerHash), false)
+    assert.equal(await validSession(db, created.token), ownerHash)
+    await db.query("UPDATE pw_sessions SET expires_at = now() - interval '1 day' WHERE token_hash = $1", [ownerHash])
+    assert.equal(await renewSession(db, ownerHash), false)
+    assert.equal(await validSession(db, created.token), null)
+    await assert.rejects(getMembership(db, ownerHash, created.leagueId), /not found/)
   } finally { await pg.close() }
 })

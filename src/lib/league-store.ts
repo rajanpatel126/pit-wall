@@ -51,6 +51,13 @@ export async function validSession(db: DbQuery, token: string | undefined): Prom
   return rows[0]?.token_hash ?? null
 }
 
+// Extend an active session when it enters its final 90 days. Expired tokens cannot be revived.
+export async function renewSession(db: DbQuery, hash: string): Promise<boolean> {
+  const rows = await db.query<{ token_hash: string }>(`UPDATE pw_sessions SET expires_at = now() + interval '365 days'
+    WHERE token_hash = $1 AND expires_at > now() AND expires_at <= now() + interval '90 days' RETURNING token_hash`, [hash])
+  return rows.length > 0
+}
+
 async function sessionForWrite(db: DbQuery, token: string | undefined): Promise<{ hash: string; token?: string }> {
   const existing = await validSession(db, token)
   if (existing) return { hash: existing }

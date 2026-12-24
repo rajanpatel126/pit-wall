@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 import { leagueDatabase, localLeagueMode } from '@/lib/league-database'
-import { cleanName, createLeague, getMembership, hashSecret, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, validSession } from '@/lib/league-store'
+import { cleanName, createLeague, getMembership, hashSecret, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, validSession, type DbQuery } from '@/lib/league-store'
 import { currentSeason, parseSeason } from '@/lib/season'
 import { getSchedule } from '@/lib/schedule'
 import { sessionStart } from '@/lib/race-time'
@@ -30,9 +30,13 @@ function mutationBucket(request: NextRequest): string {
   return ip && isIP(ip) && process.env.DATABASE_URL ? createHmac('sha256', process.env.DATABASE_URL).update(ip).digest('hex') : hashSecret('shared-local-bucket')
 }
 
-function withSession(request: NextRequest, body: object, token?: string) {
+async function withSession(request: NextRequest, db: DbQuery, body: object, token?: string) {
   const response = json(body)
-  if (token) response.cookies.set(COOKIE, token, { httpOnly: true, sameSite: 'strict', secure: request.nextUrl.protocol === 'https:' || process.env.VERCEL === '1', path: '/', maxAge: SESSION_AGE_SECONDS })
+  if (token) {
+    // Session renewal is best effort after a successful action; database expiry remains authoritative.
+    try { await renewSession(db, hashSecret(token)) } catch { /* A later authenticated request can renew the session. */ }
+    response.cookies.set(COOKIE, token, { httpOnly: true, sameSite: 'strict', secure: request.nextUrl.protocol === 'https:' || process.env.VERCEL === '1', path: '/', maxAge: SESSION_AGE_SECONDS })
+  }
   return response
 }
 
@@ -43,11 +47,20 @@ function deadline(race: JolpicaRace): string {
 }
 
 async function eligibleDrivers(season: number): Promise<LeagueDriver[]> {
-  if (season === 2027 || season === 2026) {
-    return selectableDrivers(season).map(driver => ({ code: driver.code, name: `${driver.firstName} ${driver.lastName}` }))
+  const local = season === 2027 || season === 2026 ? selectableDrivers(season).map(driver => ({ code: driver.code, name: `${driver.firstName} ${driver.lastName}` })) : []
+  if (season > currentSeason()) return local
+  try {
+    const standings = await getDriverStandings(season)
+    const drivers = new Map(local.map(driver => [driver.code, driver]))
+    for (const standing of standings) {
+      const { code, givenName, familyName } = standing.Driver
+      if (/^[A-Z]{3}$/.test(code) && !drivers.has(code)) drivers.set(code, { code, name: `${givenName} ${familyName}` })
+    }
+    return [...drivers.values()]
+  } catch (error) {
+    if (local.length) return local
+    throw error
   }
-  const data = await getDriverStandings(season)
-  return data.filter(driver => /^[A-Z]{3}$/.test(driver.Driver.code)).map(driver => ({ code: driver.Driver.code, name: `${driver.Driver.givenName} ${driver.Driver.familyName}` }))
 }
 
 async function officialPodiums(season: number): Promise<Map<number, Podium>> {
@@ -62,9 +75,10 @@ export async function GET(request: NextRequest) {
   try {
     const db = await leagueDatabase(request.nextUrl.hostname)
     if (!db) return json({ configured: false, leagues: [] })
-    const hash = await validSession(db, request.cookies.get(COOKIE)?.value)
+    const token = request.cookies.get(COOKIE)?.value
+    const hash = await validSession(db, token)
     const leagueId = request.nextUrl.searchParams.get('league')
-    if (!leagueId) return json({ configured: true, local: localLeagueMode(request.nextUrl.hostname), leagues: hash ? await listLeagues(db, hash) : [] })
+    if (!leagueId) return withSession(request, db, { configured: true, local: localLeagueMode(request.nextUrl.hostname), leagues: hash ? await listLeagues(db, hash) : [] }, hash ? token : undefined)
     if (!validLeagueId(leagueId)) return json({ error: 'Invalid league' }, 400)
     if (!hash) return json({ error: 'League not found' }, 404)
     const league = await getMembership(db, hash, leagueId)
@@ -97,7 +111,7 @@ export async function GET(request: NextRequest) {
       return { ...member, points: scored.reduce((sum, pick) => sum + scorePodium(pick.podium, podiums.get(pick.round)!), 0), scoredPicks: scored.length }
     }).sort((a, b) => b.points - a.points || b.scoredPicks - a.scoredPicks || a.displayName.localeCompare(b.displayName))
     const detail: LeagueDetail = { league, members, rounds, drivers, picks: picks.filter(pick => pick.memberId === league.memberId || rounds.some(round => round.round === pick.round && round.locked)), leaderboard, scoringAvailable }
-    return json({ configured: true, detail })
+    return withSession(request, db, { configured: true, detail }, token)
   } catch (error) { return fail(error) }
 }
 
@@ -118,16 +132,16 @@ export async function POST(request: NextRequest) {
       if (season === null || season < currentSeason()) return json({ error: 'Choose the current or upcoming season' }, 400)
       const name = cleanName(body.name, 60), displayName = cleanName(body.displayName, 40)
       const result = await createLeague(db, token, name, displayName, season)
-      return withSession(request, { leagueId: result.leagueId, invite: result.invite }, result.token)
+      return withSession(request, db, { leagueId: result.leagueId, invite: result.invite }, result.token ?? token)
     }
     if (body.action === 'join') {
       if (typeof body.invite !== 'string') return json({ error: 'Invitation required' }, 400)
       const result = await joinLeague(db, token, body.invite.trim(), cleanName(body.displayName, 40))
-      return withSession(request, { leagueId: result.leagueId }, result.token)
+      return withSession(request, db, { leagueId: result.leagueId }, result.token ?? token)
     }
     const hash = await validSession(db, token)
     if (!hash || !validLeagueId(body.leagueId)) return json({ error: 'League not found' }, 404)
-    if (body.action === 'invite') return json({ invite: await rotateInvite(db, hash, body.leagueId) })
+    if (body.action === 'invite') return withSession(request, db, { invite: await rotateInvite(db, hash, body.leagueId) }, token)
     if (body.action === 'predict') {
       if (typeof body.round !== 'number' || !Number.isInteger(body.round) || !validPodium(body.podium)) return json({ error: 'Choose three different drivers and a valid race' }, 400)
       const league = await getMembership(db, hash, body.leagueId)
@@ -135,7 +149,7 @@ export async function POST(request: NextRequest) {
       const race = schedule.races.find(item => Number(item.round) === body.round)
       if (!race || !body.podium.every(code => drivers.some(driver => driver.code === code))) return json({ error: 'Invalid race or driver selection' }, 400)
       await savePrediction(db, hash, league.id, body.round, deadline(race), body.podium)
-      return json({ saved: true })
+      return withSession(request, db, { saved: true }, token)
     }
     return json({ error: 'Unknown action' }, 400)
   } catch (error) { return fail(error) }
