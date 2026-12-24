@@ -1,0 +1,134 @@
+import { test, expect, type Page, type APIRequestContext } from '@playwright/test'
+import { calendar2027 } from '../../src/lib/schedule-2027'
+
+const preseason = new Date('2026-12-23T12:00:00Z')
+
+async function prepareDashboard(page: Page, request: APIRequestContext) {
+  await page.clock.install({ time: preseason })
+  // Use the bundled timetable and real archived results, independent of external providers.
+  await page.route('**/api/schedule?season=2027', route => route.fulfill({ json: { season: 2027, races: calendar2027, source: 'published-calendar' } }))
+  const archivedRace = await request.get('/api/race-results?season=2026&round=23')
+  expect(archivedRace.ok()).toBeTruthy()
+  const result = await archivedRace.json()
+  await page.route('**/api/last-race?season=2026', route => route.fulfill({ json: { ...result, weather: null, stints: [] } }))
+  await page.route('**/api/intel', route => route.fulfill({ json: { items: [], source: 'Motorsport.com' } }))
+}
+
+async function onboard(page: Page, name = 'Browser Tester') {
+  await page.getByRole('textbox', { name: 'Your name' }).fill(name)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: /Andrea Kimi.*Antonelli/ }).click()
+  await page.getByRole('button', { name: /Confirm driver/ }).click()
+  await page.waitForURL('**/dashboard**')
+}
+
+async function expectNoPageOverflow(page: Page) {
+  const dimensions = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }))
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 2)
+}
+
+test('onboarding, archived weekends, season rollover and responsive profile lifecycle', async ({ page, request }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', error => pageErrors.push(error.message))
+  await prepareDashboard(page, request)
+  await page.goto('/')
+  await onboard(page)
+  await expect(page.getByText('2027 preseason · Completed statistics from 2026')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Bahrain International Circuit reference layout' })).toBeVisible()
+  await expect(page.getByText('Career Wins', { exact: true })).toBeVisible()
+  await expect(page.getByText('Career Poles', { exact: true })).toBeVisible()
+  await expectNoPageOverflow(page)
+
+  await page.locator('#season-select').selectOption('1950')
+  await expect(page.getByRole('heading', { name: "1950 Drivers' Championship" })).toBeVisible()
+  await expect(page.getByText('The Constructors’ Championship began in 1958.')).toBeVisible()
+  await expect(page.getByText('Your favorite driver has no published standings in this season.')).toBeVisible()
+  await page.getByRole('link', { name: 'View weekend for British Grand Prix' }).click()
+  await page.getByRole('button', { name: 'Explore this circuit' }).click()
+  const oldMap = page.getByRole('img', { name: 'Silverstone Circuit 1950 historical layout' })
+  await expect(oldMap).toBeVisible()
+  await expect(page.locator('#weekend-circuit')).toContainText('4.649 km')
+  const oldPath = await oldMap.locator('path').first().getAttribute('d')
+  await page.getByText('Full race classification (23 entries)', { exact: true }).click()
+  await expect(page.locator('#weekend-hub table tbody tr')).toHaveCount(23)
+
+  await page.locator('#season-select').selectOption('2026')
+  await page.getByRole('link', { name: 'View weekend for British Grand Prix' }).click()
+  const modernCircuit = page.getByRole('button', { name: 'Explore this circuit' })
+  if (await modernCircuit.isVisible()) await modernCircuit.click()
+  const modernMap = page.getByRole('img', { name: 'Silverstone Circuit 2026 historical layout' })
+  await expect(modernMap).toBeVisible()
+  expect(await modernMap.locator('path').first().getAttribute('d')).not.toBe(oldPath)
+  await expect(page.locator('#weekend-circuit')).toContainText('5.891 km')
+
+  await page.locator('#weekend-round').selectOption('17')
+  const sessionRequests: string[] = []
+  page.on('request', req => { if (req.url().includes('/api/session-results')) sessionRequests.push(req.url()) })
+  await expect(page.getByText('Qualifying classification', { exact: true })).toBeVisible()
+  expect(sessionRequests).toHaveLength(0)
+  await page.getByText('Qualifying classification', { exact: true }).click()
+  const qualifying = page.getByRole('region', { name: 'Singapore Grand Prix qualifying classification' })
+  await expect(qualifying.locator('tbody tr')).toHaveCount(22)
+  await expect(qualifying.getByRole('columnheader', { name: 'Q3' })).toBeVisible()
+  await page.getByText('Sprint classification', { exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Singapore Grand Prix sprint classification' }).locator('tbody tr')).toHaveCount(22)
+  expect(sessionRequests.some(url => url.includes('session=sprint'))).toBeTruthy()
+  await expectNoPageOverflow(page)
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Dashboard sections' })).toBeVisible()
+  const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('pit-wall-profile')!).state)
+  expect(profile.userName).toBe('Browser Tester')
+  expect(profile.driverCode).toBe('ANT')
+  await expectNoPageOverflow(page)
+  await page.getByRole('button', { name: '/ edit profile' }).click()
+  await page.waitForURL('**/')
+  await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible({ timeout: 15_000 })
+  expect(pageErrors).toEqual([])
+})
+
+test('temporary standings failure can be recovered from the dashboard', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Recovery Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
+  const pattern = '**/api/standings?season=2026'
+  await page.route(pattern, route => route.fulfill({ status: 502, json: { error: 'Simulated provider outage' } }))
+  await page.goto('/dashboard')
+  const retry = page.getByRole('button', { name: 'Retry data' })
+  await expect(retry).toBeVisible()
+  await page.unroute(pattern)
+  await retry.click()
+  await expect(retry).toBeHidden()
+  await expect(page.getByText('Career Wins', { exact: true })).toBeVisible()
+})
+
+test('a fragment invitation survives onboarding and requires an explicit join', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  const code = 'AbCdEf0123456789_-WxYz'
+  const leagueId = '11111111-1111-4111-8111-111111111111'
+  const memberId = '22222222-2222-4222-8222-222222222222'
+  const summary = { id: leagueId, name: 'Browser league', season: 2027, owner: false, memberId, displayName: 'Invite Tester' }
+  let joins = 0
+  // Isolate the browser invitation flow from any real or local database.
+  await page.route('**/api/leagues', async route => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toMatchObject({ action: 'join', invite: code, displayName: 'Invite Tester' })
+      joins++
+      await route.fulfill({ json: { leagueId } })
+    } else await route.fulfill({ json: { configured: true, leagues: joins ? [summary] : [] } })
+  })
+  await page.route('**/api/leagues?league=*', route => route.fulfill({ json: { configured: true, detail: { league: summary, members: [{ id: memberId, displayName: 'Invite Tester' }], rounds: [], drivers: [], picks: [], leaderboard: [], scoringAvailable: true } } }))
+  await page.goto(`/#invite=${code}`)
+  await onboard(page, 'Invite Tester')
+  await expect(page.getByLabel('Invitation code')).toHaveValue(code)
+  await expect(page).toHaveURL(/\/dashboard#predictions$/)
+  expect(joins).toBe(0)
+  await page.getByRole('button', { name: 'Join league' }).click()
+  await expect(page.getByRole('heading', { name: 'Browser league' })).toBeVisible()
+  expect(joins).toBe(1)
+
+  await page.goto(`/#invite=${code}`)
+  await expect(page.getByLabel('Invitation code')).toHaveValue(code)
+  await expect(page).toHaveURL(/\/dashboard#predictions$/)
+  expect(joins).toBe(1)
+})

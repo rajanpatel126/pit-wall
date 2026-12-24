@@ -37,6 +37,6 @@ Read `README.md` for setup and `CONTRIBUTING.md` for the shared development work
 
 1. Review the diff for unintended changes and check affected callers.
 2. Run `npm run lint`, `npm test`, `npm run build` and `npm audit --audit-level=high`. Fix regressions caused by the change and report existing failures or checks that could not run.
-3. For interactive changes, smoke-test the relevant route and profile lifecycle. For data changes, verify response shapes and failure/empty cases. Add focused regression tests when useful and feasible.
+3. For interactive or API changes, run `npm run test:e2e` after building and smoke-test the relevant route and profile lifecycle. The browser suite uses a separate server with prediction storage and paid live access disabled. For data changes, verify response shapes and failure/empty cases. Add focused regression tests when useful and feasible.
 4. Update setup, architecture or configuration documentation when the change makes it inaccurate. Keep guidance grounded in the current code.
 5. Summarize what changed, verification performed and remaining issues. Keep commits, pushes and pull requests within the authorization given by the developer.

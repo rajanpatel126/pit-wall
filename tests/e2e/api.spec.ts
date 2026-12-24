@@ -1,0 +1,36 @@
+import { test, expect } from '@playwright/test'
+
+test('completed-season API contracts work independently of external providers', async ({ request }) => {
+  const schedule = await request.get('/api/schedule?season=1950')
+  expect(schedule.ok()).toBeTruthy()
+  const calendar = await schedule.json()
+  expect(calendar.source).toBe('f1db-archive')
+  expect(calendar.races).toHaveLength(7)
+  expect(calendar.attribution.license).toBe('CC BY 4.0')
+
+  const standings = await (await request.get('/api/standings?season=1950')).json()
+  expect(standings.drivers[0].Driver.driverId).toBe('nino-farina')
+  expect(standings.constructors).toEqual([])
+
+  const recent = await (await request.get('/api/driver?season=2026&code=ANT')).json()
+  expect(recent).toMatchObject({ points: 442, rounds: 23, careerWins: 10, careerPoles: 7 })
+  const comparison = await (await request.get('/api/compare?season=2026&first=ANT&second=RUS')).json()
+  expect(comparison.qualifying.compared).toBe(23)
+  const qualifying = await (await request.get('/api/session-results?season=2026&round=23&session=qualifying')).json()
+  expect(qualifying.results).toHaveLength(22)
+  expect(qualifying.results[0].Q3).toBe('1:23.956')
+  const sprint = await (await request.get('/api/session-results?season=2026&round=17&session=sprint')).json()
+  expect(sprint.results).toHaveLength(22)
+  const invalid = await request.get('/api/session-results?season=2026&round=0&session=qualifying')
+  expect(invalid.status()).toBe(400)
+  const ics = await (await request.get('/api/calendar?season=1950&reminder=30')).text()
+  expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(7)
+  expect(ics).not.toContain('BEGIN:VALARM')
+  expect(ics).toContain('F1DB contributors')
+
+  const leagues = await request.get('/api/leagues')
+  expect(await leagues.json()).toEqual({ configured: false, leagues: [] })
+  expect(leagues.headers()['cache-control']).toContain('no-store')
+  const rejected = await request.post('/api/leagues', { headers: { Origin: 'https://unrelated.example' }, data: { action: 'create' } })
+  expect(rejected.status()).toBe(403)
+})

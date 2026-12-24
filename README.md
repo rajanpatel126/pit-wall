@@ -24,7 +24,10 @@ On Windows, use `npm.cmd` in PowerShell if the npm script is blocked by executio
 | `npm run lint` | Run ESLint |
 | `npm test` | Run season and schedule regression tests |
 | `npm run build` | Compile and type-check the production app |
+| `npm run test:e2e` | Smoke-test the production build in Chromium on port 3101 |
 | `npm start` | Serve the production build |
+
+Install the headless browser for the end-to-end suite with `npx playwright install --only-shell chromium`, then run `npm run build` and `npm run test:e2e`. The suite starts its own loopback server, disables hosted and embedded league storage and paid live access, and tests onboarding, archival data, layout, invitation handling and provider-error recovery. It uses archived data or explicit browser fixtures for external services. An existing application on port 3100 can continue running during browser tests against the existing production build.
 
 ## Project structure
 

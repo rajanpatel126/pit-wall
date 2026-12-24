@@ -22,13 +22,14 @@ npm run lint
 npm test
 npm run build
 npm audit --audit-level=high
+npm run test:e2e
 git status
 git diff
 ```
 
 Stage the intended files, commit with a descriptive message, and push the task branch when ready. Open a pull request targeting `master`. Ask the other collaborator to review changes, especially those affecting persistent state, external data, dependencies or the visual experience. Merge once relevant checks pass and review feedback is addressed.
 
-GitHub Actions checks dependencies for high and critical advisories, runs lint and regression tests, and builds the production app on pull requests to `master` and pushes to `master`, `feature/`, `fix/` and `chore/` branches. Run these checks locally before opening a pull request.
+GitHub Actions checks dependencies for high and critical advisories, runs lint and regression tests, builds the production app and runs Chromium smoke tests on pull requests to `master` and pushes to `master`, `feature/`, `fix/` and `chore/` branches. Install the headless Chromium browser for local tests with `npx playwright install --only-shell chromium`. Run these checks locally before opening a pull request.
 
 Vercel's private-repository deployment check requires the commit author to have access to the connected Vercel project. A private Hobby project permits its team owner's commits; a shared private project uses the supported Pro team collaboration workflow. Both maintainers should retain their own Git author identities and link their Git provider accounts. A blocked Vercel deployment can therefore occur even when GitHub CI succeeds. See [Vercel's Git deployment documentation](https://vercel.com/docs/git#deploying-private-git-repositories) for current access requirements.
 
