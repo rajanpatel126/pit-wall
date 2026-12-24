@@ -71,6 +71,7 @@ export default function CalendarSection() {
       <CalendarExport season={season} />
       {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published FIA 2027 calendar and session timetable. Start times may change.</p>}
       {data?.source === 'jolpica-with-published-times' && <p className="text-xs text-white/60">Jolpica calendar with matching FIA timetable information. Start times may change.</p>}
+      {data?.source === 'f1db-archive' && <p className="text-xs text-white/60">Historical calendar from the F1DB archive.</p>}
 
       {isLoading ? (
         <div className="flex gap-4 overflow-hidden">

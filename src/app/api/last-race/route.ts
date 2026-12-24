@@ -3,6 +3,7 @@ import { getRaceResult } from '@/lib/season-results'
 import type { OpenF1Session, OpenF1Stint, OpenF1Weather } from '@/types/openf1'
 import { currentSeason } from '@/lib/season'
 import { matchRaceSession } from '@/lib/openf1-session'
+import { raceDataProvenance } from '@/lib/history-source'
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, race: null, weather: null, stints: [] }
@@ -28,5 +29,5 @@ export const GET = seasonRoute(async season => {
     }
   }
 
-  return { season, race, weather, stints }
+  return { season, race, weather, stints, ...raceDataProvenance(season) }
 })

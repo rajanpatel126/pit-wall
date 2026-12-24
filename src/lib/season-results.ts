@@ -1,6 +1,8 @@
 import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
 import { checkResultPage, mergeResultPages, resultEntries, type ResultKind, type ResultPage, type ResultRace } from './result-pages'
 import type { JolpicaRaceResult, JolpicaResult, JolpicaQualifyingRace } from '@/types/jolpica'
+import { hasHistorySeason } from '@/lib/history-source'
+import { getHistorySeason } from '@/lib/history'
 
 const cache = new Map<string, { updated: number; races: ResultRace[] }>()
 const pending = new Map<string, Promise<ResultRace[]>>()
@@ -55,10 +57,18 @@ async function getResults(season: number, kind: ResultKind): Promise<ResultRace[
 }
 
 export async function getSeasonRaceResults(season: number): Promise<JolpicaRaceResult[]> {
+  if (hasHistorySeason(season)) {
+    const { races } = await getHistorySeason(season)
+    return races.map(entry => ({ ...entry.race, Results: entry.Results }))
+  }
   return (await getResults(season, 'results')).map(race => ({ ...race, Results: race.Results ?? [] }))
 }
 
 export async function getRaceResult(season: number, round: string): Promise<JolpicaRaceResult | null> {
+  if (hasHistorySeason(season)) {
+    const races = await getSeasonRaceResults(season)
+    return (round === 'last' ? races.at(-1) : races.find(race => race.round === round)) ?? null
+  }
   const key = `${season}:results`
   const cached = cache.get(key)
   const select = (races: ResultRace[]) => round === 'last' ? races.at(-1) : races.find(race => race.round === round)
@@ -89,9 +99,11 @@ export async function getRaceResult(season: number, round: string): Promise<Jolp
 
 export async function getSeasonSprintResults(season: number): Promise<{ round: string; SprintResults: JolpicaResult[] }[]> {
   if (season < 2021) return []
+  if (hasHistorySeason(season)) return (await getHistorySeason(season)).races.filter(entry => entry.SprintResults.length > 0).map(entry => ({ round: entry.race.round, SprintResults: entry.SprintResults }))
   return (await getResults(season, 'sprint')).map(race => ({ round: race.round, SprintResults: race.SprintResults ?? [] }))
 }
 
 export async function getSeasonQualifyingResults(season: number): Promise<JolpicaQualifyingRace[]> {
+  if (hasHistorySeason(season)) return (await getHistorySeason(season)).races.filter(entry => entry.QualifyingResults.length > 0).map(entry => ({ ...entry.race, QualifyingResults: entry.QualifyingResults }))
   return (await getResults(season, 'qualifying')).map(race => ({ ...race, QualifyingResults: race.QualifyingResults ?? [] }))
 }

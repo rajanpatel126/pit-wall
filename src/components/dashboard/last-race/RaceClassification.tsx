@@ -1,7 +1,7 @@
 'use client'
 
 import { usePitWallStore } from '@/lib/store'
-import { constructorColour } from '@/lib/teams'
+import { constructorColour, isProfileDriver } from '@/lib/teams'
 import type { JolpicaRaceResult } from '@/types/jolpica'
 
 export default function RaceClassification({ race }: { race: JolpicaRaceResult }) {
@@ -15,7 +15,7 @@ export default function RaceClassification({ race }: { race: JolpicaRaceResult }
         </thead>
         <tbody className="divide-y divide-white/10">
           {race.Results.map(result => {
-            const mine = result.Driver.code === driverCode
+            const mine = isProfileDriver(result.Driver, driverCode)
             const grid = Number(result.grid) > 0 ? result.grid : '—'
             const key = `${result.Driver.driverId}:${result.Constructor.constructorId}:${result.position}:${result.number}`
             return (
@@ -27,7 +27,7 @@ export default function RaceClassification({ race }: { race: JolpicaRaceResult }
                 <td className="p-3 text-right tabular-nums">{grid}</td>
                 <td className="p-3 text-right tabular-nums">{result.laps || '—'}</td>
                 <td className="p-3 text-white/75 tabular-nums">{result.Time?.time ?? (result.status || '—')}</td>
-                <td className="p-3 text-right font-semibold tabular-nums">{result.points}</td>
+                <td className="p-3 text-right font-semibold tabular-nums">{result.points ?? '—'}</td>
               </tr>
             )
           })}

@@ -62,7 +62,7 @@ export default function WeekendHub({ schedule }: Props) {
   const sprint = sessions.some(session => session.id === 'sprint')
   const firstDay = race.weekendStart ?? sessions.map(session => session.date).filter((date): date is string => Boolean(date)).sort()[0]
   const raceDate = race.localDate ?? race.date
-  const podium = result?.race?.Results.filter(position => ['1', '2', '3'].includes(position.position)).sort((a, b) => Number(a.position) - Number(b.position)) ?? []
+  const podium = result?.race?.Results.filter(position => ['1', '2', '3'].includes(position.positionText)).sort((a, b) => Number(a.position) - Number(b.position)) ?? []
 
   return (
     <section id="weekend-hub" aria-labelledby="weekend-heading" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent scroll-mt-12">
@@ -107,7 +107,7 @@ export default function WeekendHub({ schedule }: Props) {
             <div className="space-y-2" aria-label="Race podium">
               <h3 className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/65"><Trophy size={15} aria-hidden="true" />Race podium</h3>
               {podium.length ? podium.map(item => (
-                <div key={item.position} className="flex items-center gap-3 rounded-lg border border-white/10 p-3">
+                <div key={`${item.Driver.driverId}:${item.position}:${item.number}`} className="flex items-center gap-3 rounded-lg border border-white/10 p-3">
                   <span className="font-bold text-accent">P{item.position}</span>
                   <span className="w-1 h-8 rounded-full" style={{ background: constructorColour(item.Constructor?.constructorId) }} />
                   <div className="min-w-0"><p className="font-semibold text-white">{item.Driver.givenName} {item.Driver.familyName}</p><p className="text-xs text-white/60">{item.Constructor.name}</p></div>
@@ -135,7 +135,7 @@ export default function WeekendHub({ schedule }: Props) {
               </li>
             ))}
           </ol>
-          <p className="text-xs text-white/55 mt-4">{source === 'published-calendar' ? 'Published FIA session timetable' : source === 'jolpica-with-published-times' ? 'Jolpica schedule with matching FIA timetable information' : 'Jolpica schedule'} · Start times may change.</p>
+          <p className="text-xs text-white/55 mt-4">{source === 'f1db-archive' ? 'Historical F1DB timetable' : source === 'published-calendar' ? 'Published FIA session timetable · Start times may change' : source === 'jolpica-with-published-times' ? 'Jolpica schedule with matching FIA timetable information · Start times may change' : 'Jolpica schedule · Start times may change'}.</p>
         </div>
       </div>
       {result?.race && result.race.Results.length > 0 && <details key={`${season}-${race.round}`} className="border-t border-white/10 p-5 md:p-8"><summary className="font-semibold text-white cursor-pointer">Full race classification ({result.race.Results.length} entries)</summary><div className="mt-4 rounded-xl border border-white/10 overflow-hidden"><RaceClassification race={result.race} /></div></details>}

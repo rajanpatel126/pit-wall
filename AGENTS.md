@@ -12,6 +12,7 @@ Read `README.md` for setup and `CONTRIBUTING.md` for the shared development work
 - `src/lib/season.ts`, `src/lib/use-season.ts` and `src/lib/schedule.ts` resolve season selection and published schedule data. Every season-sensitive SWR key includes the selected year.
 - `src/lib/upstream.ts` bounds outbound data requests to known providers. Live OpenF1 access is optional and credentials remain server-side in `src/lib/live-openf1.ts`.
 - `src/lib/season-results.ts` shares complete paginated results across consumers. Use its individual-race helper for a single round and preserve provider-error handling, request deadlines and data validation.
+- `src/lib/history.ts` serves the pinned F1DB archive for completed seasons. Keep archived standings, results and schedules on the same source to preserve driver identities; use `isProfileDriver` for favorite-driver matching. Follow `data/history/README.md` when refreshing the archive.
 - `public/circuits/` contains licensed reference layouts. Preserve the license and source attribution, and label historical layout differences when displaying circuit facts.
 - Private predictions are optional PostgreSQL-backed features. `db/001_prediction_leagues.sql`, `src/lib/league-store.ts` and `/api/leagues` own schema, session authorization, membership, invitations, deadlines and scoring. Preserve membership checks, parameterized queries, rate limits and private response caching.
 

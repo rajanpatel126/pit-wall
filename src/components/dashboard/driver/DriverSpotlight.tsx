@@ -166,7 +166,7 @@ export default function DriverSpotlight() {
                 </div>
               ) : (
                 <div className="text-xs text-white/30 font-cb py-3">
-                  {error || data?.rounds === null ? 'Driver statistics temporarily unavailable.' : 'No race results yet this season.'}
+                  {error || data?.rounds === null ? 'Driver statistics temporarily unavailable.' : `No race results for this driver in ${season}.`}
                 </div>
               )}
             </div>

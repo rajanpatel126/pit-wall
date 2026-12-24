@@ -57,7 +57,7 @@ export default function Ticker() {
                 aria-hidden={!still && i >= drivers.length ? true : undefined}
               >
                 <span className="text-[10px] font-bold w-4 text-right text-white/35 font-cb">
-                  P{d.position}
+                  {/^\d+$/.test(d.positionText) ? `P${d.position}` : d.positionText || `P${d.position}`}
                 </span>
                 <span className="text-[10px] font-bold tracking-wider font-cb" style={{ color: teamColour }}>
                   {d.Driver?.code}

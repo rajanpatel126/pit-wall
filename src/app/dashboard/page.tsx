@@ -13,6 +13,7 @@ import Ticker from '@/components/dashboard/Ticker'
 import StatStrip from '@/components/dashboard/StatStrip'
 import HeroName from '@/components/dashboard/HeroName'
 import DataAvailability from '@/components/dashboard/DataAvailability'
+import { hasHistorySeason, historySource } from '@/lib/history-source'
 
 // Below-the-fold sections are code-split so the hero paints on a small bundle.
 const SectionFallback = () => (
@@ -157,6 +158,7 @@ export default function DashboardPage() {
           {Array.from({ length: current + 2 - FIRST_SEASON }, (_, i) => current + 1 - i).map(year => <option key={year} value={year}>{year}</option>)}
         </select>
       </div>
+      {hasHistorySeason(statisticsSeason) && <p className="px-[clamp(1.25rem,5vw,5rem)] py-2 text-xs text-white/60">Completed season data from <a href={historySource.releaseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">F1DB {historySource.release}</a> · <a href={historySource.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">CC BY 4.0</a>.</p>}
 
       {/* Stat strip */}
       <StatStrip />

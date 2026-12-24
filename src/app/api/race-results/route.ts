@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { currentSeason, parseSeason } from '@/lib/season'
 import { publicData } from '@/lib/upstream'
 import { getRaceResult } from '@/lib/season-results'
+import { raceDataProvenance } from '@/lib/history-source'
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   try {
     if (season > currentSeason()) return publicData({ season, round, race: null })
     const race = await getRaceResult(season, round)
-    return publicData({ season, round, race })
+    return publicData({ season, round, race, ...raceDataProvenance(season) })
   } catch {
     return NextResponse.json({ error: 'Race results temporarily unavailable' }, { status: 502 })
   }

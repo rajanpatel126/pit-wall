@@ -1,5 +1,7 @@
 import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
 import type { JolpicaConstructorStanding, JolpicaDriverStanding, JolpicaResponse } from '@/types/jolpica'
+import { hasHistorySeason } from '@/lib/history-source'
+import { getHistorySeason } from '@/lib/history'
 
 async function readStandings<T>(season: number, endpoint: string, select: (data: JolpicaResponse) => T[], identity: (row: T) => string): Promise<T[]> {
   const results: T[] = []
@@ -26,6 +28,7 @@ async function readStandings<T>(season: number, endpoint: string, select: (data:
 }
 
 export function getDriverStandings(season: number): Promise<JolpicaDriverStanding[]> {
+  if (hasHistorySeason(season)) return getHistorySeason(season).then(data => data.drivers)
   return readStandings(season, 'driverstandings', data => {
     const rows = data.MRData.StandingsTable?.StandingsLists[0]?.DriverStandings ?? []
     if (!Array.isArray(rows) || rows.some(row => !row || typeof row.Driver?.driverId !== 'string' || typeof row.Driver.givenName !== 'string' || typeof row.Driver.familyName !== 'string' || !Array.isArray(row.Constructors) || !Number.isFinite(Number(row.points)) || !Number.isInteger(Number(row.position)))) throw new Error('Invalid driver standings')
@@ -34,6 +37,7 @@ export function getDriverStandings(season: number): Promise<JolpicaDriverStandin
 }
 
 export function getConstructorStandings(season: number): Promise<JolpicaConstructorStanding[]> {
+  if (hasHistorySeason(season)) return getHistorySeason(season).then(data => data.constructors)
   return readStandings(season, 'constructorstandings', data => {
     const rows = data.MRData.StandingsTable?.StandingsLists[0]?.ConstructorStandings ?? []
     if (!Array.isArray(rows) || rows.some(row => !row || typeof row.Constructor?.constructorId !== 'string' || typeof row.Constructor?.name !== 'string' || !Number.isFinite(Number(row.points)) || !Number.isInteger(Number(row.position)))) throw new Error('Invalid constructor standings')

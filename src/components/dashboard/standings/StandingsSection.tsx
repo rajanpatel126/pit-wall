@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
-import { constructorColour } from '@/lib/teams'
+import { constructorColour, isProfileDriver } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
@@ -11,15 +11,12 @@ import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 import type { StandingsResponse } from '@/types/jolpica'
 
-function PositionBadge({ pos, prev }: { pos: number; prev?: number }) {
-  const delta = prev ? prev - pos : 0
+function PositionBadge({ pos }: { pos: string }) {
   return (
     <div className="flex items-center gap-1.5">
       <span className="text-sm font-bold tabular-nums w-6 text-right text-white/60">
         {pos}
       </span>
-      {delta > 0 && <span className="text-[10px] text-[#22c55e]">↑</span>}
-      {delta < 0 && <span className="text-[10px] text-[#ef4444]">↓</span>}
     </div>
   )
 }
@@ -32,9 +29,7 @@ export default function StandingsSection() {
   const drivers = data?.drivers ?? []
   const constructors = data?.constructors ?? []
 
-  const getTeamColour = (constructorId: string) => constructorColour(constructorId)
-
-  const isMyDriver = (code: string) => code === driverCode
+  const getTeamColour = (constructorId?: string) => constructorColour(constructorId)
 
   return (
     <Reveal className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -62,9 +57,8 @@ export default function StandingsSection() {
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
             {drivers.map((d) => {
-              const code = d.Driver?.code
-              const myDriver = isMyDriver(code)
-              const colour = getTeamColour(d.Constructors?.[0]?.constructorId)
+              const myDriver = isProfileDriver(d.Driver, driverCode)
+              const colour = getTeamColour(d.Constructors?.at(-1)?.constructorId)
 
               return (
                 <RevealItem
@@ -73,7 +67,7 @@ export default function StandingsSection() {
                     myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
                   }`}
                 >
-                  <PositionBadge pos={parseInt(d.position)} />
+                  <PositionBadge pos={d.positionText || d.position} />
 
                   <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
 
@@ -85,7 +79,7 @@ export default function StandingsSection() {
                       )}
                     </div>
                     <div className="text-xs text-white/40">
-                      {d.Constructors?.[0]?.name}
+                      {d.Constructors?.at(-1)?.name}
                     </div>
                   </div>
 
@@ -122,7 +116,7 @@ export default function StandingsSection() {
             ))}
           </div>
         ) : constructors.length === 0 ? (
-          <p className="p-7 text-white/60">{error || data?.constructorsUnavailable ? 'Standings temporarily unavailable.' : 'No constructor standings published for this season.'}</p>
+          <p className="p-7 text-white/60">{error || data?.constructorsUnavailable ? 'Standings temporarily unavailable.' : season < 1958 ? 'The Constructors’ Championship began in 1958.' : 'No constructor standings published for this season.'}</p>
         ) : (
           <Reveal className="divide-y divide-white/[0.04]" stagger={0.04} amount={0.05}>
             {constructors.map((c) => {
@@ -135,7 +129,7 @@ export default function StandingsSection() {
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2.5">
                       <span className="text-sm font-bold w-5 tabular-nums text-white/40 font-cb">
-                        {c.position}
+                        {c.positionText || c.position}
                       </span>
                       <div className="w-1 h-5 rounded-full" style={{ background: colour }} />
                       <span className="text-sm font-semibold text-white">

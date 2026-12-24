@@ -1,0 +1,11 @@
+{
+  "source": "F1DB",
+  "release": "v2026.23.0",
+  "publishedAt": "2026-12-06T21:45:59Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "releaseUrl": "https://github.com/f1db/f1db/releases/tag/v2026.23.0",
+  "archiveSha256": "05ed5fda08177dfd69eae523955acbf46c032f5cdf01315388463bcc7f9c681e",
+  "firstYear": 1950,
+  "lastYear": 2026
+}

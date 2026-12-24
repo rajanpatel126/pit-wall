@@ -1,3 +1,5 @@
+import type { JolpicaDriver } from '@/types/jolpica'
+
 export interface Team {
   id: string
   name: string
@@ -102,4 +104,15 @@ export function teamFromConstructorId(constructorId?: string): Team | undefined 
 
 export function constructorColour(constructorId?: string): string {
   return teamFromConstructorId(constructorId)?.primary ?? '#FFFFFF'
+}
+// Archive abbreviations can be reused by unrelated historical drivers.
+export function isProfileDriver(driver: JolpicaDriver | undefined, code: string): boolean {
+  if (!driver || !code) return false
+  return driver.profileCode === undefined ? driver.code === code : driver.profileCode === code
+}
+
+export function resolveDriverCode<T extends { Driver: JolpicaDriver }>(rows: T[], code: string): T | undefined {
+  if (DRIVERS.some(driver => driver.code === code)) return rows.find(row => isProfileDriver(row.Driver, code))
+  const matches = rows.filter(row => row.Driver.code === code)
+  return matches.length === 1 ? matches[0] : undefined
 }

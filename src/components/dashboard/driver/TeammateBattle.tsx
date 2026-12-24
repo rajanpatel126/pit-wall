@@ -6,7 +6,7 @@ import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
 import { useStatisticsSeason } from '@/lib/use-season'
 import { usePitWallStore } from '@/lib/store'
-import { constructorColour, selectableDrivers, TEAMS } from '@/lib/teams'
+import { constructorColour, isProfileDriver, selectableDrivers, TEAMS } from '@/lib/teams'
 import type { HeadToHead } from '@/lib/comparison'
 import type { StandingsResponse } from '@/types/jolpica'
 
@@ -15,21 +15,22 @@ interface ComparisonResponse { race: HeadToHead | null; qualifying: HeadToHead |
 export default function TeammateBattle() {
   const { season } = useStatisticsSeason()
   const { driverCode, teamId } = usePitWallStore()
-  const [selection, setSelection] = useState<{ season: number; code: string } | null>(null)
+  const [selection, setSelection] = useState<{ season: number; id: string } | null>(null)
   const [showHeadToHead, setShowHeadToHead] = useState(false)
   const { data, error } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600_000 })
   const standings = data?.drivers ?? []
-  const myStanding = standings.find(item => item.Driver.code === driverCode)
+  const myStanding = standings.find(item => isProfileDriver(item.Driver, driverCode))
   const constructor = myStanding?.Constructors.at(-1)?.constructorId
-  const all = standings.length ? standings.filter(item => item.Driver.code && item.Driver.code !== driverCode).map(item => ({
-    code: item.Driver.code, name: `${item.Driver.givenName} ${item.Driver.familyName}`, points: item.points, wins: item.wins,
+  const all = standings.length ? standings.filter(item => item.Driver.code && !isProfileDriver(item.Driver, driverCode)).map(item => ({
+    id: item.Driver.driverId, code: item.Driver.code, name: `${item.Driver.givenName} ${item.Driver.familyName}`, points: item.points, wins: item.wins,
     colour: constructorColour(item.Constructors.at(-1)?.constructorId), teammate: Boolean(constructor && item.Constructors.at(-1)?.constructorId === constructor),
   })) : (season >= 2026 && season <= 2027 ? selectableDrivers(season) : []).filter(driver => driver.code !== driverCode).map(driver => ({
-    code: driver.code, name: `${driver.firstName} ${driver.lastName}`, points: null, wins: null, colour: TEAMS[driver.teamId].primary, teammate: driver.teamId === teamId,
+    id: driver.code, code: driver.code, name: `${driver.firstName} ${driver.lastName}`, points: null, wins: null, colour: TEAMS[driver.teamId].primary, teammate: driver.teamId === teamId,
   }))
-  const rival = all.find(item => selection?.season === season && item.code === selection.code) ?? all.find(item => item.teammate) ?? all[0]
-  const comparisonKey = rival && showHeadToHead ? seasonUrl(`/api/compare?first=${encodeURIComponent(driverCode)}&second=${encodeURIComponent(rival.code)}`, season) : null
+  const rival = all.find(item => selection?.season === season && item.id === selection.id) ?? all.find(item => item.teammate) ?? all[0]
+  const comparisonKey = rival && myStanding && showHeadToHead ? seasonUrl(`/api/compare?first=${encodeURIComponent(driverCode)}&second=${encodeURIComponent(rival.code)}&firstId=${encodeURIComponent(myStanding.Driver.driverId)}&secondId=${encodeURIComponent(rival.id)}`, season) : null
   const { data: comparison, error: comparisonError, isLoading } = useSWR(comparisonKey, fetchJson<ComparisonResponse>, { revalidateOnFocus: false, errorRetryCount: 1 })
+  if (data && !data.driversUnavailable && !myStanding) return <section className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent"><h2 className="text-2xl font-bold">Teammate battle · {season}</h2><p className="mt-2 text-sm text-white/65">Your favorite driver has no published standings in this season.</p></section>
   if (!rival) return null
   const showGrid = !comparison?.qualifying?.compared && Boolean(comparison?.grid?.compared)
 
@@ -48,7 +49,7 @@ export default function TeammateBattle() {
     <section className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent" aria-labelledby="battle-title">
       <div className="flex flex-wrap gap-4 justify-between items-start mb-6">
         <div><h2 id="battle-title" className="text-2xl font-bold">Teammate battle</h2><p className="text-sm text-white/60 mt-1">{season} · Compare shared race and qualifying rounds</p></div>
-        <div className="flex flex-col gap-1 w-full sm:w-auto"><label htmlFor="rival" className="text-xs text-white/65">Compare against</label><select id="rival" value={rival.code} onChange={event => setSelection({ season, code: event.target.value })} className="max-w-full bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">{all.map(item => <option key={item.code} value={item.code}>{item.name}{item.teammate ? ' · Teammate' : ''}</option>)}</select></div>
+        <div className="flex flex-col gap-1 w-full sm:w-auto"><label htmlFor="rival" className="text-xs text-white/65">Compare against</label><select id="rival" value={rival.id} onChange={event => setSelection({ season, id: event.target.value })} className="max-w-full bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">{all.map(item => <option key={item.id} value={item.id}>{item.name}{item.teammate ? ' · Teammate' : ''}</option>)}</select></div>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div className="rounded-xl bg-accent/10 p-4 border border-accent/40"><p className="font-bold text-accent">{driverCode}</p><p className="text-3xl font-bold tabular-nums mt-2">{myStanding?.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{myStanding?.wins ?? '—'} wins</p></div>

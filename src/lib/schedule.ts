@@ -2,8 +2,14 @@ import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
 import { calendar2027, completePublishedSchedule } from '@/lib/schedule-2027'
 import { validRaceDate } from '@/lib/race-time'
 import type { JolpicaResponse, ScheduleResponse } from '@/types/jolpica'
+import { hasHistorySeason, archiveAttribution } from '@/lib/history-source'
+import { getHistorySeason } from '@/lib/history'
 
 export async function getSchedule(season: number): Promise<ScheduleResponse> {
+  if (hasHistorySeason(season)) {
+    const { races } = await getHistorySeason(season)
+    return { season, races: races.map(entry => entry.race), source: 'f1db-archive', attribution: archiveAttribution }
+  }
   try {
     const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}.json?limit=100`)
     const races = data.MRData.RaceTable?.Races ?? []

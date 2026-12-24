@@ -14,19 +14,20 @@ export async function GET(request: Request) {
 
   try {
     const schedule = await getSchedule(season)
+    const attribution = schedule.attribution ? ` Source: ${schedule.attribution.publisher}, ${schedule.attribution.release}, ${schedule.attribution.license}. ${schedule.attribution.sourceUrl} ${schedule.attribution.licenseUrl}` : ''
     const events: CalendarEvent[] = []
     for (const race of schedule.races) {
       const location = `${race.Circuit.circuitName}, ${race.Circuit.Location.country}`
       const sessions = weekendSessions(race)
       const known = sessions.filter(session => session.start)
       for (const session of known) {
-        events.push({ id: `${season}-${race.round}-${session.id}`, title: `${race.raceName} · ${session.label}`, location, start: session.start!, description: 'Published session time. Check for schedule changes before the event.' })
+        events.push({ id: `${season}-${race.round}-${session.id}`, title: `${race.raceName} · ${session.label}`, location, start: session.start!, description: `Published session time. Check for schedule changes before the event.${attribution}` })
       }
       if (!known.length || !known.some(session => session.id === 'race')) {
         const first = race.weekendStart ?? race.date
         const end = new Date(`${race.date}T00:00:00Z`)
         end.setUTCDate(end.getUTCDate() + 1)
-        events.push({ id: `${season}-${race.round}-dates`, title: `${race.raceName} · Dates (times pending)`, location, start: first, end: end.toISOString().slice(0, 10), allDay: true, description: 'Exact start times are pending publication. This is an all-day calendar entry.' })
+        events.push({ id: `${season}-${race.round}-dates`, title: `${race.raceName} · Dates (times pending)`, location, start: first, end: end.toISOString().slice(0, 10), allDay: true, description: `Exact start times are unavailable. This is an all-day calendar entry.${attribution}` })
       }
     }
     return new Response(buildCalendar(season, events, Number(reminder)), { headers: {

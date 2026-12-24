@@ -28,15 +28,16 @@ export default function LastRaceSection() {
   const weather = data?.weather
   const stints = data?.stints ?? []
 
-  const winner = results[0]
-  const p2 = results[1]
-  const p3 = results[2]
+  const winners = results.filter(result => result.positionText === '1')
+  const winner = winners[0]
+  const p2 = results.find(result => result.positionText === '2')
+  const p3 = results.find(result => result.positionText === '3')
   const fastestLap = results.find((r) => r.FastestLap?.rank === '1')
 
-  const getTeamColour = (constructorId: string) => constructorColour(constructorId)
+  const getTeamColour = (constructorId?: string) => constructorColour(constructorId)
 
   // Group stints by driver for top 3
-  const top3Codes = [winner, p2, p3].filter(Boolean).map((r) => r.Driver?.code)
+  const top3Codes = [winner, p2, p3].flatMap(result => result?.Driver.code ? [result.Driver.code] : [])
   const top3Stints = top3Codes.map((code: string) => ({
     code,
     stints: stints.filter((s) => {
@@ -76,7 +77,7 @@ export default function LastRaceSection() {
           style={{ borderTopColor: winnerColour, boxShadow: `0 0 50px ${winnerColour}1f` }}
         >
           <div className="text-xs uppercase tracking-widest mb-2 text-white/35 font-cb">
-            Race Winner
+            {winners.length > 1 ? 'Shared Race Win' : 'Race Winner'}
           </div>
           <div className="flex flex-col md:flex-row md:items-end gap-4">
             <div className="flex-1">
@@ -87,6 +88,7 @@ export default function LastRaceSection() {
               <div className="mt-2 text-sm tnum text-white/45 font-cb">
                 {winner.Constructor?.name} · {winner.Time?.time ?? winner.status}
               </div>
+              {winners.length > 1 && <p className="mt-2 text-sm text-white/70">Shared with {winners.slice(1).map(result => `${result.Driver.givenName} ${result.Driver.familyName}`).join(', ')}</p>}
             </div>
 
             {/* P2 P3 */}
@@ -149,7 +151,7 @@ export default function LastRaceSection() {
               {fastestLap.Driver?.givenName} {fastestLap.Driver?.familyName}
             </div>
             <div className="text-sm mt-1.5 tnum text-white/30 font-cb">
-              Lap {fastestLap.FastestLap?.lap} · {fastestLap.FastestLap?.AverageSpeed?.speed} km/h avg
+              {fastestLap.FastestLap?.lap ? `Lap ${fastestLap.FastestLap.lap}` : 'Lap number unavailable'}{fastestLap.FastestLap?.AverageSpeed?.speed ? ` · ${fastestLap.FastestLap.AverageSpeed.speed} km/h avg` : ''}
             </div>
           </RevealItem>
         )}

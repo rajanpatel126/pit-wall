@@ -3,6 +3,7 @@ export interface ScoredResult {
   driverId: string
   points: number
   kind: 'race' | 'sprint'
+  entryId?: string
 }
 
 export interface ProgressionDriver {
@@ -24,7 +25,7 @@ export function buildProgression(drivers: ProgressionDriver[], results: ScoredRe
   for (const result of results) {
     const round = Number(result.round)
     if (!Number.isInteger(round) || round < 1 || !Number.isFinite(result.points)) continue
-    const event = `${round}:${result.kind}:${result.driverId}`
+    const event = `${round}:${result.kind}:${result.driverId}:${result.entryId ?? ''}`
     if (seen.has(event)) continue
     seen.add(event)
     const key = `${round}:${result.driverId}`

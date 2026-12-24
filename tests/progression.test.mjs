@@ -10,3 +10,11 @@ test('progression aggregates race and sprint points without double-counting page
   assert.deepEqual(result.series[0].points, [33, 33, 35])
   assert.equal(result.series[0].officialPoints, 31)
 })
+
+test('distinct shared-car entries count once each in historical progression', () => {
+  const driver = { id: 'a', code: 'AAA', name: 'Driver A', officialPoints: 5 }
+  const first = { round: '1', driverId: 'a', kind: 'race', entryId: 'car-1', points: 2 }
+  const second = { ...first, entryId: 'car-2', points: 3 }
+  const result = buildProgression([driver], [first, second, first])
+  assert.deepEqual(result.series[0].points, [5])
+})

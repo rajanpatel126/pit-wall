@@ -5,6 +5,9 @@ export interface JolpicaDriver {
   givenName: string
   familyName: string
   nationality: string
+  profileCode?: string | null
+  careerWins?: number
+  careerPoles?: number
 }
 
 export interface JolpicaConstructor {
@@ -64,7 +67,7 @@ export interface JolpicaResult {
   number: string
   position: string
   positionText: string
-  points: string
+  points: string | null
   Driver: JolpicaDriver
   Constructor: JolpicaConstructor
   grid: string
@@ -75,7 +78,7 @@ export interface JolpicaResult {
     rank: string
     lap: string
     Time: { time: string }
-    AverageSpeed: { units: string; speed: string }
+    AverageSpeed?: { units: string; speed: string }
   }
 }
 
@@ -87,8 +90,10 @@ export interface JolpicaQualifyingRace extends JolpicaRace {
   QualifyingResults: { position: string; Driver: JolpicaDriver; Constructor: JolpicaConstructor }[]
 }
 
-export interface ScheduleResponse { season: number; races: JolpicaRace[]; source: 'jolpica' | 'published-calendar' | 'jolpica-with-published-times' }
-export interface StandingsResponse { season: number; drivers: JolpicaDriverStanding[]; constructors: JolpicaConstructorStanding[]; driversUnavailable?: boolean; constructorsUnavailable?: boolean }
+export type RaceDataSource = 'jolpica' | 'f1db-archive'
+export interface DataAttribution { publisher: string; release: string; publishedAt: string; sourceUrl: string; license: string; licenseUrl: string }
+export interface ScheduleResponse { season: number; races: JolpicaRace[]; source: RaceDataSource | 'published-calendar' | 'jolpica-with-published-times'; attribution?: DataAttribution }
+export interface StandingsResponse { season: number; drivers: JolpicaDriverStanding[]; constructors: JolpicaConstructorStanding[]; source?: RaceDataSource; attribution?: DataAttribution; driversUnavailable?: boolean; constructorsUnavailable?: boolean }
 
 export interface JolpicaResponse {
   MRData: {

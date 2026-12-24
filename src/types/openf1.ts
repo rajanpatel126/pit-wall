@@ -14,6 +14,8 @@ export interface OpenF1Session {
 
 export interface LastRaceResponse {
   season: number
+  source?: import('./jolpica').RaceDataSource
+  attribution?: import('./jolpica').DataAttribution
   race: import('./jolpica').JolpicaRaceResult | null
   weather: OpenF1Weather | null
   stints: OpenF1Stint[]

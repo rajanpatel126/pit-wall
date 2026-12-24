@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
-import { DRIVERS } from '@/lib/teams'
+import { DRIVERS, isProfileDriver } from '@/lib/teams'
 
 import { fetchJson } from '@/lib/api-client'
 import { useStatisticsSeason } from '@/lib/use-season'
@@ -52,9 +52,10 @@ export default function StatStrip() {
 
   const leader = standings?.drivers?.[0]
   const myDriver = standings?.drivers?.find(
-    (d) => d.Driver?.code === driverCode
+    (d) => isProfileDriver(d.Driver, driverCode)
   )
-  const winner = lastRace?.race?.Results?.[0]
+  const winners = lastRace?.race?.Results?.filter(result => result.positionText === '1') ?? []
+  const winner = winners[0]
   const fastestLap = lastRace?.race?.Results?.find(
     (r) => r.FastestLap?.rank === '1'
   )
@@ -63,7 +64,7 @@ export default function StatStrip() {
     ? `${leader.Driver?.givenName?.[0]}. ${leader.Driver?.familyName}`
     : '—'
   const leaderGap = standings?.drivers?.[1]
-    ? `+${(parseFloat(standings.drivers[0].points) - parseFloat(standings.drivers[1].points))} pts`
+    ? `+${Number((parseFloat(standings.drivers[0].points) - parseFloat(standings.drivers[1].points)).toFixed(2))} pts`
     : '—'
 
   const winnerName = winner
@@ -76,7 +77,7 @@ export default function StatStrip() {
     ? `${fastestLap.Driver?.givenName?.[0]}. ${fastestLap.Driver?.familyName}`
     : '—'
 
-  const myPos = myDriver ? `P${myDriver.position}` : '—'
+  const myPos = myDriver ? /^\d+$/.test(myDriver.positionText) ? `P${myDriver.position}` : myDriver.positionText || '—' : '—'
   const myPts = myDriver ? `${myDriver.points} pts` : '—'
   const myDriverInfo = DRIVERS.find(d => d.code === driverCode)
 
@@ -97,7 +98,7 @@ export default function StatStrip() {
       <StatBlock
         label={`${season} Last Race · Winner`}
         value={winnerName}
-        sub={`${raceName}`}
+        sub={winners.length > 1 ? `${raceName} · shared win` : raceName}
         delay={0.1}
       />
       <StatBlock
