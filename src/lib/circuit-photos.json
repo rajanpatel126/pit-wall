@@ -1,13 +1,13 @@
 {
   "albert_park": {
-    "author": "Planet Labs, Inc.",
-    "source": "https://commons.wikimedia.org/wiki/File:Melbourne_Grand_Prix_Circuit,_March_22,_2018_SkySat_(cropped).jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Aerial view of Albert Park Lake and the Melbourne Grand Prix Circuit",
-    "position": "58% 50%"
+    "file": "Australia.avif",
+    "source": "https://events.com.au/formula-1-australian-grand-prix/grandstand-cocktails-in-the-clouds-4-nights/",
+    "publisher": "Events Travel",
+    "alt": "Formula 1 cars racing beside Albert Park Lake with Melbourne in the distance",
+    "position": "50% 60%"
   },
   "austin": {
+    "file": "USA-Austin.webp",
     "author": "el_ave",
     "source": "https://commons.wikimedia.org/wiki/File:View_of_the_track_(31611000362).jpg",
     "license": "CC BY 2.0",
@@ -16,46 +16,42 @@
     "position": "72% 38%"
   },
   "bahrain": {
-    "author": "Derek Morrison",
-    "source": "https://commons.wikimedia.org/wiki/File:Bahrain_Panorama_Trn2-3.jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "The Bahrain International Circuit and its VIP tower seen from the grandstand",
-    "position": "65% 48%"
+    "file": "Bahrain.jpg",
+    "source": "https://www.musco.com/me/project/bic/",
+    "publisher": "Musco Lighting",
+    "alt": "Aerial view of Bahrain International Circuit illuminated at night",
+    "position": "50% 50%"
   },
   "baku": {
-    "author": "Planet Labs, Inc.",
-    "source": "https://commons.wikimedia.org/wiki/File:Baku_City_Circuit,_April_9,_2018_SkySat.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Aerial view of the Baku City Circuit waterfront and the old city",
-    "position": "58% 50%"
+    "file": "Azerbaijan.webp",
+    "source": "https://blog.f1livepulse.com/2025-azerbaijan-grand-prix-all-you-need-to-know",
+    "publisher": "F1 Live Pulse",
+    "alt": "Formula 1 cars passing the old city walls in Baku",
+    "position": "50% 60%"
   },
   "catalunya": {
-    "author": "United Autosports",
-    "source": "https://commons.wikimedia.org/wiki/File:2022_4_Hours_of_Barcelona_-_Main_Stand.jpg",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "alt": "Main grandstand and straight at Circuit de Barcelona-Catalunya",
-    "position": "58% 52%"
+    "file": "Spain-Barcelona.webp",
+    "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/mansell-vs-senna-greatest-battles-of-the-drivers-born-to-compete/",
+    "publisher": "Motor Sport Magazine",
+    "alt": "Nigel Mansell and Ayrton Senna racing side by side in Barcelona",
+    "position": "50% 60%"
   },
   "hungaroring": {
-    "author": "LoMit",
-    "source": "https://commons.wikimedia.org/wiki/File:Hungaroring_-_wide_view_from_gate_3_09-2022.jpg",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "alt": "The Hungaroring circuit winding through its grassy hills",
-    "position": "55% 58%"
+    "file": "Hungary.jpg",
+    "source": "https://www.planetf1.com/news/fernando-alonso-hungarian-gp-defence",
+    "publisher": "PlanetF1",
+    "alt": "Fernando Alonso defending against Lewis Hamilton at the Hungaroring",
+    "position": "50% 65%"
   },
   "imola": {
-    "author": "Jmmuguerza",
-    "source": "https://commons.wikimedia.org/wiki/File:2025_Emilia_Romagna_Grand_Prix_03.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Imola pit straight and grandstands between the trees",
-    "position": "62% 46%"
+    "file": "Italy-Imola.jpg",
+    "source": "https://www.reddit.com/r/formula1/comments/1t0kve2/32_years_on_ayrton_senna_da_silva/",
+    "publisher": "Reddit",
+    "alt": "Ayrton Senna memorial statue draped in Brazilian colors at Imola",
+    "position": "50% 35%"
   },
   "interlagos": {
+    "file": "Brazil.webp",
     "author": "Governo do Estado de São Paulo",
     "source": "https://commons.wikimedia.org/wiki/File:Grande_Pr%C3%AAmio_S%C3%A3o_Paulo_de_F%C3%B3rmula_1_(52497080967).jpg",
     "license": "CC BY 2.0",
@@ -64,6 +60,7 @@
     "position": "59% 50%"
   },
   "istanbul": {
+    "file": "Turkey.webp",
     "author": "Adbar",
     "source": "https://commons.wikimedia.org/wiki/File:Istanbul_Park_aerial.jpg",
     "license": "CC BY-SA 3.0",
@@ -72,30 +69,28 @@
     "position": "67% 50%"
   },
   "jeddah": {
-    "author": "Sammy Six",
-    "source": "https://commons.wikimedia.org/wiki/File:Jeddah_Corniche_(6573472311).jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "Pavilions on the Jeddah Corniche waterfront near the circuit",
-    "position": "68% 54%"
+    "file": "Saudi-Arabia.jpg",
+    "source": "https://global.honda/en/F1/circuit/jeddah-corniche-circuit/",
+    "publisher": "Honda",
+    "alt": "Jeddah Corniche Circuit lit up along the waterfront at night",
+    "position": "50% 50%"
   },
   "losail": {
-    "author": "Trinidade",
-    "source": "https://commons.wikimedia.org/wiki/File:Grand_Stand.JPG",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "alt": "Floodlit straight and grandstands at Lusail International Circuit",
-    "position": "62% 50%"
+    "file": "Qatar.jpg",
+    "source": "https://clubofclubs.org/club-of-clubs/lusail-international-circuit/",
+    "publisher": "Club of Clubs",
+    "alt": "Aerial view of Lusail International Circuit at night",
+    "position": "50% 50%"
   },
   "madring": {
-    "author": "Luis García",
-    "source": "https://commons.wikimedia.org/wiki/File:IFEMA_(Campo_de_las_Naciones)_01.jpg",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "alt": "IFEMA exhibition centre in Madrid, in the Madring circuit area",
-    "position": "55% 50%"
+    "file": "Spain-Madrid.webp",
+    "source": "https://www.architecturaldigest.com/story/f1-madring-circuit-designer-created-brand-new-madrid-track",
+    "publisher": "Architectural Digest",
+    "alt": "Aerial view of the banked La Monumental corner under construction in Madrid",
+    "position": "50% 50%"
   },
   "marina_bay": {
+    "file": "Singapore.webp",
     "author": "Mikewho",
     "source": "https://commons.wikimedia.org/wiki/File:Singapore_F1.jpg",
     "license": "CC BY-SA 3.0",
@@ -104,6 +99,7 @@
     "position": "52% 48%"
   },
   "miami": {
+    "file": "USA-Miami.webp",
     "author": "Bassfish22",
     "source": "https://commons.wikimedia.org/wiki/File:Start-Finish_Straight_at_the_2024_Miami_Grand_Prix.jpg",
     "license": "CC BY-SA 4.0",
@@ -112,6 +108,7 @@
     "position": "62% 52%"
   },
   "monaco": {
+    "file": "Monaco.webp",
     "author": "Gabriel Hutchinson Photography",
     "source": "https://commons.wikimedia.org/wiki/File:Monaco_F1_2023.jpg",
     "license": "CC BY-SA 4.0",
@@ -120,22 +117,21 @@
     "position": "61% 54%"
   },
   "monza": {
-    "author": "Dino246",
-    "source": "https://commons.wikimedia.org/wiki/File:Monza_banking_2003.JPG",
-    "license": "Public domain",
-    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Monza_banking_2003.JPG",
-    "alt": "The steep concrete banking of Monza’s historic oval",
-    "position": "61% 52%"
+    "file": "Italy-Monza.jpg",
+    "source": "https://www.bbc.com/sport/formula1/articles/c1l590r59l9o",
+    "publisher": "BBC Sport",
+    "alt": "Charles Leclerc celebrating on the Monza podium above the Ferrari fans",
+    "position": "72% 40%"
   },
   "mugello": {
-    "author": "joevanni_99",
-    "source": "https://commons.wikimedia.org/wiki/File:Mugello_Circuit_(1).jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "Riders sweeping through a corner at the Mugello Circuit",
-    "position": "60% 50%"
+    "file": "Italy-Mugello.avif",
+    "source": "https://rossoautomobili.com/blogs/magazine/tuscan-gp-ferrari-celebrates-the-1000th-grand-prix-on-home-soil",
+    "publisher": "Rosso Automobili",
+    "alt": "Ferrari cars in burgundy livery celebrating the team?s 1,000th Grand Prix at Mugello",
+    "position": "50% 65%"
   },
   "portimao": {
+    "file": "Portugal.webp",
     "author": "Vitor Oliveira",
     "source": "https://commons.wikimedia.org/wiki/File:Aut%C3%B3dromo_Internacional_do_Algarve_-_Portim%C3%A3o_-_Portugal_%F0%9F%87%B5%F0%9F%87%B9_(53656876708).jpg",
     "license": "CC BY-SA 2.0",
@@ -144,6 +140,7 @@
     "position": "61% 61%"
   },
   "red_bull_ring": {
+    "file": "Austria.webp",
     "author": "United Autosports",
     "source": "https://commons.wikimedia.org/wiki/File:2021_4_Hours_of_Red_Bull_Ring_-_The_Bull.jpg",
     "license": "CC BY-SA 2.0",
@@ -152,14 +149,14 @@
     "position": "60% 48%"
   },
   "ricard": {
-    "author": "Planet Labs, Inc.",
-    "source": "https://commons.wikimedia.org/wiki/File:Circuit_Paul_Ricard,_April_22,_2018_SkySat.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Aerial view of Circuit Paul Ricard and its blue and red runoff areas",
-    "position": "61% 54%"
+    "file": "France.webp",
+    "source": "https://img.redbull.com/images/q_auto,f_auto/redbullcom/2022/7/21/bj8cimtbj5auonaqh02h/do-you-know-how-circuit-paul-ricard-got-its-name",
+    "publisher": "Red Bull",
+    "alt": "A Formula 1 car passing the pit building at Circuit Paul Ricard",
+    "position": "50% 65%"
   },
   "rodriguez": {
+    "file": "Mexico.webp",
     "author": "franko_castrejon",
     "source": "https://commons.wikimedia.org/wiki/File:Oscar_Piastri_2024_Mexico_City_Grand_Prix.jpg",
     "license": "CC BY 2.0",
@@ -168,6 +165,7 @@
     "position": "58% 60%"
   },
   "sepang": {
+    "file": "Malaysia.webp",
     "author": "Morio",
     "source": "https://commons.wikimedia.org/wiki/File:Sepang_International_Circuit_Grandstand_Tower_distance_2016_Malaysian_GP.jpg",
     "license": "CC BY-SA 4.0",
@@ -176,14 +174,14 @@
     "position": "53% 50%"
   },
   "shanghai": {
-    "author": "triplefivechina",
-    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Circuit_Main_Grandstand_o.jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "A Formula 1 car passing the Shanghai International Circuit main grandstand",
-    "position": "55% 57%"
+    "file": "China.jpeg",
+    "source": "https://english.shanghai.gov.cn/en-Latest-WhatsNew/20261008/34c5ee14e1874295b77403e33794b533.html",
+    "publisher": "Shanghai Municipal Government",
+    "alt": "Aerial view of Shanghai International Circuit",
+    "position": "50% 50%"
   },
   "silverstone": {
+    "file": "United-Kingdom.webp",
     "author": "Ian S",
     "source": "https://commons.wikimedia.org/wiki/File:Silverstone_Wing_-_geograph.org.uk_-_4590068_-_Ian_S.jpg",
     "license": "CC BY-SA 2.0",
@@ -192,6 +190,7 @@
     "position": "63% 47%"
   },
   "spa": {
+    "file": "Belgium.webp",
     "author": "United Autosports",
     "source": "https://commons.wikimedia.org/wiki/File:2021_6_Hours_of_Spa-Francorchamps_-_Raidillon.jpg",
     "license": "CC BY-SA 2.0",
@@ -200,30 +199,29 @@
     "position": "63% 56%"
   },
   "suzuka": {
-    "author": "Tokumeigakarinoaoshima",
-    "source": "https://commons.wikimedia.org/wiki/File:Suzuka_Circuit_Final_Corner.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Panoramic view of the final corner and grandstands at Suzuka",
-    "position": "63% 62%"
+    "file": "Japan.jpg",
+    "source": "https://www.facebook.com/ScuderiaFerrari/posts/theres-nowhere-quite-like-suzuka-japanesegp-f1/944521994345223/",
+    "publisher": "Scuderia Ferrari",
+    "alt": "A Formula 1 car passing the Ferris wheel at Suzuka",
+    "position": "50% 60%",
+    "author": "Scuderia Ferrari Press Office"
   },
   "vegas": {
-    "author": "U.S. Department of Homeland Security",
-    "source": "https://commons.wikimedia.org/wiki/File:Las_Vegas_Grand_Prix_(54941208862).jpg",
-    "license": "Public domain",
-    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Las_Vegas_Grand_Prix_(54941208862).jpg",
-    "alt": "Floodlit grandstands and track during the 2025 Las Vegas Grand Prix",
-    "position": "70% 50%"
+    "file": "USA-Las-Vegas.webp",
+    "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/what-will-f1-display-on-the-brand-new-las-vegas-sphere/",
+    "publisher": "Motor Sport Magazine",
+    "alt": "The illuminated Sphere overlooking the Las Vegas street circuit",
+    "position": "50% 45%"
   },
   "villeneuve": {
-    "author": "magicfab",
-    "source": "https://commons.wikimedia.org/wiki/File:Circuit_Gilles_Villeneuve_Hairpin.jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "Spectators overlooking the hairpin at Circuit Gilles Villeneuve",
-    "position": "56% 50%"
+    "file": "Canada.webp",
+    "source": "https://www.mclaren.com/racing/heritage/what-is-the-wall-of-champions/",
+    "publisher": "McLaren Racing",
+    "alt": "Formula 1 cars approaching the Wall of Champions in Montreal",
+    "position": "50% 50%"
   },
   "yas_marina": {
+    "file": "United-Arab-Emirates.webp",
     "author": "JiteshJagadish",
     "source": "https://commons.wikimedia.org/wiki/File:Yas_Marina_circuit_by_night.jpg",
     "license": "CC BY 2.0",
@@ -232,11 +230,10 @@
     "position": "56% 65%"
   },
   "zandvoort": {
-    "author": "dronepicr",
-    "source": "https://commons.wikimedia.org/wiki/File:Luftbild_der_Circuit_Park_Zandvoort_Rennstrecke_Formel_1_(47980248052).jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "Aerial view of the curves and dunes around Circuit Zandvoort",
-    "position": "56% 52%"
+    "file": "Netherlands.avif",
+    "source": "https://www.redbull.com/int-en/f1-zandvoort-track-guide-need-to-know",
+    "publisher": "Red Bull",
+    "alt": "Orange-clad fans filling the grandstand at Zandvoort",
+    "position": "50% 60%"
   }
 }
