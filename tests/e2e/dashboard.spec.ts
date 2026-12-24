@@ -367,6 +367,45 @@ test('fast replay keeps the cursor at the last buffered track segment', async ({
   await expect(marker).toHaveCount(1)
 })
 
+test('championship chart keeps distinct, readable team colors in light mode', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Chart Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
+  await page.goto('/dashboard')
+  const progression = page.getByRole('region', { name: 'Championship progression' })
+  await progression.getByRole('button', { name: 'Explore points history' }).click()
+  const legend = progression.getByRole('group', { name: 'Toggle drivers in the chart' })
+  await expect(legend.getByRole('button')).toHaveCount(8)
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  const colors = await progression.evaluate(section => {
+    const rgb = (value: string) => value.match(/\d+/g)!.slice(0, 3).map(Number)
+    const luminance = (channels: number[]) => channels.reduce((sum, channel, index) => {
+      const value = channel / 255
+      return sum + (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][index]
+    }, 0)
+    const background = luminance(rgb(getComputedStyle(section).backgroundColor))
+    const strokes = [...section.querySelectorAll('polyline')].map(line => getComputedStyle(line).stroke)
+    return [...section.querySelectorAll('[aria-pressed]')].map((button, index) => {
+      const color = getComputedStyle(button.querySelector('span')!).color
+      const channels = rgb(color)
+      return { color, contrast: (background + 0.05) / (luminance(channels) + 0.05), chroma: Math.max(...channels) - Math.min(...channels), matchesLine: color === strokes[index] }
+    })
+  })
+  expect(new Set(colors.map(item => item.color)).size).toBe(4)
+  for (const item of colors) {
+    expect(item.contrast).toBeGreaterThanOrEqual(4.5)
+    expect(item.chroma).toBeGreaterThan(70)
+    expect(item.matchesLine).toBe(true)
+  }
+  const antonelli = legend.getByRole('button', { name: /Antonelli/ })
+  await antonelli.click()
+  await expect(antonelli).toHaveAttribute('aria-pressed', 'false')
+  await expect(progression.locator('polyline')).toHaveCount(7)
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await antonelli.click()
+  await expect(progression.locator('polyline')).toHaveCount(8)
+  await expectNoPageOverflow(page)
+})
+
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
   await prepareDashboard(page, request)
   await page.setViewportSize({ width: 320, height: 568 })
