@@ -14,7 +14,7 @@ export async function getSchedule(season: number): Promise<ScheduleResponse> {
     const data = await upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/${season}.json?limit=100`)
     const races = data.MRData.RaceTable?.Races ?? []
     const total = Number(data.MRData.total)
-    if (!Array.isArray(races) || races.length > 100 || !Number.isInteger(total) || total !== races.length || races.some(race => !race || race.season !== String(season) || !/^(?:[1-9]|[1-9][0-9])$/.test(race.round) || !validRaceDate(race.date) || typeof race.raceName !== 'string' || typeof race.Circuit?.circuitId !== 'string' || typeof race.Circuit?.circuitName !== 'string' || typeof race.Circuit?.Location?.country !== 'string' || typeof race.Circuit?.Location?.locality !== 'string')) throw new Error('Invalid schedule response')
+    if (!Array.isArray(races) || races.length > 100 || typeof data.MRData.total !== 'string' || !/^\d+$/.test(data.MRData.total) || !Number.isInteger(total) || total !== races.length || races.some(race => !race || race.season !== String(season) || typeof race.round !== 'string' || !/^(?:[1-9]|[1-9][0-9])$/.test(race.round) || !validRaceDate(race.date) || typeof race.raceName !== 'string' || typeof race.Circuit?.circuitId !== 'string' || typeof race.Circuit?.circuitName !== 'string' || typeof race.Circuit?.Location?.country !== 'string' || typeof race.Circuit?.Location?.locality !== 'string')) throw new Error('Invalid schedule response')
     races.sort((a, b) => Number(a.round) - Number(b.round))
     if (new Set(races.map(race => race.round)).size !== races.length) throw new Error('Duplicate race rounds')
     if (season !== 2027) return { season, races, source: 'jolpica' }

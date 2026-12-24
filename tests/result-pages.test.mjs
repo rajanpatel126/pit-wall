@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkResultPage, mergeResultPages } from '../src/lib/result-pages.ts'
+import { checkResultPage, finiteNumericText, mergeResultPages } from '../src/lib/result-pages.ts'
 
 const entry = (id, position) => ({ Driver: { driverId: id, givenName: 'Test', familyName: id }, Constructor: { constructorId: 'team', name: 'Test team' }, position: String(position), points: '0', number: String(position) })
 const race = (round, Results) => ({ season: '2026', round: String(round), raceName: 'Grand Prix', date: '2026-03-01', Circuit: { circuitId: 'example', circuitName: 'Example Circuit', Location: { country: 'Example' } }, Results })
@@ -26,4 +26,9 @@ test('pagination rejects changing totals and mismatched offsets', () => {
   assert.throws(() => checkResultPage(response, 0), /Invalid season/)
   assert.throws(() => checkResultPage(response, 100, 121), /Invalid season/)
   assert.throws(() => checkResultPage({ MRData: { ...response.MRData, RaceTable: undefined } }, 100), /Invalid race/)
+})
+
+test('numeric provider fields retain missing values and permit recorded fractional points', () => {
+  for (const value of [null, undefined, '', ' ', 'NaN', 'Infinity', '0x10', 0]) assert.equal(finiteNumericText(value), false)
+  for (const value of ['0', '2.5', '-1']) assert.equal(finiteNumericText(value), true)
 })
