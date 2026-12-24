@@ -9,7 +9,7 @@ import { fetchJson } from '@/lib/api-client'
 import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 
-interface DriverStats { position: number | null; points: number | null; seasonWins: number | null; rounds: number | null; careerWins: number | null; careerPoles: number | null; form: { round: string; gp: string; pos: number | null; dnf: boolean; pts: number | null }[] }
+interface DriverStats { position: number | null; points: number | null; seasonWins: number | null; rounds: number | null; careerWins: number | null; careerPoles: number | null; raceNumber?: string | null; constructorName?: string | null; form: { round: string; gp: string; pos: number | null; dnf: boolean; statusLabel?: string | null; pts: number | null }[] }
 
 function StatCell({
   label,
@@ -65,6 +65,8 @@ export default function DriverSpotlight() {
   const careerWins = data?.careerWins != null ? `${data.careerWins}` : dash
   const careerPoles = data?.careerPoles != null ? `${data.careerPoles}` : dash
   const form = data?.form ?? []
+  const number = driverNumberForSeason(driver, selectedSeason) ?? (selectedSeason === season ? data?.raceNumber : null)
+  const teamName = selectedSeason === season ? data?.constructorName : team.name
 
   return (
     <Reveal className="space-y-5">
@@ -78,7 +80,7 @@ export default function DriverSpotlight() {
             </span>
           </div>
           <span className="text-xs tracking-[0.2em] uppercase text-white/40 font-cb">
-            {team.name} · {season} season + career numbers
+            {season} season + career numbers
           </span>
         </div>
       </RevealItem>
@@ -101,7 +103,7 @@ export default function DriverSpotlight() {
                   textShadow: `0 0 50px ${accentColour}44`,
                 }}
               >
-                {driverNumberForSeason(driver, selectedSeason) ?? '—'}
+                {number ?? '—'}
               </span>
 
               <div className="min-w-0">
@@ -123,7 +125,7 @@ export default function DriverSpotlight() {
 
                 {/* Team · nationality */}
                 <p className="mt-2 text-xs tracking-[0.2em] uppercase text-white/45 font-cb">
-                  {team.name} · {driver.flag} {driver.nationality}
+                  {teamName ? `${teamName} · ` : ''}{driver.flag} {driver.nationality}
                 </p>
               </div>
             </div>
@@ -150,7 +152,7 @@ export default function DriverSpotlight() {
                           className="text-lg font-bold font-kind leading-none"
                           style={{ color: f.dnf ? '#E30118' : '#fff' }}
                         >
-                          {f.dnf ? 'DNF' : `P${f.pos}`}
+                          {f.dnf ? f.statusLabel ?? 'NC' : `P${f.pos}`}
                         </div>
                         <div className="text-[9px] uppercase tracking-wider text-white/35 font-cb mt-1 leading-tight">
                           {f.gp}

@@ -1,12 +1,12 @@
 import { OPENF1_BASE, seasonRoute, upstreamJson } from '@/lib/upstream'
-import { getSeasonRaceResults } from '@/lib/season-results'
+import { getRaceResult } from '@/lib/season-results'
 import type { OpenF1Session, OpenF1Stint, OpenF1Weather } from '@/types/openf1'
 import { currentSeason } from '@/lib/season'
 import { matchRaceSession } from '@/lib/openf1-session'
 
 export const GET = seasonRoute(async season => {
   if (season > currentSeason()) return { season, race: null, weather: null, stints: [] }
-  const race = (await getSeasonRaceResults(season)).at(-1) ?? null
+  const race = await getRaceResult(season, 'last')
   let weather: OpenF1Weather | null = null
   let stints: OpenF1Stint[] = []
 

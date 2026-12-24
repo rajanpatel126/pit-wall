@@ -1,20 +1,24 @@
 import { JOLPICA_BASE, upstreamJson } from '@/lib/upstream'
-import { mergeResultPages, resultEntries, type ResultKind, type ResultPage, type ResultRace } from './result-pages'
+import { checkResultPage, mergeResultPages, resultEntries, type ResultKind, type ResultPage, type ResultRace } from './result-pages'
 import type { JolpicaRaceResult, JolpicaResult, JolpicaQualifyingRace } from '@/types/jolpica'
 
 const cache = new Map<string, { updated: number; races: ResultRace[] }>()
 const pending = new Map<string, Promise<ResultRace[]>>()
+const retryAfter = new Map<string, number>()
 const DAY = 86_400_000
 const HOUR = 3_600_000
 
-async function fetchSeason(season: number, kind: ResultKind): Promise<ResultRace[]> {
+async function fetchResults(season: number, kind: ResultKind, round?: string): Promise<ResultRace[]> {
   const pages: ResultPage[] = []
-  const endpoint = `${JOLPICA_BASE}/${season}/${kind}.json`
+  const endpoint = `${JOLPICA_BASE}/${season}${round ? `/${round}` : ''}/${kind}.json`
+  const deadline = AbortSignal.timeout(25_000)
+  let expectedTotal: number | undefined
   for (let offset = 0; offset < 2000;) {
-    const page = await upstreamJson<ResultPage>(`${endpoint}?limit=100&offset=${offset}`, 3600)
-    const total = Number(page.MRData.total)
-    if (!Number.isInteger(total) || total < 0 || total > 2000 || Number(page.MRData.offset) !== offset) throw new Error('Invalid season result page')
+    const page = await upstreamJson<ResultPage>(`${endpoint}?limit=100&offset=${offset}`, round ? 600 : 3600, deadline)
+    const { total, limit } = checkResultPage(page, offset, expectedTotal)
+    expectedTotal = total
     const count = (page.MRData.RaceTable?.Races ?? []).reduce((sum, race) => sum + resultEntries(race, kind).length, 0)
+    if (!Number.isSafeInteger(count) || count > limit) throw new Error('Invalid result count')
     pages.push(page)
     if (offset + count === total) return mergeResultPages(pages, season, kind)
     if (!count || offset + count > total) throw new Error('Incomplete season result page')
@@ -30,11 +34,18 @@ async function getResults(season: number, kind: ResultKind): Promise<ResultRace[
   if (previous && now - previous.updated < HOUR) return previous.races
   const inFlight = pending.get(key)
   if (inFlight) return inFlight
-  const request = fetchSeason(season, kind).then(races => {
+  if ((retryAfter.get(key) ?? 0) > now) {
+    if (previous && now - previous.updated < DAY) return previous.races
+    throw new Error('Season results are temporarily unavailable')
+  }
+  const request = fetchResults(season, kind).then(races => {
     if (cache.size >= 24 && !cache.has(key)) cache.delete(cache.keys().next().value!)
     cache.set(key, { updated: Date.now(), races })
+    retryAfter.delete(key)
     return races
   }).catch(error => {
+    // Avoid retry storms when a provider rejects or times out on result pages.
+    retryAfter.set(key, Date.now() + 30_000)
     // A complete recently retrieved season is preferable to a partial update.
     if (previous && now - previous.updated < DAY) return previous.races
     throw error
@@ -45,6 +56,35 @@ async function getResults(season: number, kind: ResultKind): Promise<ResultRace[
 
 export async function getSeasonRaceResults(season: number): Promise<JolpicaRaceResult[]> {
   return (await getResults(season, 'results')).map(race => ({ ...race, Results: race.Results ?? [] }))
+}
+
+export async function getRaceResult(season: number, round: string): Promise<JolpicaRaceResult | null> {
+  const key = `${season}:results`
+  const cached = cache.get(key)
+  const select = (races: ResultRace[]) => round === 'last' ? races.at(-1) : races.find(race => race.round === round)
+  let seasonAttempted = false
+  let seasonError: unknown
+  // Reuse complete season data when it is being loaded or is already fresh.
+  if ((cached && Date.now() - cached.updated < HOUR) || pending.has(key)) {
+    seasonAttempted = true
+    try {
+      const result = select(await getResults(season, 'results'))
+      if (result) return { ...result, Results: result.Results ?? [] }
+    } catch (error) { seasonError = error }
+  }
+  try {
+    const races = await fetchResults(season, 'results', round)
+    if (races.length > 1 || (races.length === 1 && round !== 'last' && races[0].round !== round)) throw new Error('Unexpected race result')
+    const result = select(races)
+    return result ? { ...result, Results: result.Results ?? [] } : null
+  } catch {
+    if (seasonAttempted) {
+      if (seasonError) throw seasonError
+      return null
+    }
+    const result = select(await getResults(season, 'results'))
+    return result ? { ...result, Results: result.Results ?? [] } : null
+  }
 }
 
 export async function getSeasonSprintResults(season: number): Promise<{ round: string; SprintResults: JolpicaResult[] }[]> {

@@ -31,11 +31,12 @@ export default function TeammateBattle() {
   const comparisonKey = rival && showHeadToHead ? seasonUrl(`/api/compare?first=${encodeURIComponent(driverCode)}&second=${encodeURIComponent(rival.code)}`, season) : null
   const { data: comparison, error: comparisonError, isLoading } = useSWR(comparisonKey, fetchJson<ComparisonResponse>, { revalidateOnFocus: false, errorRetryCount: 1 })
   if (!rival) return null
+  const showGrid = !comparison?.qualifying?.compared && Boolean(comparison?.grid?.compared)
 
   const renderMetric = (label: string, value: HeadToHead | null | undefined) => (
     <div className="p-4 border border-white/10 rounded-xl">
       <p className="font-cb text-sm text-white/65">{label}</p>
-      <div className="flex justify-between items-baseline my-2 text-2xl font-bold tabular-nums"><span className="text-accent">{value?.first ?? '—'}</span><span className="text-white/40 text-sm">{value?.compared ?? 0} shared rounds</span><span style={{ color: rival.colour }}>{value?.second ?? '—'}</span></div>
+      <div className="flex justify-between items-baseline my-2 text-2xl font-bold tabular-nums"><span className="text-accent">{value?.compared ? value.first : '—'}</span><span className="text-white/40 text-sm">{value ? `${value.compared} shared rounds` : 'Data unavailable'}</span><span style={{ color: rival.colour }}>{value?.compared ? value.second : '—'}</span></div>
       <div className="h-2 rounded-full bg-white/10 overflow-hidden flex" aria-hidden="true">
         {value && value.compared > 0 && <><div className="bg-accent" style={{ width: `${value.first / value.compared * 100}%` }} /><div className="bg-white/20" style={{ width: `${value.ties / value.compared * 100}%` }} /><div style={{ backgroundColor: rival.colour, width: `${value.second / value.compared * 100}%` }} /></>}
       </div>
@@ -53,8 +54,8 @@ export default function TeammateBattle() {
         <div className="rounded-xl bg-accent/10 p-4 border border-accent/40"><p className="font-bold text-accent">{driverCode}</p><p className="text-3xl font-bold tabular-nums mt-2">{myStanding?.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{myStanding?.wins ?? '—'} wins</p></div>
         <div className="rounded-xl p-4 border border-white/15" style={{ borderTopColor: rival.colour }}><p className="font-bold" style={{ color: rival.colour }}>{rival.code}</p><p className="text-3xl font-bold tabular-nums mt-2">{rival.points ?? '—'} <span className="text-xs text-white/60">PTS</span></p><p className="text-sm text-white/60">{rival.wins ?? '—'} wins</p></div>
       </div>
-      {showHeadToHead ? <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{comparison?.qualifying ? renderMetric('Qualifying', comparison.qualifying) : renderMetric('Starting grid', comparison?.grid)}</div> : <button type="button" onClick={() => setShowHeadToHead(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Load head-to-head</button>}
-      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || data?.driversUnavailable || comparisonError ? 'Some statistics are temporarily unavailable.' : comparison?.grid && !comparison.qualifying ? 'Qualifying classifications are unavailable. The starting grid reflects official grid positions, including penalties.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
+      {showHeadToHead ? <div className="grid md:grid-cols-2 gap-3">{renderMetric('Race finishes', comparison?.race)}{showGrid ? renderMetric('Starting grid', comparison?.grid) : renderMetric('Qualifying', comparison?.qualifying)}</div> : <button type="button" onClick={() => setShowHeadToHead(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Load head-to-head</button>}
+      <p className="text-xs text-white/60 mt-4" role="status">{isLoading ? 'Loading comparisons…' : error || data?.driversUnavailable || comparisonError ? 'Some statistics are temporarily unavailable.' : showGrid ? 'No shared qualifying classifications are available. The starting grid reflects official grid positions, including penalties.' : 'Race comparison counts rounds where both drivers have a classified numeric finish. Qualifying uses published positions.'}</p>
     </section>
   )
 }
