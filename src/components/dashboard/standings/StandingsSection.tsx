@@ -1,5 +1,6 @@
 'use client'
 
+import { teamText } from '@/lib/theme'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
@@ -17,7 +18,7 @@ import RaceWins from './RaceWins'
 function PositionBadge({ pos }: { pos: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-sm font-bold tabular-nums w-6 text-right text-white/60">
+      <span className="text-sm font-bold tabular-nums w-6 text-right text-ink-muted">
         {pos}
       </span>
     </div>
@@ -55,11 +56,11 @@ export default function StandingsSection() {
           <div className="px-7 py-5 border-b border-white/[0.06] shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />
-              <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
+              <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary font-cb">
                 {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
               </h2>
             </div>
-            {drivers.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/60"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<a href="#constructor-standings" className={`${paired ? 'lg:hidden' : ''} underline underline-offset-4 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent`}>View constructors ↓</a></div>}
+            {drivers.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-muted"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<a href="#constructor-standings" className={`${paired ? 'lg:hidden' : ''} underline underline-offset-4 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent`}>View constructors ↓</a></div>}
           </div>
 
           {isLoading ? (
@@ -71,7 +72,7 @@ export default function StandingsSection() {
               ))}
             </div>
           ) : drivers.length === 0 ? (
-            <p className="p-7 text-white/60">{error || data?.driversUnavailable ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
+            <p className="p-7 text-ink-muted">{error || data?.driversUnavailable ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
           ) : (
             <div ref={driverListRef} role="region" aria-label="Driver standings list" tabIndex={0} className="min-h-0 lg:overflow-y-auto lg:[scrollbar-width:auto] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]">
               <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
@@ -99,16 +100,16 @@ export default function StandingsSection() {
                               <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>
                             )}
                           </div>
-                          <div className="text-xs text-white/40">
+                          <div className="text-xs text-ink-muted">
                             {d.Constructors?.at(-1)?.name}
                           </div>
                         </div>
 
                         <div className="text-right">
-                          <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-white/85'}`}>
+                          <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-ink-secondary'}`}>
                             {d.points}
                           </div>
-                          <div className="text-xs text-white/25 font-cb">pts</div>
+                          <div className="text-xs text-ink-muted font-cb">pts</div>
                         </div>
                       </Link>
                     </RevealItem>
@@ -126,7 +127,7 @@ export default function StandingsSection() {
           <div className="px-7 py-5 border-b border-white/[0.06]">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />
-              <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
+              <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary font-cb">
                 {season} Constructors&apos; Championship{upcoming ? ' · Final' : ''}
               </h2>
             </div>
@@ -141,7 +142,7 @@ export default function StandingsSection() {
               ))}
             </div>
           ) : constructors.length === 0 ? (
-            <p className="p-7 text-white/60">{error || data?.constructorsUnavailable ? 'Standings temporarily unavailable.' : season < 1958 ? 'The Constructors’ Championship began in 1958.' : 'No constructor standings published for this season.'}</p>
+            <p className="p-7 text-ink-muted">{error || data?.constructorsUnavailable ? 'Standings temporarily unavailable.' : season < 1958 ? 'The Constructors’ Championship began in 1958.' : 'No constructor standings published for this season.'}</p>
           ) : (
             <Reveal className="divide-y divide-white/[0.04]" stagger={0.04} amount={0.05}>
               {constructors.map((c) => {
@@ -154,7 +155,7 @@ export default function StandingsSection() {
                   <RevealItem key={c.Constructor?.constructorId} className="px-7 py-4">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-bold w-5 tabular-nums text-white/40 font-cb">
+                        <span className="text-sm font-bold w-5 tabular-nums text-ink-muted font-cb">
                           {c.positionText || c.position}
                         </span>
                         <div className="w-1 h-5 rounded-full" style={{ background: colour }} />
@@ -162,7 +163,7 @@ export default function StandingsSection() {
                           {c.Constructor?.name}
                         </span>
                       </div>
-                      <span className="text-lg font-bold tabular-nums font-kind" style={{ color: colour }}>
+                      <span className="text-lg font-bold tabular-nums font-kind" style={{ color: teamText(colour) }}>
                         {c.points}
                       </span>
                     </div>
@@ -178,7 +179,7 @@ export default function StandingsSection() {
                         transition={{ duration: 0.6, ease: 'easeOut' }}
                       />
                     </div>
-                    <div className="mt-2 text-xs text-white/55 text-right tabular-nums">
+                    <div className="mt-2 text-xs text-ink-muted text-right tabular-nums">
                       {c === constructors[0] ? 'Championship leader' : gap > 0 ? `${gap} ${gap === 1 ? 'point' : 'points'} behind leader` : gap === 0 ? 'Level with leader' : `${-gap} ${gap === -1 ? 'point' : 'points'} ahead of leader`}
                     </div>
                   </RevealItem>

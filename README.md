@@ -2,6 +2,8 @@
 
 A personalized Formula 1 dashboard. Choose a favorite driver to follow race schedules, standings, results, driver statistics and paddock news in a team-themed dashboard.
 
+The weekend briefing shows the next Grand Prix, its published session times in the browser's local time, and a countdown to the next scheduled session. Shortcuts lead to race replay, private predictions and paddock news. The header theme control switches between dark and light palettes and saves the preference in the browser independently of the driver profile.
+
 ## Getting started
 
 Use Node.js 24 LTS and npm. The lockfile pins the dependency tree for reproducible installs.
@@ -63,6 +65,8 @@ Championship progression loads race and sprint scoring data on demand for the to
 Calendar export supports `.ics` downloads and a subscription URL that can be added to a calendar application. Choose a 15-, 30- or 60-minute calendar reminder for timed sessions. Calendar clients control actual notification delivery and subscription refresh intervals; date-only schedules export all-day entries without fabricated start times.
 
 Race replay matches the selected race to its historical OpenF1 race session (2023 onward), loads position updates and available race-control messages, and provides playback, scrubbing, adjustable speed and a timing tower. Race-control messages accumulate in a scrollable, newest-first history up to the selected replay time. Restarting clears the history and seeking backward removes later messages. Timing data is requested only when a user loads a replay.
+
+**Show track map** adds an overhead view inspired by [Tom Shaw's F1 Race Replay](https://github.com/IAmTomShaw/f1-race-replay). The circuit is traced from a complete OpenF1 lap, and the cars follow approximate recorded location samples. Locations load in bounded windows only while the map is open. Cars disappear during telemetry gaps, and races without a usable trace can still be replayed in the timing tower.
 
 Live race centre is optional. Copy `.env.example` to `.env.local` and set `OPENF1_LIVE_ENABLED=true`, `OPENF1_USERNAME` and `OPENF1_PASSWORD` only with an OpenF1 subscription that permits the intended use and distribution. The server exchanges credentials for a short-lived token, keeps it out of the client bundle and refreshes a shared timing snapshot approximately every 30 seconds while the centre is open. With no credentials configured, the app displays the unavailable live-feed state. See [OpenF1 authentication](https://openf1.org/auth.html).
 

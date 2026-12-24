@@ -4,6 +4,7 @@ import './globals.css'
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import DataProvider from '@/components/DataProvider'
+import { themeBootstrap } from '@/lib/theme'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -22,8 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn("h-full", blendSerif.variable, "font-sans", geist.variable)}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body className="min-h-full antialiased" suppressHydrationWarning><DataProvider>{children}</DataProvider></body>
     </html>
   )

@@ -1,6 +1,7 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
+import { teamText } from '@/lib/theme'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { selectableDrivers, TEAMS } from '@/lib/teams'
@@ -11,6 +12,7 @@ interface DriverPickProps {
 }
 
 export default function DriverPick({ onComplete }: DriverPickProps) {
+  const reduce = useReducedMotion()
   const { automatic } = useSeason()
   const drivers = selectableDrivers(automatic)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -27,23 +29,23 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
 
   return (
     <motion.div
-      className="fixed inset-0 flex flex-col overflow-hidden bg-base"
-      initial={{ opacity: 0 }}
+      className="fixed inset-0 flex flex-col overflow-hidden bg-canvas"
+      initial={reduce ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, x: -40 }}
+      exit={reduce ? undefined : { opacity: 0, x: -40 }}
       transition={{ duration: 0.4 }}
     >
       {/* Header */}
       <div className="flex-none pt-10 pb-6 px-6 md:px-12 text-center">
-        <p className="text-xs tracking-[0.3em] uppercase mb-4 text-white/30 font-cb">
+        <p className="text-xs tracking-[0.3em] uppercase mb-4 text-ink-muted font-cb">
           02 / 02 · The Driver
         </p>
         <h2 className="text-5xl md:text-6xl font-bold text-white leading-tight font-kind">
           Pick your{' '}
-          <em className="not-italic font-script text-[#E30118]">driver</em>
+          <em className="not-italic font-script text-brand">driver</em>
         </h2>
-        <p className="mt-3 text-sm text-white/40 font-cb">
-          Their colour rides shotgun across the dashboard. You&apos;ll see them first, every time.
+        <p className="mt-3 text-sm text-ink-muted font-cb">
+          Your favorite driver is highlighted in standings and race results.
         </p>
       </div>
 
@@ -59,11 +61,11 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
             return (
               <motion.button
                 key={driver.code}
-                initial={{ opacity: 0, y: 18 }}
+                initial={reduce ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.025, duration: 0.3 }}
-                whileHover={{ y: -5 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={reduce ? undefined : { y: -5 }}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
                 onClick={() => setSelected(driver.code)}
                 aria-pressed={isSelected}
                 onMouseEnter={() => setHovered(driver.code)}
@@ -106,7 +108,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
                   <div className="flex items-start justify-between">
                     <span
                       className="text-[11px] font-bold tracking-widest font-cb px-2 py-0.5 rounded"
-                      style={{ background: isSelected ? p : `${p}33`, color: '#fff' }}
+                      style={{ background: 'var(--surface)', color: teamText(p) }}
                     >
                       {driver.code}
                     </span>
@@ -115,9 +117,9 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         className="w-6 h-6 rounded-full flex items-center justify-center"
-                        style={{ background: p }}
+                        style={{ background: "var(--brand)" }}
                       >
-                        <Check size={13} color="#fff" strokeWidth={3} />
+                        <Check size={13} color="var(--brand-ink)" strokeWidth={3} />
                       </motion.span>
                     ) : (
                       <span className="text-lg leading-none opacity-80">{driver.flag}</span>
@@ -125,7 +127,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
                   </div>
 
                   <div className="relative z-[1]">
-                    <div className="text-xs text-white/55 font-cb leading-none mb-1">
+                    <div className="text-xs text-ink-muted font-cb leading-none mb-1">
                       {driver.firstName}
                     </div>
                     <div className="text-2xl font-bold text-white leading-[0.95]">
@@ -133,7 +135,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
                     </div>
                     <div
                       className="text-[10px] mt-2 uppercase tracking-[0.15em] font-cb font-semibold"
-                      style={{ color: p }}
+                      style={{ color: teamText(p) }}
                     >
                       {team.shortName}
                     </div>
@@ -155,7 +157,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15 }}
-              className="text-xs text-white/50 font-cb"
+              className="text-xs text-ink-muted font-cb"
             >
               <span style={{ color: hoveredTeam.primary }}>● </span>
               {hoveredDriver.flag} &nbsp;
@@ -170,9 +172,9 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="text-xs text-white/25 font-cb"
+              className="text-xs text-ink-muted font-cb"
             >
-              Tap a card to lock your colour
+              Select a driver to continue
             </motion.p>
           )}
         </AnimatePresence>
@@ -183,10 +185,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
         <motion.button
           onClick={handleConfirm}
           disabled={!selectedDriver}
-          className="w-full max-w-md mx-auto flex items-center justify-center gap-3 py-4 rounded-lg text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed text-white font-cb"
-          style={{
-            background: selectedDriver ? TEAMS[selectedDriver.teamId].primary : 'rgba(255,255,255,0.06)',
-          }}
+          className="w-full max-w-md mx-auto flex items-center justify-center gap-3 py-4 rounded-lg text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:cursor-not-allowed bg-brand text-brand-ink disabled:bg-surface-raised disabled:text-ink-muted font-cb"
           whileTap={selected ? { scale: 0.98 } : {}}
         >
           Confirm driver ›

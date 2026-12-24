@@ -54,11 +54,11 @@ export default function CalendarSection() {
         <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
           <div className="flex items-center gap-3">
             <div className="w-1 h-5 rounded-full bg-accent" />
-            <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
+            <span className="text-sm tracking-widest uppercase text-ink-muted font-cb">
               Season Calendar · {races.length} Rounds · {season}
             </span>
           </div>
-          <span className="text-sm text-white/45 font-cb tnum">
+          <span className="text-sm text-ink-muted font-cb tnum">
             {doneCount} done · {Math.max(races.length - doneCount, 0)} to go
           </span>
         </div>
@@ -70,9 +70,9 @@ export default function CalendarSection() {
         </div>
       </RevealItem>
       <CalendarExport season={season} />
-      {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published FIA 2027 calendar and session timetable. Start times may change.</p>}
-      {data?.source === 'jolpica-with-published-times' && <p className="text-xs text-white/60">Jolpica calendar with matching FIA timetable information. Start times may change.</p>}
-      {data?.source === 'f1db-archive' && <p className="text-xs text-white/60">Historical calendar from the F1DB archive.</p>}
+      {data?.source === 'published-calendar' && <p className="text-xs text-ink-muted">Published FIA 2027 calendar and session timetable. Start times may change.</p>}
+      {data?.source === 'jolpica-with-published-times' && <p className="text-xs text-ink-muted">Jolpica calendar with matching FIA timetable information. Start times may change.</p>}
+      {data?.source === 'f1db-archive' && <p className="text-xs text-ink-muted">Historical calendar from the F1DB archive.</p>}
 
       {isLoading ? (
         <div className="flex gap-4 overflow-hidden">
@@ -80,7 +80,7 @@ export default function CalendarSection() {
             <div key={i} className="flex-none w-48 lg:w-auto lg:flex-1 h-44 glass rounded-2xl animate-pulse" />
           ))}
         </div>
-      ) : error ? <p role="status" className="text-white/60">Calendar temporarily unavailable.</p> : races.length === 0 ? <p className="text-white/60">Calendar has not been published yet.</p> : (
+      ) : error ? <p role="status" className="text-ink-muted">Calendar temporarily unavailable.</p> : races.length === 0 ? <p className="text-ink-muted">Calendar has not been published yet.</p> : (
         <RevealItem>
           {/* Rail: horizontal scroll on mobile, full grid on large screens */}
           <div
@@ -110,21 +110,21 @@ export default function CalendarSection() {
                 >
                   {/* Top row: round + status */}
                   <div className="flex items-center justify-between mb-3">
-                    <span className={`text-xs uppercase tracking-widest font-cb ${isNext ? 'text-accent' : 'text-white/35'}`}>
+                    <span className={`text-xs uppercase tracking-widest font-cb ${isNext ? 'text-accent' : 'text-ink-muted'}`}>
                       Rd {r.round}
                     </span>
 
                     {isNext ? (
-                      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-white font-cb">
+                      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-cb">
                         <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                         Next
                       </span>
                     ) : isPast ? (
-                      <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.08] text-white/45 font-cb">
+                      <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.08] text-ink-muted font-cb">
                         <Check size={11} /> Done
                       </span>
                     ) : (
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/15 text-white/40 font-cb">
+                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/15 text-ink-muted font-cb">
                         Upcoming
                       </span>
                     )}
@@ -135,13 +135,13 @@ export default function CalendarSection() {
                   <div className="text-lg font-bold text-white leading-tight">
                     {r.raceName?.replace(' Grand Prix', '')}
                   </div>
-                  <div className="text-xs text-white/35 font-cb">Grand Prix</div>
+                  <div className="text-xs text-ink-muted font-cb">Grand Prix</div>
 
                   {/* Date */}
-                  <div className={`text-sm mt-3 font-medium tnum font-cb ${isNext ? 'text-accent' : 'text-white/45'}`}>
+                  <div className={`text-sm mt-3 font-medium tnum font-cb ${isNext ? 'text-accent' : 'text-ink-muted'}`}>
                     {formatRaceDate(r.localDate ?? r.date)}
                   </div>
-                  <a href="#weekend-hub" onClick={() => setSelection({ season, round: r.round })} className="mt-3 text-xs text-white/75 hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">View weekend<span className="sr-only"> for {r.raceName}</span></a>
+                  <a href="#weekend-hub" onClick={() => setSelection({ season, round: r.round })} className="mt-3 text-xs text-ink-secondary hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">View weekend<span className="sr-only"> for {r.raceName}</span></a>
                   {isPast && (
                     <Link href={`/race/${r.round}?season=${season}`} className="mt-1.5 text-xs text-accent/70 hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">
                       Race details →

@@ -261,6 +261,62 @@ test('race replay accumulates newest-first race control messages and rewinds his
   await expect(history).toHaveCount(0)
 })
 
+test('weekend briefing supports both themes and replay positions follow the timeline', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Map Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
+  await page.route('**/api/replay?*', route => route.fulfill({ json: {
+    season: 2026, round: '23', raceName: 'Replay map fixture', start: '2026-12-06T13:00:00Z', duration: 60,
+    drivers: [{ number: 1, code: 'ANT', name: 'Andrea Kimi Antonelli', colour: '#27f4d2' }],
+    events: [{ time: 0, driver: 1, position: 1 }], notices: [],
+  } }))
+  await page.route('**/api/replay/track?*', route => {
+    const params = new URL(route.request().url()).searchParams
+    return params.get('mode') === 'outline'
+      ? route.fulfill({ json: { points: [[0, 0], [800, 0], [800, 600], [0, 600], [0, 0]] } })
+      : route.fulfill({ json: { from: Number(params.get('from')), cars: { '1': [[0, 0, 0], [10_000, 400, 0], [20_000, 800, 600]] } } })
+  })
+  await page.goto('/dashboard')
+  await page.setViewportSize({ width: 320, height: 700 })
+  const brief = page.getByRole('region', { name: 'Weekend briefing' })
+  await expect(brief.getByRole('heading', { name: 'Bahrain Grand Prix', exact: true })).toBeVisible()
+  const sessionHeading = brief.getByRole('heading', { name: 'Weekend sessions', exact: true })
+  const headingContrast = () => sessionHeading.evaluate(heading => {
+    const luminance = (colour: string) => {
+      const channels = colour.match(/\d+/g)!.slice(0, 3).map(value => Number(value) / 255)
+      const [r, g, b] = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const foreground = luminance(getComputedStyle(heading).color)
+    const background = luminance(getComputedStyle(heading.closest('aside')!).backgroundColor)
+    return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
+  })
+  expect(await headingContrast()).toBeGreaterThanOrEqual(4.5)
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  expect(await headingContrast()).toBeGreaterThanOrEqual(4.5)
+  await expectNoPageOverflow(page)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible()
+  await page.getByRole('button', { name: 'Load race replay' }).click()
+  await page.getByRole('button', { name: 'Show track map' }).click()
+  const map = page.getByRole('img', { name: 'Replay map fixture circuit replay map' })
+  const marker = map.locator('[data-driver="ANT"] circle')
+  await expect(marker).toHaveCount(1)
+  const startX = await marker.getAttribute('cx')
+  await page.getByRole('slider', { name: 'Replay timeline' }).fill('10')
+  await expect(marker).not.toHaveAttribute('cx', startX!)
+  await page.getByRole('slider', { name: 'Replay timeline' }).fill('16')
+  await expect(marker).toHaveCount(0)
+  await page.getByRole('slider', { name: 'Replay timeline' }).fill('20')
+  await expect(marker).toHaveCount(1)
+  await expectNoPageOverflow(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(map).toBeVisible()
+  await expectNoPageOverflow(page)
+})
+
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
   await prepareDashboard(page, request)
   await page.setViewportSize({ width: 320, height: 568 })

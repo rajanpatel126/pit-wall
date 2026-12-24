@@ -9,6 +9,7 @@ import { useStatisticsSeason } from '@/lib/use-season'
 import { raceDayPassed } from '@/lib/race-time'
 import { formatElapsed, positionsAt, type ReplayData } from '@/lib/replay'
 import type { ScheduleResponse } from '@/types/jolpica'
+import ReplayTrack from './ReplayTrack'
 
 function ReplayPlayer({ data }: { data: ReplayData }) {
   const [elapsed, setElapsed] = useState(0)
@@ -32,38 +33,39 @@ function ReplayPlayer({ data }: { data: ReplayData }) {
 
   return (
     <div className="mt-6 space-y-4">
-      <div className="rounded-xl border border-white/10 bg-base p-4">
-        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-white/60">Historical OpenF1 position updates</p></div><p className="font-mono text-white tabular-nums text-sm">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p></div>
+      <div className="rounded-xl border border-white/10 bg-canvas p-4">
+        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-ink-muted">Historical OpenF1 position updates</p></div><p className="font-mono text-white tabular-nums text-sm">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p></div>
         <input type="range" min={0} max={data.duration} step={1} value={Math.floor(elapsed)} onChange={event => setElapsed(Number(event.target.value))} aria-label="Replay timeline" className="w-full mt-4 accent-accent cursor-pointer" />
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <button type="button" onClick={() => { if (ended) { setElapsed(0); setPlaying(true) } else setPlaying(value => !value) }} className="inline-flex gap-2 items-center px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent">{playing && !ended ? <><Pause size={16} />Pause</> : <><Play size={16} />{ended ? 'Replay' : 'Play'}</>}</button>
           <button type="button" onClick={() => { setPlaying(false); setElapsed(0) }} className="inline-flex gap-2 items-center px-3 py-2 rounded-lg border border-white/15 text-white"><RotateCcw size={15} />Restart</button>
-          <label htmlFor="replay-speed" className="text-sm text-white/60">Speed</label><select id="replay-speed" value={speed} onChange={event => setSpeed(Number(event.target.value))} className="bg-surface border border-white/15 rounded-lg px-2 py-2 text-white">{[1, 5, 20, 60, 120].map(value => <option key={value} value={value}>{value}×</option>)}</select>
+          <label htmlFor="replay-speed" className="text-sm text-ink-muted">Speed</label><select id="replay-speed" value={speed} onChange={event => setSpeed(Number(event.target.value))} className="bg-surface border border-white/15 rounded-lg px-2 py-2 text-white">{[1, 5, 20, 60, 120].map(value => <option key={value} value={value}>{value}×</option>)}</select>
         </div>
       </div>
+      <ReplayTrack data={data} elapsed={elapsed} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><h3 id="replay-tower-title" className="p-3 border-b border-white/10 text-white/65 text-xs uppercase tracking-widest font-cb">Timing tower</h3><ol className="divide-y divide-white/10">{positions.map(row => {
+        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><h3 id="replay-tower-title" className="p-3 border-b border-white/10 text-ink-muted text-xs uppercase tracking-widest font-cb">Timing tower</h3><ol className="divide-y divide-white/10">{positions.map(row => {
           const driver = data.drivers.find(item => item.number === row.driver)
-          return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className="w-8 text-right font-mono text-white/65">P{row.position}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-white/70 truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
-        })}</ol>{positions.length === 0 && <p className="p-4 text-white/60">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-white/50">The tower displays the latest recorded position for each car at the chosen time. Updates may arrive at different timestamps.</p></section>
+          return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className="w-8 text-right font-mono text-ink-muted">P{row.position}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-ink-secondary truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
+        })}</ol>{positions.length === 0 && <p className="p-4 text-ink-muted">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-ink-muted">The tower displays the latest recorded position for each car at the chosen time. Updates may arrive at different timestamps.</p></section>
         <div className="relative min-w-0 lg:min-h-48">
           <section aria-labelledby="replay-control-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col lg:absolute lg:inset-0">
             <div className="flex flex-wrap justify-between items-center gap-2 p-4 border-b border-white/10 shrink-0">
               <h3 id="replay-control-title" className="flex gap-2 items-center font-semibold text-white"><Flag size={16} aria-hidden="true" />Race control</h3>
-              <span className="text-xs text-white/65 tabular-nums">{notices.length} {notices.length === 1 ? 'message' : 'messages'}</span>
+              <span className="text-xs text-ink-muted tabular-nums">{notices.length} {notices.length === 1 ? 'message' : 'messages'}</span>
             </div>
             {notices.length > 0 ? (
               <div role="region" aria-label="Race control message history" tabIndex={0} className="min-h-0 max-h-[28rem] lg:max-h-none lg:flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]">
                 <ol className="divide-y divide-white/10">
                   {notices.map((notice, index) => (
                     <li key={`${notice.time}-${notices.length - index}`} className="p-4">
-                      <p className="text-xs text-white/60 tabular-nums">{formatElapsed(notice.time)} · {notice.category}</p>
+                      <p className="text-xs text-ink-muted tabular-nums">{formatElapsed(notice.time)} · {notice.category}</p>
                       <p className="mt-2 text-sm text-white break-words whitespace-pre-wrap">{notice.message}</p>
                     </li>
                   ))}
                 </ol>
               </div>
-            ) : <p className="p-4 text-sm text-white/60">No recorded messages at this point.</p>}
+            ) : <p className="p-4 text-sm text-ink-muted">No recorded messages at this point.</p>}
           </section>
         </div>
       </div>
@@ -83,10 +85,10 @@ export default function RaceReplay() {
 
   return (
     <section aria-labelledby="replay-title" className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent">
-      <h2 id="replay-title" className="text-2xl font-bold text-white">Race replay · {season}</h2><p className="text-sm text-white/60 mt-1">Replay historical timing at your own speed. Available for recorded races since 2023.</p>
-      {season < 2023 || races.length === 0 ? <p className="mt-5 text-white/65">No eligible historical races in this season.</p> : <div className="flex flex-wrap gap-3 items-end mt-5"><div className="flex flex-col gap-1 w-full sm:w-auto"><label htmlFor="replay-round" className="text-xs text-white/65">Select a race</label><select id="replay-round" value={round} onChange={event => setSelected({ season, round: event.target.value })} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">{races.map(race => <option key={race.round} value={race.round}>{race.raceName}</option>)}</select></div><button type="button" onClick={() => round && setLoaded({ season, round })} className="px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent font-semibold">Load race replay</button></div>}
-      {isLoading && <p role="status" className="text-white/65 mt-5">Loading recorded timing…</p>}
-      {error && <p role="status" className="text-white/65 mt-5">Replay data is currently unavailable for this race.</p>}
+      <h2 id="replay-title" className="text-2xl font-bold text-white">Race replay · {season}</h2><p className="text-sm text-ink-muted mt-1">Replay historical timing at your own speed. Available for recorded races since 2023.</p>
+      {season < 2023 || races.length === 0 ? <p className="mt-5 text-ink-muted">No eligible historical races in this season.</p> : <div className="flex flex-wrap gap-3 items-end mt-5"><div className="flex flex-col gap-1 w-full sm:w-auto"><label htmlFor="replay-round" className="text-xs text-ink-muted">Select a race</label><select id="replay-round" value={round} onChange={event => setSelected({ season, round: event.target.value })} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">{races.map(race => <option key={race.round} value={race.round}>{race.raceName}</option>)}</select></div><button type="button" onClick={() => round && setLoaded({ season, round })} className="px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent font-semibold">Load race replay</button></div>}
+      {isLoading && <p role="status" className="text-ink-muted mt-5">Loading recorded timing…</p>}
+      {error && <p role="status" className="text-ink-muted mt-5">Replay data is currently unavailable for this race.</p>}
       {data && <ReplayPlayer key={`${data.season}-${data.round}`} data={data} />}
     </section>
   )

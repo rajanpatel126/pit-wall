@@ -49,11 +49,11 @@ export default function LastRaceSection() {
   const totalLaps = parseInt(results[0]?.laps ?? '1')
 
   if (isLoading) {
-    return <div className="flex items-center justify-center h-64 text-white/30">Loading last race…</div>
+    return <div className="flex items-center justify-center h-64 text-ink-muted">Loading last race…</div>
   }
 
   if (!race) {
-    return <div className="flex items-center justify-center h-64 text-white/60">{error ? 'Race results temporarily unavailable.' : 'No race data yet this season.'}</div>
+    return <div className="flex items-center justify-center h-64 text-ink-muted">{error ? 'Race results temporarily unavailable.' : 'No race data yet this season.'}</div>
   }
 
   const winnerColour = getTeamColour(winner?.Constructor?.constructorId)
@@ -64,7 +64,7 @@ export default function LastRaceSection() {
       <RevealItem>
         <div className="flex items-center gap-3">
           <div className="w-1 h-5 rounded-full bg-accent" />
-          <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
+          <span className="text-sm tracking-widest uppercase text-ink-muted font-cb">
             {season} Last Race · {race.raceName}
           </span>
         </div>
@@ -76,7 +76,7 @@ export default function LastRaceSection() {
           className="glass rounded-2xl p-8 md:p-10 border-t-2"
           style={{ borderTopColor: winnerColour, boxShadow: `0 0 50px ${winnerColour}1f` }}
         >
-          <div className="text-xs uppercase tracking-widest mb-2 text-white/35 font-cb">
+          <div className="text-xs uppercase tracking-widest mb-2 text-ink-muted font-cb">
             {winners.length > 1 ? 'Shared Race Win' : 'Race Winner'}
           </div>
           <div className="flex flex-col md:flex-row md:items-end gap-4">
@@ -85,10 +85,10 @@ export default function LastRaceSection() {
                 {winner.Driver?.givenName?.[0]}.{' '}
                 <em className="not-italic font-script">{winner.Driver?.familyName}</em>
               </div>
-              <div className="mt-2 text-sm tnum text-white/45 font-cb">
+              <div className="mt-2 text-sm tnum text-ink-muted font-cb">
                 {winner.Constructor?.name} · {winner.Time?.time ?? winner.status}
               </div>
-              {winners.length > 1 && <p className="mt-2 text-sm text-white/70">Shared with {winners.slice(1).map(result => `${result.Driver.givenName} ${result.Driver.familyName}`).join(', ')}</p>}
+              {winners.length > 1 && <p className="mt-2 text-sm text-ink-secondary">Shared with {winners.slice(1).map(result => `${result.Driver.givenName} ${result.Driver.familyName}`).join(', ')}</p>}
             </div>
 
             {/* P2 P3 */}
@@ -100,13 +100,13 @@ export default function LastRaceSection() {
                     className="rounded-lg px-4 py-3 text-center bg-white/[0.04] border"
                     style={{ borderColor: `${getTeamColour(r.Constructor?.constructorId)}33` }}
                   >
-                    <div className="text-xs uppercase tracking-wider mb-1 text-white/35 font-cb">
+                    <div className="text-xs uppercase tracking-wider mb-1 text-ink-muted font-cb">
                       P{i + 2}
                     </div>
                     <div className="text-sm font-bold" style={{ color: getTeamColour(r.Constructor?.constructorId) }}>
                       {r.Driver?.code}
                     </div>
-                    <div className="text-[10px] text-white/40 font-cb">{r.Constructor?.name}</div>
+                    <div className="text-[10px] text-ink-muted font-cb">{r.Constructor?.name}</div>
                   </div>
                 ) : null
               )}
@@ -119,7 +119,7 @@ export default function LastRaceSection() {
         {/* Conditions */}
         {weather && (
           <RevealItem className="glass rounded-2xl p-7 md:p-8 border-t-2 border-t-accent">
-            <div className="text-sm uppercase tracking-widest mb-5 text-white/35 font-cb">
+            <div className="text-sm uppercase tracking-widest mb-5 text-ink-muted font-cb">
               Race Conditions
             </div>
             <div className="grid grid-cols-2 gap-5">
@@ -130,7 +130,7 @@ export default function LastRaceSection() {
                 { label: 'Rain', value: weather.rainfall > 0 ? `${weather.rainfall} mm` : 'Dry' },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <div className="text-xs uppercase tracking-wider text-white/35 font-cb">{label}</div>
+                  <div className="text-xs uppercase tracking-wider text-ink-muted font-cb">{label}</div>
                   <div className="text-3xl font-bold mt-1 tnum font-kind text-white">{value}</div>
                 </div>
               ))}
@@ -141,16 +141,16 @@ export default function LastRaceSection() {
         {/* Fastest lap */}
         {fastestLap && (
           <RevealItem className="glass rounded-2xl p-7 md:p-8 border-t-2 border-t-accent">
-            <div className="text-sm uppercase tracking-widest mb-5 text-white/35 font-cb">
+            <div className="text-sm uppercase tracking-widest mb-5 text-ink-muted font-cb">
               Fastest Lap
             </div>
             <div className="text-5xl font-bold mb-3 tnum font-kind text-accent">
               {fastestLap.FastestLap?.Time?.time}
             </div>
-            <div className="text-base text-white/50 font-cb">
+            <div className="text-base text-ink-muted font-cb">
               {fastestLap.Driver?.givenName} {fastestLap.Driver?.familyName}
             </div>
-            <div className="text-sm mt-1.5 tnum text-white/30 font-cb">
+            <div className="text-sm mt-1.5 tnum text-ink-muted font-cb">
               {fastestLap.FastestLap?.lap ? `Lap ${fastestLap.FastestLap.lap}` : 'Lap number unavailable'}{fastestLap.FastestLap?.AverageSpeed?.speed ? ` · ${fastestLap.FastestLap.AverageSpeed.speed} km/h avg` : ''}
             </div>
           </RevealItem>
@@ -160,7 +160,7 @@ export default function LastRaceSection() {
       {/* Tyre strategy */}
       {top3Stints.some(d => d.stints.length > 0) && (
         <RevealItem className="glass rounded-2xl p-7 md:p-8 border-t-2 border-t-accent">
-          <div className="text-sm uppercase tracking-widest mb-6 text-white/35 font-cb">
+          <div className="text-sm uppercase tracking-widest mb-6 text-ink-muted font-cb">
             Tyre Strategy · Top Finishers
           </div>
           <div className="space-y-3">
@@ -170,8 +170,8 @@ export default function LastRaceSection() {
               return (
                 <div key={code} className="flex items-center gap-3">
                   <div className="w-12 flex-none">
-                    <div className="text-[10px] font-bold text-white/50 font-cb">{code}</div>
-                    <div className="text-[9px] text-white/25 font-cb">{result.Driver?.familyName}</div>
+                    <div className="text-[10px] font-bold text-ink-muted font-cb">{code}</div>
+                    <div className="text-[9px] text-ink-muted font-cb">{result.Driver?.familyName}</div>
                   </div>
                   <div className="flex-1 flex h-6 rounded overflow-hidden gap-0.5">
                     {driverStints.length > 0 ? (
@@ -209,7 +209,7 @@ export default function LastRaceSection() {
             {Object.entries(COMPOUND_COLOURS).map(([compound, colour]) => (
               <div key={compound} className="flex items-center gap-1.5">
                 <div className="w-3 h-3 rounded-sm" style={{ background: colour }} />
-                <span className="text-[10px] uppercase tracking-wider text-white/40 font-cb">{compound}</span>
+                <span className="text-[10px] uppercase tracking-wider text-ink-muted font-cb">{compound}</span>
               </div>
             ))}
           </div>
@@ -220,7 +220,7 @@ export default function LastRaceSection() {
       {results.length > 0 && (
         <RevealItem className="glass rounded-2xl border-t-2 border-t-accent overflow-hidden">
           <div className="px-7 py-5 border-b border-white/[0.06]">
-            <div className="text-sm uppercase tracking-widest text-white/50 font-cb">
+            <div className="text-sm uppercase tracking-widest text-ink-muted font-cb">
               Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
             </div>
           </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { ArrowUpRight } from 'lucide-react'
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, isProfileDriver } from '@/lib/teams'
@@ -16,31 +16,27 @@ function StatBlock({
   value,
   sub,
   accent,
-  delay,
+  href,
 }: {
   label: string
   value: string
   sub: string
   accent?: boolean
-  delay: number
+  href: string
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.4 }}
-      className="px-5 py-4 border-r border-b border-white/[0.06] md:border-b-0"
-    >
-      <div className="text-xs uppercase tracking-widest mb-1 text-white/45 font-cb">
+    <a href={href} className="group glass min-w-0 rounded-xl px-3 py-3 transition-colors hover:bg-surface-raised sm:px-4 sm:py-4">
+      <div className="mb-2 flex items-start justify-between gap-1 text-xs font-medium text-ink-muted">
         {label}
+        <ArrowUpRight size={13} className="shrink-0 group-hover:text-brand" aria-hidden="true" />
       </div>
-      <div className={`text-2xl font-bold leading-tight font-kind tnum ${accent ? 'text-accent' : 'text-white'}`}>
+      <div className={`text-lg font-bold leading-tight tracking-tight tnum sm:text-2xl ${accent ? 'text-accent' : 'text-white'}`}>
         {value}
       </div>
-      <div className="text-xs mt-1 text-white/50 font-cb truncate">
+      <div className="mt-1 text-xs text-ink-muted">
         {sub}
       </div>
-    </motion.div>
+    </a>
   )
 }
 
@@ -82,32 +78,32 @@ export default function StatStrip() {
   const myDriverInfo = DRIVERS.find(d => d.code === driverCode)
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 bg-surface border-b border-white/[0.06]">
+    <section aria-label="Season snapshot" className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
+      <StatBlock
+        label={`Your driver · ${season}`}
+        value={myPos}
+        sub={`${myDriverInfo?.lastName ?? '—'} · ${myPts}`}
+        accent
+        href="#driver"
+      />
       <StatBlock
         label={`${season} ${upcoming ? 'Championship Margin' : 'Championship Lead'}`}
         value={leaderGap}
         sub={leader ? `${leaderName}${upcoming ? ' · final margin' : ' leads'}` : 'Standings pending'}
-        delay={0}
+        href="#standings"
       />
       <StatBlock
         label={`${season} Last Race · Fastest Lap`}
         value={fastestTime}
         sub={`${fastestName} · ${raceName}`}
-        delay={0.05}
+        href="#last-race"
       />
       <StatBlock
         label={`${season} Last Race · Winner`}
         value={winnerName}
         sub={winners.length > 1 ? `${raceName} · shared win` : raceName}
-        delay={0.1}
+        href="#last-race"
       />
-      <StatBlock
-        label={`Your Driver · ${season}`}
-        value={myPos}
-        sub={`${myDriverInfo?.lastName ?? '—'} · ${myPts}`}
-        accent
-        delay={0.15}
-      />
-    </div>
+    </section>
   )
 }
