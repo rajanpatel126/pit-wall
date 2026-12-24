@@ -62,7 +62,7 @@ Championship progression loads race and sprint scoring data on demand for the to
 
 Calendar export supports `.ics` downloads and a subscription URL that can be added to a calendar application. Choose a 15-, 30- or 60-minute calendar reminder for timed sessions. Calendar clients control actual notification delivery and subscription refresh intervals; date-only schedules export all-day entries without fabricated start times.
 
-Race replay matches the selected race to its historical OpenF1 race session (2023 onward), loads position updates and available race-control messages, and provides playback, scrubbing, adjustable speed and a timing tower. Timing data is requested only when a user loads a replay.
+Race replay matches the selected race to its historical OpenF1 race session (2023 onward), loads position updates and available race-control messages, and provides playback, scrubbing, adjustable speed and a timing tower. Race-control messages accumulate in a scrollable, newest-first history up to the selected replay time. Restarting clears the history and seeking backward removes later messages. Timing data is requested only when a user loads a replay.
 
 Live race centre is optional. Copy `.env.example` to `.env.local` and set `OPENF1_LIVE_ENABLED=true`, `OPENF1_USERNAME` and `OPENF1_PASSWORD` only with an OpenF1 subscription that permits the intended use and distribution. The server exchanges credentials for a short-lived token, keeps it out of the client bundle and refreshes a shared timing snapshot approximately every 30 seconds while the centre is open. With no credentials configured, the app displays the unavailable live-feed state. See [OpenF1 authentication](https://openf1.org/auth.html).
 

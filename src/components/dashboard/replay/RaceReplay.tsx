@@ -16,7 +16,7 @@ function ReplayPlayer({ data }: { data: ReplayData }) {
   const [speed, setSpeed] = useState(20)
   const ended = elapsed >= data.duration
   const positions = useMemo(() => positionsAt(data.events, elapsed), [data.events, elapsed])
-  const notice = data.notices.filter(item => item.time <= elapsed).at(-1)
+  const notices = elapsed > 0 ? data.notices.filter(item => item.time <= elapsed).reverse() : []
 
   useEffect(() => {
     if (!playing || ended) return
@@ -42,11 +42,30 @@ function ReplayPlayer({ data }: { data: ReplayData }) {
         </div>
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <div className="rounded-xl border border-white/10 overflow-hidden"><div className="p-3 border-b border-white/10 text-white/65 text-xs uppercase tracking-widest font-cb">Timing tower</div><ol className="divide-y divide-white/10">{positions.map(row => {
+        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><h3 id="replay-tower-title" className="p-3 border-b border-white/10 text-white/65 text-xs uppercase tracking-widest font-cb">Timing tower</h3><ol className="divide-y divide-white/10">{positions.map(row => {
           const driver = data.drivers.find(item => item.number === row.driver)
           return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className="w-8 text-right font-mono text-white/65">P{row.position}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-white/70 truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
-        })}</ol>{positions.length === 0 && <p className="p-4 text-white/60">Waiting for the first recorded position.</p>}</div>
-        <div className="rounded-xl border border-white/10 p-4"><h3 className="flex gap-2 items-center font-semibold text-white"><Flag size={16} aria-hidden="true" />Race control</h3>{notice ? <div className="mt-4"><p className="text-xs text-white/60">{formatElapsed(notice.time)} · {notice.category}</p><p className="mt-2 text-white">{notice.message}</p></div> : <p className="mt-4 text-sm text-white/60">No recorded message at this point.</p>}<p className="mt-6 text-xs text-white/50">The tower displays the latest recorded position for each car at the chosen time. Updates may arrive at different timestamps.</p></div>
+        })}</ol>{positions.length === 0 && <p className="p-4 text-white/60">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-white/50">The tower displays the latest recorded position for each car at the chosen time. Updates may arrive at different timestamps.</p></section>
+        <div className="relative min-w-0 lg:min-h-48">
+          <section aria-labelledby="replay-control-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col lg:absolute lg:inset-0">
+            <div className="flex flex-wrap justify-between items-center gap-2 p-4 border-b border-white/10 shrink-0">
+              <h3 id="replay-control-title" className="flex gap-2 items-center font-semibold text-white"><Flag size={16} aria-hidden="true" />Race control</h3>
+              <span className="text-xs text-white/65 tabular-nums">{notices.length} {notices.length === 1 ? 'message' : 'messages'}</span>
+            </div>
+            {notices.length > 0 ? (
+              <div role="region" aria-label="Race control message history" tabIndex={0} className="min-h-0 max-h-[28rem] lg:max-h-none lg:flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]">
+                <ol className="divide-y divide-white/10">
+                  {notices.map((notice, index) => (
+                    <li key={`${notice.time}-${notices.length - index}`} className="p-4">
+                      <p className="text-xs text-white/60 tabular-nums">{formatElapsed(notice.time)} · {notice.category}</p>
+                      <p className="mt-2 text-sm text-white break-words whitespace-pre-wrap">{notice.message}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : <p className="p-4 text-sm text-white/60">No recorded messages at this point.</p>}
+          </section>
+        </div>
       </div>
     </div>
   )
