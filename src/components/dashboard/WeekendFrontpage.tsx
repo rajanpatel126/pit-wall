@@ -5,6 +5,8 @@ import { ArrowDownRight, ArrowUpRight, CalendarDays, Clock3, Flag, MapPin, Newsp
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { fetchJson } from '@/lib/api-client'
+import { circuitPhoto } from '@/lib/circuit-photos'
+import { CircuitPhotoCredit, CircuitPhotoImage } from '@/components/ui/CircuitPhoto'
 import { formatRaceDate, nextWeekendSession, raceDayPassed, weekendSessions } from '@/lib/race-time'
 import { seasonUrl } from '@/lib/season'
 import { useWeekendSelection } from '@/lib/use-weekend-selection'
@@ -35,6 +37,7 @@ export default function WeekendFrontpage({ season }: { season: number }) {
   const races = data?.races ?? []
   const next = races.find(race => !raceDayPassed(race, new Date(now)))
   const race = next ?? races.at(-1)
+  const photo = circuitPhoto(race?.Circuit.circuitId)
   const sessions = race ? weekendSessions(race) : []
   const nextSession = next ? nextWeekendSession(sessions, now) : undefined
   const start = nextSession?.start
@@ -53,7 +56,7 @@ export default function WeekendFrontpage({ season }: { season: number }) {
     <section className="space-y-4" aria-label="Weekend briefing">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
         <article className="weekend-photo photo-ink relative flex min-h-[24rem] min-w-0 flex-col justify-end overflow-hidden rounded-3xl px-5 py-6 sm:min-h-[29rem] sm:px-8 sm:py-8 xl:px-10">
-          <Image src="/images/weekend-hero.webp" alt="" fill unoptimized fetchPriority="high" sizes="(min-width: 1024px) 62vw, 100vw" className="z-[-2] object-cover object-[72%_center] sm:object-center" />
+          {photo ? <CircuitPhotoImage photo={photo} eager /> : <Image src="/images/weekend-hero.webp" alt="" fill unoptimized fetchPriority="high" className="z-[-2] object-cover object-[72%_center] sm:object-center" />}
           <div className="absolute inset-x-5 top-5 flex flex-wrap items-center gap-2 sm:inset-x-8 sm:top-7 xl:inset-x-10">
             <span className="inline-flex items-center gap-2 rounded-full bg-[#111215] px-3 py-1.5 text-xs font-bold tracking-wide text-white"><span className="size-1.5 rounded-full bg-brand" />{state}</span>
             {race && <span className="rounded-full bg-[#111215] px-3 py-1.5 font-mono text-xs tabular-nums text-white">Round {race.round} / {races.length}</span>}
@@ -66,6 +69,7 @@ export default function WeekendFrontpage({ season }: { season: number }) {
               {race && <a href="#weekend-hub" onClick={openWeekend} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-ink hover:brightness-110">{next ? 'Open race weekend' : 'View race weekend'}<ArrowDownRight size={16} aria-hidden="true" /></a>}
               <a href="#calendar" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/45 bg-[#111215] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#292a2d]"><CalendarDays size={16} aria-hidden="true" />Full calendar</a>
             </div>
+            {photo && <div className="mt-4"><CircuitPhotoCredit photo={photo} /></div>}
           </div>
         </article>
 

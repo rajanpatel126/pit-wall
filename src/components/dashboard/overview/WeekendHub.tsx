@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { CalendarDays, Clock3, Flag, Trophy } from 'lucide-react'
 import { fetchJson } from '@/lib/api-client'
+import { circuitPhoto } from '@/lib/circuit-photos'
+import { CircuitPhotoCredit, CircuitPhotoImage } from '@/components/ui/CircuitPhoto'
 import { seasonUrl } from '@/lib/season'
 import { formatRaceDate, nextWeekendSession, raceDayPassed, sessionStatus, weekendSessions } from '@/lib/race-time'
 import { constructorColour } from '@/lib/teams'
@@ -56,6 +58,9 @@ export default function WeekendHub({ schedule }: Props) {
 
   if (!race) return null
 
+  const featuredRace = nextRace ?? races.at(-1)
+  const selectedPhoto = race.round !== featuredRace?.round ? circuitPhoto(race.Circuit.circuitId) : undefined
+
   const timezone = utc ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone
   const formatTime = (start: string) => new Intl.DateTimeFormat(undefined, {
     weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: timezone,
@@ -84,6 +89,18 @@ export default function WeekendHub({ schedule }: Props) {
           {selectedRound && nextRace && race.round !== nextRace.round && <button type="button" onClick={() => setSelection(null)} className="self-start text-sm text-accent underline underline-offset-4">Back to next race</button>}
         </div>
       </header>
+
+      {selectedPhoto && (
+        <figure className="grid border-b border-border bg-surface lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="relative isolate aspect-[4/3] overflow-hidden bg-canvas sm:aspect-video">
+            <CircuitPhotoImage photo={selectedPhoto} />
+          </div>
+          <figcaption className="flex flex-col justify-center gap-2 p-5 sm:p-8">
+            <p className="text-lg font-semibold text-white sm:text-xl">{selectedPhoto.alt}</p>
+            <CircuitPhotoCredit photo={selectedPhoto} />
+          </figcaption>
+        </figure>
+      )}
 
       <div className="grid gap-px bg-white/10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="bg-canvas p-5 md:p-8 space-y-6">

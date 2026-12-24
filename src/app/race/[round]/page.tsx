@@ -1,7 +1,9 @@
 'use client'
 
 import CountryFlag from '@/components/ui/CountryFlag'
+import { CircuitPhotoCredit, CircuitPhotoImage } from '@/components/ui/CircuitPhoto'
 import { countryFlagCode } from '@/lib/country-flags'
+import { circuitPhoto } from '@/lib/circuit-photos'
 import { teamText } from '@/lib/theme'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Suspense } from 'react'
@@ -39,7 +41,7 @@ interface RaceData {
     raceName: string
     date: string
     time?: string
-    Circuit: { circuitName: string; Location: { locality: string; country: string } }
+    Circuit: { circuitId: string; circuitName: string; Location: { locality: string; country: string } }
     Results: RaceResult[]
   } | null
   qualifying: QualifyingResult[]
@@ -60,6 +62,7 @@ function RaceDetailContent() {
   )
 
   const race = data?.race
+  const photo = circuitPhoto(race?.Circuit.circuitId)
   const results: RaceResult[] = race?.Results ?? []
   const qualifying: QualifyingResult[] = data?.qualifying ?? []
   const sprint: RaceResult[] = data?.sprint ?? []
@@ -102,9 +105,10 @@ function RaceDetailContent() {
           <>
             {/* Race header */}
             <div
-              className="glass rounded-2xl p-8 md:p-12 border-t-2"
+              className={`rounded-2xl p-6 sm:p-8 md:p-12 border-t-2 ${photo ? 'weekend-photo photo-ink relative flex min-h-72 flex-col justify-end overflow-hidden sm:min-h-[25rem]' : 'glass'}`}
               style={{ borderTopColor: winnerColour, boxShadow: `0 0 50px ${winnerColour}1a` }}
             >
+              {photo && <CircuitPhotoImage photo={photo} eager />}
               <div className="flex flex-col md:flex-row md:items-end gap-4">
                 <CountryFlag code={countryFlagCode(race.Circuit.Location.country)} label={race.Circuit.Location.country} className="w-14 sm:w-20" />
                 <div>
@@ -123,6 +127,7 @@ function RaceDetailContent() {
                   </p>
                 </div>
               </div>
+              {photo && <div className="mt-4"><CircuitPhotoCredit photo={photo} /></div>}
             </div>
 
             {/* Winner highlight + fastest lap */}
