@@ -4,7 +4,9 @@ import CountryFlag from '@/components/ui/CountryFlag'
 import { CircuitPhotoCredit, CircuitPhotoImage } from '@/components/ui/CircuitPhoto'
 import { countryFlagCode } from '@/lib/country-flags'
 import { circuitPhoto } from '@/lib/circuit-photos'
-import { teamText } from '@/lib/theme'
+import RaceClassification from '@/components/dashboard/last-race/RaceClassification'
+import QualifyingClassification from '@/components/dashboard/overview/QualifyingClassification'
+import type { JolpicaRaceResult, JolpicaQualifyingResult, JolpicaResult } from '@/types/jolpica'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Suspense } from 'react'
 import useSWR from 'swr'
@@ -12,40 +14,10 @@ import { ArrowLeft } from 'lucide-react'
 import { constructorColour } from '@/lib/teams'
 import { fetchJson } from '@/lib/api-client'
 
-interface RaceResult {
-  position: string
-  positionText: string
-  number: string
-  points: string
-  Driver: { driverId: string; code: string; givenName: string; familyName: string }
-  Constructor: { constructorId: string; name: string }
-  laps: string
-  status: string
-  Time?: { millis: string; time: string }
-  FastestLap?: { rank: string; lap: string; Time: { time: string }; AverageSpeed?: { speed: string } }
-}
-
-interface QualifyingResult {
-  position: string
-  Driver: { driverId: string; code: string; givenName: string; familyName: string }
-  Constructor: { constructorId: string; name: string }
-  Q1?: string
-  Q2?: string
-  Q3?: string
-}
-
 interface RaceData {
-  season: number
-  round: string
-  race: {
-    raceName: string
-    date: string
-    time?: string
-    Circuit: { circuitId: string; circuitName: string; Location: { locality: string; country: string } }
-    Results: RaceResult[]
-  } | null
-  qualifying: QualifyingResult[]
-  sprint: RaceResult[]
+  race: JolpicaRaceResult | null
+  qualifying: JolpicaQualifyingResult[]
+  sprint: JolpicaResult[]
 }
 
 function RaceDetailContent() {
@@ -63,9 +35,9 @@ function RaceDetailContent() {
 
   const race = data?.race
   const photo = circuitPhoto(race?.Circuit.circuitId)
-  const results: RaceResult[] = race?.Results ?? []
-  const qualifying: QualifyingResult[] = data?.qualifying ?? []
-  const sprint: RaceResult[] = data?.sprint ?? []
+  const results = race?.Results ?? []
+  const qualifying = data?.qualifying ?? []
+  const sprint = data?.sprint ?? []
 
   const winner = results[0]
   const fastestLap = results.find(r => r.FastestLap?.rank === '1')
@@ -178,86 +150,19 @@ function RaceDetailContent() {
               </div>
             )}
 
-            {/* Full race classification */}
-            {results.length > 0 && (
-              <div className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
-                <div className="px-7 py-5 border-b border-white/[0.06]">
-                  <div className="text-xs uppercase tracking-widest text-ink-muted">
-                    Race Classification · {results.length} Drivers
-                  </div>
-                </div>
-                <div className="divide-y divide-white/[0.04]">
-                  {results.map(r => {
-                    const colour = constructorColour(r.Constructor.constructorId)
-                    return (
-                      <div key={r.Driver.driverId} className="flex items-center gap-4 px-7 py-3">
-                        <span className="w-7 text-right text-sm font-bold tabular-nums text-ink-muted">{r.positionText}</span>
-                        <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-bold text-white">
-                            {r.Driver.givenName[0]}. {r.Driver.familyName}
-                          </div>
-                          <div className="text-xs text-ink-muted">{r.Constructor.name}</div>
-                        </div>
-                        <div className="text-sm tabular-nums text-ink-muted hidden sm:block">{r.Time?.time ?? r.status}</div>
-                        <div className="text-sm font-bold tabular-nums" style={{ color: teamText(colour) }}>{r.points} pts</div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Sprint results */}
-            {sprint.length > 0 && (
-              <div className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
-                <div className="px-7 py-5 border-b border-white/[0.06]">
-                  <div className="text-xs uppercase tracking-widest text-ink-muted">Sprint Race</div>
-                </div>
-                <div className="divide-y divide-white/[0.04]">
-                  {sprint.slice(0, 10).map(r => {
-                    const colour = constructorColour(r.Constructor.constructorId)
-                    return (
-                      <div key={r.Driver.driverId} className="flex items-center gap-4 px-7 py-3">
-                        <span className="w-7 text-right text-sm font-bold tabular-nums text-ink-muted">{r.positionText}</span>
-                        <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
-                        <div className="flex-1 text-sm font-bold text-white">
-                          {r.Driver.givenName[0]}. {r.Driver.familyName}
-                        </div>
-                        <div className="text-sm tabular-nums text-ink-muted">{r.Time?.time ?? r.status}</div>
-                        <div className="text-sm font-bold tabular-nums" style={{ color: teamText(colour) }}>{r.points} pts</div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Qualifying */}
-            {qualifying.length > 0 && (
-              <div className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
-                <div className="px-7 py-5 border-b border-white/[0.06]">
-                  <div className="text-xs uppercase tracking-widest text-ink-muted">Qualifying</div>
-                </div>
-                <div className="divide-y divide-white/[0.04]">
-                  {qualifying.map(r => {
-                    const colour = constructorColour(r.Constructor.constructorId)
-                    const best = r.Q3 ?? r.Q2 ?? r.Q1 ?? '—'
-                    return (
-                      <div key={r.Driver.driverId} className="flex items-center gap-4 px-7 py-3">
-                        <span className="w-7 text-right text-sm font-bold tabular-nums text-ink-muted">{r.position}</span>
-                        <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
-                        <div className="flex-1 text-sm font-bold text-white">
-                          {r.Driver.givenName[0]}. {r.Driver.familyName}
-                        </div>
-                        <div className="text-xs text-ink-muted hidden md:block">{r.Constructor.name}</div>
-                        <div className="text-sm tabular-nums font-bold" style={{ color: teamText(colour) }}>{best}</div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+            {[
+              { label: 'Race', count: results.length, table: <RaceClassification race={race} /> },
+              { label: 'Sprint', count: sprint.length, table: <RaceClassification race={{ ...race, Results: sprint }} sessionLabel="Sprint" /> },
+              { label: 'Qualifying', count: qualifying.length, table: <QualifyingClassification race={race} results={qualifying} /> },
+            ].map(({ label, count, table }) => count > 0 && (
+              <section key={label} className="glass rounded-2xl border-t-2 border-t-accent p-3 sm:p-5">
+                <h2 className="mb-4 flex flex-wrap items-baseline justify-between gap-2 font-semibold">
+                  {label} classification
+                  <span className="text-xs font-normal text-ink-muted">{count} {count === 1 ? 'entry' : 'entries'}</span>
+                </h2>
+                {table}
+              </section>
+            ))}
           </>
         )}
       </main>

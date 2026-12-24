@@ -22,7 +22,8 @@ export default function WeekendSessionResults({ race, session }: { race: Jolpica
         {isLoading && <p className="text-sm text-ink-muted" role="status">Loading {label.toLowerCase()} results…</p>}
         {error && <p className="text-sm text-ink-muted" role="status">{label} results temporarily unavailable. <button type="button" disabled={isValidating} onClick={() => void mutate()} className="text-accent underline underline-offset-4">Retry</button></p>}
         {data && data.results.length === 0 && <p className="text-sm text-ink-muted">No {label.toLowerCase()} results are published for this round.</p>}
-        {data && data.results.length > 0 && <div className="rounded-xl border border-white/10 overflow-hidden">
+        {data && data.results.length > 0 && <div className="rounded-xl border border-border">
+          <p className="px-3 py-2 text-xs text-ink-muted">{data.results.length} {data.results.length === 1 ? 'entry' : 'entries'}</p>
           {data.session === 'qualifying' ? <QualifyingClassification race={race} results={data.results} /> : <RaceClassification race={{ ...race, Results: data.results }} sessionLabel="Sprint" />}
         </div>}
       </div>}
