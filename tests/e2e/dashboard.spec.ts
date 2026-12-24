@@ -493,6 +493,37 @@ test('maximum-length profile names remain visible on a 320px viewport', async ({
   await expectNoPageOverflow(page)
 })
 
+test('public race decision works without a profile and reveals the recorded timing', async ({ page, request }) => {
+  const path = '/moments/silverstone-2024-lap-38'
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Would you box Norris on lap 38?' }).click()
+  await expect(page).toHaveURL(new RegExp(path + '$'))
+  await expect(page.getByText('Who crossed first?')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Box now' }).click()
+  await expect(page.getByText('Your call: Box now')).toBeVisible()
+  await expect(page.getByText(/The gap swung by 4.451 s/)).toBeVisible()
+  await page.getByRole('button', { name: /Lap 40, Norris ahead/ }).click()
+  await expect(page.getByText('Norris 15:05:51.295')).toBeVisible()
+  await expectNoPageOverflow(page)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Who crossed first?')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Stay out' }).click()
+  await expect(page.getByText('Your call: Stay out')).toBeVisible()
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expectNoPageOverflow(page)
+  await page.reload()
+  await page.getByRole('button', { name: 'Skip to the outcome' }).click()
+  await expect(page.getByText('Who crossed first?')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('pit-wall-profile'))).toBeNull()
+  expect((await request.get('/moments/not-published')).status()).toBe(404)
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content')
+  expect(image).toBeTruthy()
+  const preview = await request.get(new URL(image!, page.url()).pathname)
+  expect(preview.headers()['content-type']).toContain('image/png')
+})
+
 test('a fragment invitation survives onboarding and requires an explicit join', async ({ page, request }) => {
   await prepareDashboard(page, request)
   const code = 'AbCdEf0123456789_-WxYz'

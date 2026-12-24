@@ -1,6 +1,8 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
+import { moments } from '@/lib/race-moments'
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Clock3, Flag, MapPin, Newspaper, Play, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
@@ -97,7 +99,15 @@ export default function WeekendFrontpage({ season }: { season: number }) {
           {race && <a href="#weekend-hub" onClick={openWeekend} className="dashboard-link mt-3">Session details <ArrowUpRight size={16} aria-hidden="true" /></a>}
         </aside>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Link href={'/moments/' + moments[0].slug} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand"><Flag size={18} aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-bold">{moments[0].question}</h3>
+            <p className="mt-0.5 text-xs text-ink-muted">{moments[0].circuit} · {moments[0].season}</p>
+          </div>
+          <ArrowUpRight size={16} className="shrink-0 text-ink-muted group-hover:text-brand" aria-hidden="true" />
+        </Link>
         {shortcuts.map(({ title, detail, href, icon: Icon }) => (
           <a key={href} href={href} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand"><Icon size={18} aria-hidden="true" /></span>

@@ -1,0 +1,155 @@
+'use client'
+
+import { useState } from 'react'
+import { ArrowRight, RotateCcw, Share2 } from 'lucide-react'
+import { constructorColour } from '@/lib/teams'
+import { teamText } from '@/lib/theme'
+import type { RaceMoment } from '@/lib/race-moments'
+import { archiveAttribution } from '@/lib/history-source'
+
+function seconds(ms: number) {
+  return (Math.abs(ms) / 1000).toFixed(3) + ' s'
+}
+
+function GapChart({ moment }: { moment: RaceMoment }) {
+  const { lead, rival, gaps, after } = moment
+  const [selected, setSelected] = useState(after)
+  const maximum = Math.max(1, ...gaps.map(row => Math.abs(row.gapMs)))
+  return (
+    <section className="glass rounded-2xl p-4 sm:p-6" aria-labelledby="gap-title">
+      <h2 id="gap-title" className="text-xl font-bold">Who crossed first?</h2>
+      <p className="mt-1 text-sm text-ink-muted">Gap at the start of each lap. Select a lap to inspect the timestamps.</p>
+      <div className="mt-4 grid grid-cols-[3rem_1fr_1fr] gap-2 text-xs font-semibold">
+        <span>Lap</span>
+        <span className="text-right" style={{ color: teamText(constructorColour(lead.constructorId)) }}>{lead.name} ahead</span>
+        <span style={{ color: teamText(constructorColour(rival.constructorId)) }}>{rival.name} ahead</span>
+      </div>
+      <div className="mt-2 space-y-1">
+        {gaps.map(row => {
+          const first = row.gapMs < 0 ? lead : rival
+          const gap = seconds(row.gapMs)
+          return (
+            <button key={row.lap} type="button" aria-pressed={row.lap === selected.lap}
+              aria-label={'Lap ' + row.lap + ', ' + (row.gapMs === 0 ? 'level' : first.name + ' ahead by ' + gap)}
+              onClick={() => setSelected(row)}
+              className="grid min-h-10 w-full grid-cols-[3rem_1fr_1fr] items-center gap-2 rounded-md text-sm tabular-nums hover:bg-surface-raised aria-pressed:bg-surface-raised">
+              <span className="font-mono text-ink-secondary">{row.lap}</span>
+              <span className="col-span-2 grid grid-cols-2 divide-x divide-border">
+                {[lead, rival].map(driver => (
+                  <span key={driver.id} className={'flex min-h-6 items-center gap-1.5 px-1 ' + (driver === lead ? 'flex-row-reverse' : '')}>
+                    {first === driver && (
+                      <>
+                        <span className="h-2 rounded-sm" style={{ background: constructorColour(driver.constructorId), width: Math.abs(row.gapMs) / maximum * 100 + '%' }} />
+                        <span className="shrink-0 text-xs font-semibold">{gap}</span>
+                      </>
+                    )}
+                  </span>
+                ))}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-3 rounded-xl bg-canvas p-3 text-sm tabular-nums" aria-live="polite">
+        <p className="font-semibold">Lap {selected.lap} · Recorded starts in UTC</p>
+        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-ink-secondary">
+          <span>{lead.name} {selected.lead}</span><span>{rival.name} {selected.rival}</span>
+        </div>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-ink-muted">The gap is the difference between the two recorded lap starts. It includes time spent in the pits and is not a live interval.</p>
+    </section>
+  )
+}
+
+export default function Decision({ moment }: { moment: RaceMoment }) {
+  const [choice, setChoice] = useState<string | null>(null)
+  const [shareMessage, setShareMessage] = useState('')
+  const { lead, rival, before, after } = moment
+  const url = '/moments/' + moment.slug
+
+  async function share() {
+    const link = new URL(url, window.location.origin).href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: moment.question, url: link })
+      } else {
+        await navigator.clipboard.writeText(link)
+        setShareMessage('Link copied')
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setShareMessage(link)
+    }
+  }
+
+  return (
+    <article className="space-y-5">
+      <div className="glass rounded-2xl border-t-2 border-t-brand p-5 sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-brand">{moment.season} {moment.raceName} · Lap {moment.lap}</p>
+        <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{moment.question}</h1>
+        <p className="mt-4 max-w-2xl leading-relaxed text-ink-secondary">{moment.context}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          {[lead, rival].map(driver => (
+            <div key={driver.id} className="rounded-xl border-t-2 bg-canvas p-3 sm:p-4" style={{ borderColor: constructorColour(driver.constructorId) }}>
+              <p className="text-xs text-ink-muted">{driver.team} · #{driver.number}</p>
+              <p className="mt-1 text-lg font-bold">{driver.name}</p>
+              <p className="text-sm text-ink-secondary">{driver === lead ? 'Leading' : seconds(before.gapMs) + ' behind'}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink-muted">At the start of lap {before.lap}</p>
+        {choice === null ? (
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            {moment.choices.map((label, index) => (
+              <button key={label} type="button" onClick={() => setChoice(label)}
+                className={'min-h-12 rounded-xl px-3 py-2 font-bold ' + (index === 0 ? 'bg-brand text-brand-ink' : 'border border-border bg-surface-raised')}>
+                {label}
+              </button>
+            ))}
+            <button type="button" onClick={() => setChoice('')} className="col-span-2 justify-self-center text-sm text-ink-muted underline underline-offset-4">Skip to the outcome</button>
+          </div>
+        ) : (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <p className="font-medium">{choice ? 'Your call: ' + choice : 'Outcome'}</p>
+            <button type="button" onClick={() => setChoice(null)} className="dashboard-link"><RotateCcw size={15} aria-hidden="true" /> Try again</button>
+          </div>
+        )}
+      </div>
+      {choice !== null && (
+        <>
+          <section className="glass rounded-2xl p-5 sm:p-6" aria-live="polite">
+            <h2 className="text-xl font-bold">{lead.name} stayed out for one more lap</h2>
+            <p className="mt-2 leading-relaxed text-ink-secondary">
+              {rival.name} stopped on lap {rival.stopLap}. {lead.name} stopped on lap {lead.stopLap}.
+              By the start of lap {after.lap}, {rival.name} was {seconds(after.gapMs)} ahead.
+              The gap swung by {seconds(after.gapMs - before.gapMs)} from the start of lap {before.lap}.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[rival, lead].map(driver => (
+                <div key={driver.id} className="rounded-xl bg-canvas p-4">
+                  <p className="font-semibold">{driver.name} · P{driver.finish}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{driver.compound} tyres · {driver.laneSeconds.toFixed(1)} s in pit lane</p>
+                </div>
+              ))}
+            </div>
+          </section>
+          <GapChart moment={moment} />
+          <section className="grid gap-3 sm:grid-cols-2" aria-label="Two perspectives">
+            <div className="glass rounded-2xl p-5"><h2 className="font-bold text-accent">The Strategist</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.strategy}</p></div>
+            <div className="glass rounded-2xl p-5"><h2 className="font-bold text-brand">The Reality Check</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.reality}</p></div>
+          </section>
+          <p className="text-sm text-ink-muted">The timing shows what happened. It cannot tell us what an earlier stop would have done.</p>
+        </>
+      )}
+      <footer className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={share} className="dashboard-link"><Share2 size={16} aria-hidden="true" /> Share this decision <ArrowRight size={16} aria-hidden="true" /></button>
+        <span role="status" className="break-all text-sm text-ink-secondary">{shareMessage}</span>
+        <p className="text-xs text-ink-muted">
+          Timing by {['laps', 'pit', 'stints'].map((endpoint, index) => (
+            <span key={endpoint}>{index > 0 && ' / '}<a className="underline underline-offset-2" href={'https://api.openf1.org/v1/' + endpoint + '?session_key=' + moment.session}>{index === 0 ? 'OpenF1 ' : ''}{endpoint}</a></span>
+          ))} · Results by <a className="underline underline-offset-2" href={archiveAttribution.sourceUrl}>{archiveAttribution.publisher}</a> (<a className="underline underline-offset-2" href={archiveAttribution.licenseUrl}>{archiveAttribution.license}</a>)
+        </p>
+      </footer>
+    </article>
+  )
+}
