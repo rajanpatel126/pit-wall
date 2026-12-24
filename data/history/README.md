@@ -2,7 +2,7 @@
 
 The compressed season files are derived from [F1DB v2026.23.0](https://github.com/f1db/f1db/releases/tag/v2026.23.0), published on December 6, 2026. Formula 1 racing data is attributed to the F1DB contributors and licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Pit Wall adapts the original records into its existing schedule, standings and race result contracts, maps known circuit and constructor IDs, and retains a distinct identity for historical drivers. The import excludes unrelated data such as driver birth dates and personal details.
 
-The files include all completed seasons from 1950 through 2026. They contain historical schedules, championship standings, race and sprint classifications, qualifying positions, recorded fastest laps, and career totals as of the source release. Unreported times, lap counts and awarded points stay absent. Progression sums recorded points awards and shows the published championship totals separately. OpenF1 weather, stints and replay remain separate services.
+The files include all completed seasons from 1950 through 2026. They contain historical schedules, championship standings, race and sprint classifications, qualifying classifications and recorded session times, recorded fastest laps, and career totals as of the source release. Unreported times, lap counts and awarded points stay absent. Progression sums recorded points awards and shows the published championship totals separately. OpenF1 weather, stints and replay remain separate services.
 
 ## Refreshing the archive
 

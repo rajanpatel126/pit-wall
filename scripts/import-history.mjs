@@ -77,7 +77,11 @@ for (let year = 1950; year <= lastYear; year++) {
     const Results = ordered(resultRows.get(row.id)).map(result => mappedResult(result, laps.find(lap => lap.driverId === result.driverId && lap.driverNumber === result.driverNumber)))
     if (!Results.length) throw new Error(`Missing race results for ${year} round ${row.round}`)
     const SprintResults = ordered(sprintRows.get(row.id)).map(result => mappedResult(result))
-    const QualifyingResults = ordered(qualifyingRows.get(row.id)).filter(result => result.positionNumber != null).map(result => ({ position: String(result.positionNumber), Driver: driverById.get(result.driverId), Constructor: constructorById.get(result.constructorId) }))
+    const QualifyingResults = ordered(qualifyingRows.get(row.id)).map(result => ({
+      position: String(result.positionNumber ?? result.positionDisplayOrder), positionText: result.positionText, number: stringify(result.driverNumber),
+      time: result.time ?? undefined, Q1: result.q1 ?? undefined, Q2: result.q2 ?? undefined, Q3: result.q3 ?? undefined,
+      Driver: driverById.get(result.driverId), Constructor: constructorById.get(result.constructorId),
+    }))
     return { race, Results, SprintResults, QualifyingResults }
   })
   const seasonDriverWins = new Map((winsDrivers.get(year) ?? []).map(row => [row.driverId, row.totalRaceWins]))

@@ -33,7 +33,7 @@ export function qualifyingPositions(races: JolpicaQualifyingRace[], driverId: st
   const positions = new Map<string, number>()
   for (const race of races) {
     const result = race.QualifyingResults?.find(item => item.Driver.driverId === driverId)
-    if (result && /^\d+$/.test(result.position) && Number(result.position) > 0) positions.set(race.round, Number(result.position))
+    if (result && /^\d+$/.test(result.positionText ?? result.position) && /^\d+$/.test(result.position) && Number(result.position) > 0) positions.set(race.round, Number(result.position))
   }
   return positions
 }

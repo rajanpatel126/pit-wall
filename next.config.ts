@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['@electric-sql/pglite'],
   outputFileTracingIncludes: {
-    '/api/{calendar,compare,driver,last-race,leagues,progression,race-results,replay,schedule,standings}': ['./data/history/*.json.gz'],
+    '/api/{calendar,compare,driver,last-race,leagues,progression,race-results,replay,schedule,session-results,standings}': ['./data/history/*.json.gz'],
   },
   async headers() {
     const development = process.env.NODE_ENV !== 'production'

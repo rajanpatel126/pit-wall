@@ -64,12 +64,16 @@ export async function getSeasonRaceResults(season: number): Promise<JolpicaRaceR
   return (await getResults(season, 'results')).map(race => ({ ...race, Results: race.Results ?? [] }))
 }
 
-export async function getRaceResult(season: number, round: string): Promise<JolpicaRaceResult | null> {
+async function getRoundResult(season: number, kind: ResultKind, round: string): Promise<ResultRace | null> {
   if (hasHistorySeason(season)) {
-    const races = await getSeasonRaceResults(season)
-    return (round === 'last' ? races.at(-1) : races.find(race => race.round === round)) ?? null
+    const { races } = await getHistorySeason(season)
+    const entry = round === 'last' ? races.at(-1) : races.find(item => item.race.round === round)
+    if (!entry) return null
+    if (kind === 'results') return { ...entry.race, Results: entry.Results }
+    if (kind === 'sprint') return { ...entry.race, SprintResults: entry.SprintResults }
+    return { ...entry.race, QualifyingResults: entry.QualifyingResults }
   }
-  const key = `${season}:results`
+  const key = `${season}:${kind}`
   const cached = cache.get(key)
   const select = (races: ResultRace[]) => round === 'last' ? races.at(-1) : races.find(race => race.round === round)
   let seasonAttempted = false
@@ -78,23 +82,35 @@ export async function getRaceResult(season: number, round: string): Promise<Jolp
   if ((cached && Date.now() - cached.updated < HOUR) || pending.has(key)) {
     seasonAttempted = true
     try {
-      const result = select(await getResults(season, 'results'))
-      if (result) return { ...result, Results: result.Results ?? [] }
+      const result = select(await getResults(season, kind))
+      if (result) return result
     } catch (error) { seasonError = error }
   }
   try {
-    const races = await fetchResults(season, 'results', round)
+    const races = await fetchResults(season, kind, round)
     if (races.length > 1 || (races.length === 1 && round !== 'last' && races[0].round !== round)) throw new Error('Unexpected race result')
-    const result = select(races)
-    return result ? { ...result, Results: result.Results ?? [] } : null
+    return select(races) ?? null
   } catch {
     if (seasonAttempted) {
       if (seasonError) throw seasonError
       return null
     }
-    const result = select(await getResults(season, 'results'))
-    return result ? { ...result, Results: result.Results ?? [] } : null
+    return select(await getResults(season, kind)) ?? null
   }
+}
+
+export async function getRaceResult(season: number, round: string): Promise<JolpicaRaceResult | null> {
+  const result = await getRoundResult(season, 'results', round)
+  return result ? { ...result, Results: result.Results ?? [] } : null
+}
+
+export async function getRoundQualifyingResults(season: number, round: string): Promise<JolpicaQualifyingRace['QualifyingResults']> {
+  return (await getRoundResult(season, 'qualifying', round))?.QualifyingResults ?? []
+}
+
+export async function getRoundSprintResults(season: number, round: string): Promise<JolpicaResult[]> {
+  if (season < 2021) return []
+  return (await getRoundResult(season, 'sprint', round))?.SprintResults ?? []
 }
 
 export async function getSeasonSprintResults(season: number): Promise<{ round: string; SprintResults: JolpicaResult[] }[]> {

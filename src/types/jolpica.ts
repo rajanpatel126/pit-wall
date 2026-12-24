@@ -86,8 +86,20 @@ export interface JolpicaRaceResult extends JolpicaRace {
   Results: JolpicaResult[]
 }
 
+export interface JolpicaQualifyingResult {
+  position: string
+  positionText?: string
+  number?: string
+  time?: string
+  Q1?: string
+  Q2?: string
+  Q3?: string
+  Driver: JolpicaDriver
+  Constructor: JolpicaConstructor
+}
+
 export interface JolpicaQualifyingRace extends JolpicaRace {
-  QualifyingResults: { position: string; Driver: JolpicaDriver; Constructor: JolpicaConstructor }[]
+  QualifyingResults: JolpicaQualifyingResult[]
 }
 
 export type RaceDataSource = 'jolpica' | 'f1db-archive'

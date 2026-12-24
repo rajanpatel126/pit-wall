@@ -4,12 +4,12 @@ import { usePitWallStore } from '@/lib/store'
 import { constructorColour, isProfileDriver } from '@/lib/teams'
 import type { JolpicaRaceResult } from '@/types/jolpica'
 
-export default function RaceClassification({ race }: { race: JolpicaRaceResult }) {
+export default function RaceClassification({ race, sessionLabel = 'Race' }: { race: JolpicaRaceResult; sessionLabel?: string }) {
   const { driverCode } = usePitWallStore()
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${race.raceName} classification`}>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${race.raceName} ${sessionLabel.toLowerCase()} classification`}>
       <table className="min-w-[610px] w-full text-sm text-left">
-        <caption className="sr-only">{race.season} {race.raceName} official classification</caption>
+        <caption className="sr-only">{race.season} {race.raceName} {sessionLabel.toLowerCase()} official classification</caption>
         <thead className="bg-white/5 text-white/65">
           <tr><th scope="col" className="p-3">Pos</th><th scope="col" className="p-3">Driver / team</th><th scope="col" className="p-3 text-right">Grid</th><th scope="col" className="p-3 text-right">Laps</th><th scope="col" className="p-3">Time / status</th><th scope="col" className="p-3 text-right">Pts</th></tr>
         </thead>

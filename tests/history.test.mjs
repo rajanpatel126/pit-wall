@@ -10,7 +10,7 @@ const read = async year => JSON.parse(gunzipSync(await readFile(new URL(`${year}
 test('pinned historical archive has the complete racing calendar and valid result identities', async () => {
   const metadata = JSON.parse(await readFile(new URL('source.json', directory), 'utf8'))
   assert.equal(metadata.release, 'v2026.23.0')
-  let races = 0, entries = 0
+  let races = 0, entries = 0, qualifying = 0, sprints = 0
   for (let year = metadata.firstYear; year <= metadata.lastYear; year++) {
     const data = await read(year)
     assert.equal(data.season, year)
@@ -21,11 +21,15 @@ test('pinned historical archive has the complete racing calendar and valid resul
       assert.ok(entry.Results.length)
       assert.ok(entry.Results.every(result => result.Driver.driverId && result.Constructor.constructorId))
       entries += entry.Results.length
+      qualifying += entry.QualifyingResults.length
+      sprints += entry.SprintResults.length
     }
     races += data.races.length
   }
   assert.equal(races, 1172)
   assert.equal(entries, 27797)
+  assert.equal(qualifying, 27214)
+  assert.equal(sprints, 612)
 })
 
 test('archive retains early records and applies current driver identity without abbreviation collisions', async () => {
@@ -45,4 +49,6 @@ test('archive retains early records and applies current driver identity without 
   assert.equal(resolveDriverCode([unrelated, antonelli], 'ANT'), antonelli)
   assert.equal(resolveDriverCode([unrelated], 'ANT'), undefined)
   assert.ok(latest.races.at(-1).Results.some(result => result.points === null))
+  assert.ok(latest.races.at(-1).QualifyingResults.some(result => result.Q3))
+  assert.ok(latest.races.some(entry => entry.SprintResults.length > 0))
 })

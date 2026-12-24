@@ -13,4 +13,5 @@ test('race comparison excludes non-classified finishes', () => {
     { round: '2', Results: [{ Driver: driver, position: '12', positionText: 'R' }] },
   ], 'driver')], [['1', 3]])
   assert.deepEqual([...qualifyingPositions([{ round: '1', QualifyingResults: [{ Driver: driver, position: '4' }] }], 'driver')], [['1', 4]])
+  assert.deepEqual([...qualifyingPositions([{ round: '2', QualifyingResults: [{ Driver: driver, position: '22', positionText: 'DNQ' }] }], 'driver')], [])
 })

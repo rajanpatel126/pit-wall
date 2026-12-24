@@ -12,6 +12,7 @@ import RaceClassification from '@/components/dashboard/last-race/RaceClassificat
 import type { JolpicaRaceResult, ScheduleResponse } from '@/types/jolpica'
 import Countdown from './Countdown'
 import CircuitCard from './CircuitCard'
+import WeekendSessionResults from './WeekendSessionResults'
 
 interface RaceResultResponse {
   season: number
@@ -62,6 +63,9 @@ export default function WeekendHub({ schedule }: Props) {
   const sprint = sessions.some(session => session.id === 'sprint')
   const firstDay = race.weekendStart ?? sessions.map(session => session.date).filter((date): date is string => Boolean(date)).sort()[0]
   const raceDate = race.localDate ?? race.date
+  const sessionHasStarted = (id: string) => sessions.some(session => session.id === id && session.start && Date.parse(session.start) <= now)
+  const qualifyingEligible = Boolean(resultsEligible || sessionHasStarted('qualifying'))
+  const sprintEligible = sprint && Boolean(resultsEligible || sessionHasStarted('sprint'))
   const podium = result?.race?.Results.filter(position => ['1', '2', '3'].includes(position.positionText)).sort((a, b) => Number(a.position) - Number(b.position)) ?? []
 
   return (
@@ -139,6 +143,8 @@ export default function WeekendHub({ schedule }: Props) {
         </div>
       </div>
       {result?.race && result.race.Results.length > 0 && <details key={`${season}-${race.round}`} className="border-t border-white/10 p-5 md:p-8"><summary className="font-semibold text-white cursor-pointer">Full race classification ({result.race.Results.length} entries)</summary><div className="mt-4 rounded-xl border border-white/10 overflow-hidden"><RaceClassification race={result.race} /></div></details>}
+      {qualifyingEligible && <WeekendSessionResults key={`${season}-${race.round}-qualifying`} race={race} session="qualifying" />}
+      {sprintEligible && <WeekendSessionResults key={`${season}-${race.round}-sprint`} race={race} session="sprint" />}
     </section>
   )
 }
