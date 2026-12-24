@@ -161,6 +161,53 @@ test('teammate battle uses singular and plural win labels', async ({ page, reque
   await expect(battle.getByText('1 win', { exact: true })).toHaveCount(1)
 })
 
+test('dashboard controls stay visible and standings remain navigable while scrolling', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Navigation Test', driverCode: 'VER', teamId: 'redbull', onboardingComplete: true }, version: 0 })))
+  await page.goto('/dashboard')
+  const controls = page.getByRole('banner', { name: 'Dashboard controls' })
+  const season = page.getByLabel('Season', { exact: true })
+  const navigation = page.getByRole('navigation', { name: 'Dashboard sections' })
+  await season.selectOption('2024')
+  const standings = page.getByRole('heading', { name: "2024 Drivers' Championship" })
+  await expect(standings).toBeVisible()
+
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 900 })
+    await navigation.getByRole('link', { name: 'Standings' }).click()
+    await expect.poll(async () => (await controls.boundingBox())?.y).toBe(0)
+    await expect.poll(async () => (await standings.boundingBox())!.y).toBeGreaterThanOrEqual((await controls.boundingBox())!.height)
+    await expectNoPageOverflow(page)
+    if (width < 1024) {
+      await page.getByRole('link', { name: 'View constructors' }).click()
+      await expect.poll(async () => (await page.locator('#constructor-standings').boundingBox())!.y).toBeGreaterThanOrEqual((await controls.boundingBox())!.height)
+    } else {
+      const list = page.getByRole('region', { name: 'Driver standings list' })
+      const dimensions = await list.evaluate(element => ({ height: element.clientHeight, scroll: element.scrollHeight }))
+      expect(dimensions.scroll).toBeGreaterThan(dimensions.height)
+      await list.evaluate(element => { element.scrollTop = element.scrollHeight })
+      await expect.poll(() => list.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+    }
+    await navigation.getByRole('link', { name: 'Paddock Intel' }).click()
+    await expect.poll(async () => (await controls.boundingBox())?.y).toBe(0)
+    await expect(season).toBeVisible()
+    const backToTop = page.getByRole('button', { name: 'Back to top' })
+    await expect(backToTop).toBeVisible()
+    await backToTop.click()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await expect(backToTop).toBeHidden()
+  }
+  for (const year of [1950, 1958, 1980, 2000, 2026]) {
+    await season.selectOption(String(year))
+    await expect(page.getByRole('heading', { name: `${year} Drivers' Championship` })).toBeVisible()
+    const list = page.getByRole('region', { name: 'Driver standings list' })
+    const height = await list.evaluate(element => ({ top: element.getBoundingClientRect().top, bottom: element.getBoundingClientRect().bottom }))
+    const right = await page.locator('#constructor-standings').locator('..').boundingBox()
+    expect(height.bottom).toBeLessThanOrEqual(right!.y + Math.max(right!.height, 384) + 2)
+    await expectNoPageOverflow(page)
+  }
+})
+
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
   await prepareDashboard(page, request)
   await page.setViewportSize({ width: 320, height: 568 })

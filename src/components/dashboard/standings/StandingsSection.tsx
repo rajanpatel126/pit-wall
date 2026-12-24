@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { usePitWallStore } from '@/lib/store'
 import { constructorColour, isProfileDriver } from '@/lib/teams'
@@ -29,77 +30,95 @@ export default function StandingsSection() {
 
   const drivers = data?.drivers ?? []
   const constructors = data?.constructors ?? []
+  const paired = drivers.length > 0 && (constructors.length > 0 || season < 1958)
+  const driverListRef = useRef<HTMLDivElement>(null)
+  const [driverListOverflows, setDriverListOverflows] = useState(false)
+
+  useEffect(() => {
+    const list = driverListRef.current
+    if (!list) return
+    list.scrollTop = 0
+    const observer = new ResizeObserver(() => setDriverListOverflows(list.scrollHeight > list.clientHeight + 1))
+    observer.observe(list)
+    if (list.firstElementChild) observer.observe(list.firstElementChild)
+    return () => observer.disconnect()
+  }, [season, drivers.length, paired])
 
   const getTeamColour = (constructorId?: string) => constructorColour(constructorId)
 
   return (
-    <Reveal className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
+    <Reveal className={`grid grid-cols-1 gap-6 ${paired ? 'lg:grid-cols-2' : ''}`}>
       {/* Drivers Championship */}
-      <RevealItem className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent min-w-0">
-        <div className="px-7 py-5 border-b border-white/[0.06]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-1 h-5 rounded-full bg-accent" />
-            <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
-              {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
-            </h2>
+      <RevealItem className={`relative min-w-0 ${paired ? 'lg:min-h-[24rem]' : ''}`}>
+        <div className={`glass rounded-2xl overflow-hidden border-t-2 border-t-accent flex flex-col ${paired ? 'lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full' : ''}`}>
+          <div className="px-7 py-5 border-b border-white/[0.06] shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="w-1 h-5 rounded-full bg-accent" />
+              <h2 className="text-base font-bold tracking-wider uppercase text-white/70 font-cb">
+                {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
+              </h2>
+            </div>
+            {drivers.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/60"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<a href="#constructor-standings" className={`${paired ? 'lg:hidden' : ''} underline underline-offset-4 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent`}>View constructors ↓</a></div>}
           </div>
+
+          {isLoading ? (
+            <div className="divide-y divide-white/[0.04]">
+              {Array.from({ length: 10 }).map((_, i) => (
+                <div key={i} className="px-5 py-3 animate-pulse">
+                  <div className="h-4 bg-white/5 rounded w-3/4" />
+                </div>
+              ))}
+            </div>
+          ) : drivers.length === 0 ? (
+            <p className="p-7 text-white/60">{error || data?.driversUnavailable ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
+          ) : (
+            <div ref={driverListRef} role="region" aria-label="Driver standings list" tabIndex={0} className="min-h-0 lg:overflow-y-auto lg:[scrollbar-width:auto] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]">
+              <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
+                {drivers.map((d) => {
+                  const myDriver = isProfileDriver(d.Driver, driverCode)
+                  const colour = getTeamColour(d.Constructors?.at(-1)?.constructorId)
+
+                  return (
+                    <RevealItem
+                      key={d.Driver?.driverId}
+                      className={`flex items-center gap-3.5 px-7 py-3.5 border-l-2 ${
+                        myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
+                      }`}
+                    >
+                      <PositionBadge pos={d.positionText || d.position} />
+
+                      <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
+
+                      <div className="flex-1 min-w-0">
+                        <div className={`text-sm font-bold tracking-tight ${myDriver ? 'text-accent' : 'text-white'}`}>
+                          {d.Driver?.givenName?.[0]}. {d.Driver?.familyName}
+                          {myDriver && (
+                            <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>
+                          )}
+                        </div>
+                        <div className="text-xs text-white/40">
+                          {d.Constructors?.at(-1)?.name}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-white/85'}`}>
+                          {d.points}
+                        </div>
+                        <div className="text-xs text-white/25 font-cb">pts</div>
+                      </div>
+                    </RevealItem>
+                  )
+                })}
+              </Reveal>
+            </div>
+          )}
         </div>
-
-        {isLoading ? (
-          <div className="divide-y divide-white/[0.04]">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="px-5 py-3 animate-pulse">
-                <div className="h-4 bg-white/5 rounded w-3/4" />
-              </div>
-            ))}
-          </div>
-        ) : drivers.length === 0 ? (
-          <p className="p-7 text-white/60">{error || data?.driversUnavailable ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
-        ) : (
-          <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
-            {drivers.map((d) => {
-              const myDriver = isProfileDriver(d.Driver, driverCode)
-              const colour = getTeamColour(d.Constructors?.at(-1)?.constructorId)
-
-              return (
-                <RevealItem
-                  key={d.Driver?.driverId}
-                  className={`flex items-center gap-3.5 px-7 py-3.5 border-l-2 ${
-                    myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
-                  }`}
-                >
-                  <PositionBadge pos={d.positionText || d.position} />
-
-                  <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
-
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-sm font-bold tracking-tight ${myDriver ? 'text-accent' : 'text-white'}`}>
-                      {d.Driver?.givenName?.[0]}. {d.Driver?.familyName}
-                      {myDriver && (
-                        <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>
-                      )}
-                    </div>
-                    <div className="text-xs text-white/40">
-                      {d.Constructors?.at(-1)?.name}
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-white/85'}`}>
-                      {d.points}
-                    </div>
-                    <div className="text-xs text-white/25 font-cb">pts</div>
-                  </div>
-                </RevealItem>
-              )
-            })}
-          </Reveal>
-        )}
       </RevealItem>
 
       {/* Constructors Championship */}
       <RevealItem className="space-y-6 min-w-0">
-        <div className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
+        <div id="constructor-standings" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
           <div className="px-7 py-5 border-b border-white/[0.06]">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />

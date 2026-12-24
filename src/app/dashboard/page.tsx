@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { motion } from 'framer-motion'
+import { ArrowUp } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, TEAMS } from '@/lib/teams'
 import { useSeason } from '@/lib/use-season'
@@ -52,13 +52,15 @@ export default function DashboardPage() {
   const { season, current, automatic, selected, select, statisticsSeason, upcoming } = useSeason()
   const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
   const mounted = useHydrated()
+  const controlsRef = useRef<HTMLElement>(null)
+  const [showBackToTop, setShowBackToTop] = useState(false)
 
   const driver = DRIVERS.find(d => d.code === driverCode)
   const team = TEAMS[teamId]
 
   const driverPill =
     driver && team ? (
-      <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
+      <div className="flex items-center gap-2 px-2.5 py-1 sm:px-3.5 sm:py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
         <span className="text-base text-white">{driver.flag}</span>
         <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
         <span className="text-white/55 font-cb text-sm">{team.shortName}</span>
@@ -68,7 +70,7 @@ export default function DashboardPage() {
   const editButton = (
     <button
       onClick={reset}
-      className="flex-none text-white/40 hover:text-white/70 transition-colors font-cb text-xs tracking-[0.2em] uppercase bg-transparent border-none cursor-pointer whitespace-nowrap"
+      className="flex-none min-h-9 text-white/65 hover:text-white transition-colors font-cb text-xs tracking-wider uppercase bg-transparent border-none cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent"
     >
       / edit profile
     </button>
@@ -96,72 +98,76 @@ export default function DashboardPage() {
     document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.25)`)
   }, [accentColour])
 
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!mounted || !onboardingComplete || !controls) return
+    const root = document.documentElement
+    const updateHeight = () => root.style.setProperty('--dashboard-header-height', `${controls.offsetHeight}px`)
+    const updateScroll = () => setShowBackToTop(window.scrollY > 300)
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(controls)
+    updateHeight()
+    updateScroll()
+    window.addEventListener('scroll', updateScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', updateScroll)
+      root.style.removeProperty('--dashboard-header-height')
+    }
+  }, [mounted, onboardingComplete])
+
+  const backToTop = () => {
+    controlsRef.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+
   if (!mounted || !onboardingComplete) return null
 
   return (
-    <div className="bg-base min-h-screen">
+    <div className="dashboard-shell bg-base min-h-screen">
 
-      {/* Sticky ticker */}
-      <div className="sticky top-0 z-50">
+      <header ref={controlsRef} tabIndex={-1} aria-label="Dashboard controls" className="sticky top-0 z-50 bg-base border-b border-white/10 shadow-lg shadow-black/20">
         <Ticker />
-      </div>
-
-      {/* ── HERO ── full 35vh, fluid font sizing */}
-      <header className="relative overflow-hidden flex flex-col gap-[clamp(2rem,6vh,4rem)] border-b border-white/[0.06] py-[clamp(1.75rem,5vh,3rem)] px-[clamp(1.25rem,5vw,5rem)]">
-        {/* Team-accent bloom behind the hero */}
-        <div
-          aria-hidden
-          className="absolute -top-[30%] left-1/2 -translate-x-1/2 w-4/5 h-[120%] pointer-events-none blur-[20px] z-0"
-          style={{ background: `radial-gradient(ellipse at center, ${accentColour}22 0%, transparent 60%)` }}
-        />
-
-        {/* Top row: live dot + nav + driver chip (stacks on mobile) */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.15 }}
-          className="relative z-[1] flex flex-col gap-4"
-        >
-          {/* Live label — desktop only (mobile relies on the ticker) */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
-              <span className="text-white/55 font-cb text-xs tracking-[0.2em] uppercase whitespace-nowrap">Season · F1 {season}</span>
+        <div className="px-[clamp(0.75rem,5vw,5rem)]">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true" />
+              <label htmlFor="season-select" className="text-white/65 font-cb text-xs tracking-wider uppercase whitespace-nowrap">Season</label>
+              <select id="season-select" value={selected ?? 'auto'} onChange={event => select(event.target.value === 'auto' ? null : Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-2 py-1.5 text-sm text-white max-w-full min-w-0 min-h-9">
+                <option value="auto">Automatic ({automatic})</option>
+                {Array.from({ length: current + 2 - FIRST_SEASON }, (_, i) => current + 1 - i).map(year => <option key={year} value={year}>{year}</option>)}
+              </select>
             </div>
-            <div className="flex items-center flex-wrap gap-3">
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
               {driverPill}
               {editButton}
             </div>
           </div>
 
           {/* All dashboard destinations remain reachable on narrow screens. */}
-          <nav aria-label="Dashboard sections" className="flex gap-5 overflow-x-auto whitespace-nowrap -mx-1 px-1 py-2 min-w-0">
+          <nav aria-label="Dashboard sections" className="flex gap-5 overflow-x-auto whitespace-nowrap -mx-1 px-1 min-w-0">
               {NAV_LINKS.map(link => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="flex-none text-white/65 hover:text-accent transition-colors font-cb text-sm tracking-[0.13em] uppercase no-underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+                  className="flex-none flex items-center min-h-10 text-white/65 hover:text-accent transition-colors font-cb text-sm tracking-[0.13em] uppercase no-underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]"
                 >
                   {link.label}
                 </a>
               ))}
           </nav>
-        </motion.div>
+        </div>
+      </header>
+
+      <div className="relative overflow-hidden border-b border-white/[0.06] py-[clamp(1.75rem,5vh,3rem)] px-[clamp(1.25rem,5vw,5rem)]">
+        <div aria-hidden className="absolute -top-[30%] left-1/2 -translate-x-1/2 w-4/5 h-[120%] pointer-events-none blur-[20px] z-0" style={{ background: `radial-gradient(ellipse at center, ${accentColour}22 0%, transparent 60%)` }} />
 
         {/* Big name — typewriter, plays once ever */}
         <div className="relative z-[1]">
           <HeroName userName={userName} accentColour={accentColour} />
         </div>
-      </header>
-
-      <div className="flex flex-wrap items-center justify-end gap-3 px-[clamp(1.25rem,5vw,5rem)] py-3 border-b border-white/10">
-        {upcoming && <p className="text-sm text-white/65 mr-auto" role="status">{season} preseason · Completed statistics from {statisticsSeason}</p>}
-        <label htmlFor="season-select" className="text-sm text-white/65 font-cb">Season</label>
-        <select id="season-select" value={selected ?? 'auto'} onChange={event => select(event.target.value === 'auto' ? null : Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">
-          <option value="auto">Automatic ({automatic})</option>
-          {Array.from({ length: current + 2 - FIRST_SEASON }, (_, i) => current + 1 - i).map(year => <option key={year} value={year}>{year}</option>)}
-        </select>
       </div>
+      {upcoming && <p className="text-sm text-white/65 px-[clamp(1.25rem,5vw,5rem)] py-3 border-b border-white/10" role="status">{season} preseason · Completed statistics from {statisticsSeason}</p>}
       {hasHistorySeason(statisticsSeason) && <p className="px-[clamp(1.25rem,5vw,5rem)] py-2 text-xs text-white/60">Completed season data from <a href={historySource.releaseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">F1DB {historySource.release}</a> · <a href={historySource.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">CC BY 4.0</a>.</p>}
 
       {/* Stat strip */}
@@ -188,6 +194,7 @@ export default function DashboardPage() {
           {' '}· F1 {season}
         </div>
       </footer>
+      {showBackToTop && <button type="button" onClick={backToTop} aria-label="Back to top" title="Back to top" className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:right-6 sm:bottom-6 z-40 grid place-items-center size-12 rounded-full bg-surface-raised text-white border border-white/25 shadow-lg shadow-black/40 hover:text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"><ArrowUp size={22} aria-hidden="true" /></button>}
     </div>
   )
 }

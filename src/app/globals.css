@@ -59,6 +59,14 @@ html, body {
   overflow-x: hidden;
 }
 
+html:has(.dashboard-shell), body:has(.dashboard-shell) {
+  overflow-x: clip;
+}
+
+html:has(.dashboard-shell) {
+  scroll-padding-top: calc(var(--dashboard-header-height, 8rem) + 12px);
+}
+
 body {
   position: relative;
   background:
