@@ -31,7 +31,7 @@ export default function Ticker() {
     )
   }
 
-  const still = paused || reduce
+  const still = reduce
   const items = still ? drivers : [...drivers, ...drivers]
 
   return (
@@ -46,7 +46,7 @@ export default function Ticker() {
 
       {/* Scrolling items */}
       <div className={`flex-1 min-w-0 ${still ? 'overflow-x-auto' : 'overflow-hidden'}`} tabIndex={still ? 0 : undefined} aria-label="Driver standings ticker">
-        <div className={`${still ? '' : 'ticker-track'} flex w-max items-center gap-0`}>
+        <div className={`${still ? '' : 'ticker-track'} flex w-max items-center gap-0`} style={paused && !still ? { animationPlayState: 'paused' } : undefined}>
           {items.map((d, i: number) => {
             const teamColour = constructorColour(d.Constructors?.[0]?.constructorId)
 

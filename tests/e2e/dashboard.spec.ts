@@ -107,6 +107,38 @@ test('temporary standings failure can be recovered from the dashboard', async ({
   await expect(page.getByText('Career Wins', { exact: true })).toBeVisible()
 })
 
+test('standings ticker pauses in place and resumes from that position', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await prepareDashboard(page, request)
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Ticker Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
+  await page.goto('/dashboard')
+  const track = page.locator('.ticker-track')
+  const pause = page.getByRole('button', { name: 'Pause standings ticker' })
+  await expect(pause).toBeVisible()
+  await track.evaluate(element => { element.getAnimations()[0].currentTime = 15_000 })
+  const position = () => track.evaluate(element => ({
+    time: Number(element.getAnimations()[0].currentTime),
+    offset: new DOMMatrixReadOnly(getComputedStyle(element).transform).m41,
+    count: element.children.length,
+  }))
+  const before = await position()
+  expect(before.offset).toBeLessThan(-1)
+
+  await pause.click()
+  await expect(track).toHaveCSS('animation-play-state', 'paused')
+  const paused = await position()
+  expect(paused.time).toBeGreaterThanOrEqual(before.time)
+  expect(paused.offset).toBeLessThanOrEqual(before.offset)
+  expect(paused.count).toBe(before.count)
+  await page.waitForTimeout(300)
+  expect(await position()).toEqual(paused)
+
+  await page.getByRole('button', { name: 'Resume standings ticker' }).click()
+  await expect(track).toHaveCSS('animation-play-state', 'running')
+  await expect.poll(async () => (await position()).time).toBeGreaterThan(paused.time + 50)
+  expect((await position()).offset).toBeLessThan(paused.offset)
+})
+
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {
   await prepareDashboard(page, request)
   await page.setViewportSize({ width: 320, height: 568 })
