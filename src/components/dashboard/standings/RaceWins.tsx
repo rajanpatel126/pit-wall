@@ -27,17 +27,17 @@ export default function RaceWins({ season, constructors, drivers }: {
 
   return (
     <section className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent" aria-labelledby="race-wins-title">
-      <div className="px-7 py-5 border-b border-white/[0.06]">
+      <div className="px-4 sm:px-6 py-4 border-b border-border">
         <h2 id="race-wins-title" className="text-base font-bold tracking-wider uppercase text-ink-secondary">
           Grand Prix wins by {beforeConstructors ? 'driver' : 'constructor'}
         </h2>
         <p className="mt-1 text-xs text-ink-muted">{season} · Published championship win totals</p>
       </div>
-      <ul className="px-7 py-5 space-y-3">
+      <ul className="px-4 sm:px-6 py-4 space-y-3">
         {entries.map(entry => (
           <li key={entry.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2ch] gap-3 items-center text-sm">
             <span className="text-ink-secondary break-words">{entry.name}</span>
-            <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden" aria-hidden="true">
+            <div className="h-2 rounded-full bg-surface-raised overflow-hidden" aria-hidden="true">
               <div className="h-full rounded-full" style={{ width: `${mostWins > 0 ? entry.wins / mostWins * 100 : 0}%`, backgroundColor: entry.colour }} />
             </div>
             <span className="tabular-nums font-bold text-right text-white">{entry.wins}<span className="sr-only"> {entry.wins === 1 ? 'win' : 'wins'}</span></span>

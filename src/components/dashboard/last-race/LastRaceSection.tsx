@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import useSWR from 'swr'
 import { constructorColour } from '@/lib/teams'
+import { teamText } from '@/lib/theme'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
@@ -46,7 +47,7 @@ export default function LastRaceSection() {
     }),
   }))
 
-  const totalLaps = parseInt(results[0]?.laps ?? '1')
+  const totalLaps = Number(winner?.laps) || 0
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-64 text-ink-muted">Loading last race…</div>
@@ -57,9 +58,11 @@ export default function LastRaceSection() {
   }
 
   const winnerColour = getTeamColour(winner?.Constructor?.constructorId)
+  const hasStrategy = totalLaps > 0 && top3Stints.some(driver => driver.stints.length > 0)
+  const hasSummary = Boolean(winner || fastestLap || weather || hasStrategy)
 
   return (
-    <Reveal className="space-y-6">
+    <Reveal className="space-y-4">
       {/* Section label */}
       <RevealItem>
         <div className="flex items-center gap-3">
@@ -70,163 +73,171 @@ export default function LastRaceSection() {
         </div>
       </RevealItem>
 
-      {/* Winner hero — top-rule uses the winner's team colour */}
-      {winner && (
-        <RevealItem
-          className="glass rounded-2xl p-8 md:p-10 border-t-2"
-          style={{ borderTopColor: winnerColour, boxShadow: `0 0 50px ${winnerColour}1f` }}
-        >
-          <div className="text-xs uppercase tracking-widest mb-2 text-ink-muted">
-            {winners.length > 1 ? 'Shared Race Win' : 'Race Winner'}
-          </div>
-          <div className="flex flex-col md:flex-row md:items-end gap-4">
-            <div className="flex-1">
-              <div className="text-5xl md:text-6xl font-bold leading-none" style={{ color: winnerColour }}>
-                {winner.Driver?.givenName?.[0]}.{' '}
-                <em className="not-italic">{winner.Driver?.familyName}</em>
-              </div>
-              <div className="mt-2 text-sm tnum text-ink-muted">
-                {winner.Constructor?.name} · {winner.Time?.time ?? winner.status}
-              </div>
-              {winners.length > 1 && <p className="mt-2 text-sm text-ink-secondary">Shared with {winners.slice(1).map(result => `${result.Driver.givenName} ${result.Driver.familyName}`).join(', ')}</p>}
-            </div>
-
-            {/* P2 P3 */}
-            <div className="flex gap-3">
-              {[p2, p3].map((r, i: number) =>
-                r ? (
-                  <div
-                    key={r.Driver?.code}
-                    className="rounded-lg px-4 py-3 text-center bg-white/[0.04] border"
-                    style={{ borderColor: `${getTeamColour(r.Constructor?.constructorId)}33` }}
-                  >
-                    <div className="text-xs uppercase tracking-wider mb-1 text-ink-muted">
-                      P{i + 2}
-                    </div>
-                    <div className="text-sm font-bold" style={{ color: getTeamColour(r.Constructor?.constructorId) }}>
-                      {r.Driver?.code}
-                    </div>
-                    <div className="text-[10px] text-ink-muted">{r.Constructor?.name}</div>
-                  </div>
-                ) : null
-              )}
-            </div>
-          </div>
-        </RevealItem>
-      )}
-
-      <Reveal className="grid grid-cols-1 md:grid-cols-2 gap-6" amount={0.1}>
-        {/* Conditions */}
-        {weather && (
-          <RevealItem className="glass rounded-2xl p-7 md:p-8 border-t-2 border-t-accent">
-            <div className="text-sm uppercase tracking-widest mb-5 text-ink-muted">
-              Race Conditions
-            </div>
-            <div className="grid grid-cols-2 gap-5">
-              {[
-                { label: 'Air Temp', value: `${weather.air_temperature?.toFixed(1)}°C` },
-                { label: 'Track Temp', value: `${weather.track_temperature?.toFixed(1)}°C` },
-                { label: 'Humidity', value: `${weather.humidity?.toFixed(0)}%` },
-                { label: 'Rain', value: weather.rainfall > 0 ? `${weather.rainfall} mm` : 'Dry' },
-              ].map(({ label, value }) => (
-                <div key={label}>
-                  <div className="text-xs uppercase tracking-wider text-ink-muted">{label}</div>
-                  <div className="text-3xl font-bold mt-1 tnum text-white">{value}</div>
+      <div className={hasSummary && results.length ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-cols-[minmax(0,1fr)_clamp(41rem,52%,44rem)]' : 'space-y-4'}>
+        {hasSummary && (
+          <div className="min-w-0 space-y-4">
+            {/* Winner hero — top-rule uses the winner's team colour */}
+            {winner && (
+              <RevealItem
+                className="glass rounded-2xl p-5 sm:p-6 border-t-2"
+                style={{ borderTopColor: winnerColour, boxShadow: `0 0 50px ${winnerColour}1f` }}
+              >
+                <div className="text-xs uppercase tracking-widest mb-2 text-ink-muted">
+                  {winners.length > 1 ? 'Shared Race Win' : 'Race Winner'}
                 </div>
-              ))}
-            </div>
-          </RevealItem>
-        )}
-
-        {/* Fastest lap */}
-        {fastestLap && (
-          <RevealItem className="glass rounded-2xl p-7 md:p-8 border-t-2 border-t-accent">
-            <div className="text-sm uppercase tracking-widest mb-5 text-ink-muted">
-              Fastest Lap
-            </div>
-            <div className="text-5xl font-bold mb-3 tnum text-accent">
-              {fastestLap.FastestLap?.Time?.time}
-            </div>
-            <div className="text-base text-ink-muted">
-              {fastestLap.Driver?.givenName} {fastestLap.Driver?.familyName}
-            </div>
-            <div className="text-sm mt-1.5 tnum text-ink-muted">
-              {fastestLap.FastestLap?.lap ? `Lap ${fastestLap.FastestLap.lap}` : 'Lap number unavailable'}{fastestLap.FastestLap?.AverageSpeed?.speed ? ` · ${fastestLap.FastestLap.AverageSpeed.speed} km/h avg` : ''}
-            </div>
-          </RevealItem>
-        )}
-      </Reveal>
-
-      {/* Tyre strategy */}
-      {top3Stints.some(d => d.stints.length > 0) && (
-        <RevealItem className="glass rounded-2xl p-7 md:p-8 border-t-2 border-t-accent">
-          <div className="text-sm uppercase tracking-widest mb-6 text-ink-muted">
-            Tyre Strategy · Top Finishers
-          </div>
-          <div className="space-y-3">
-            {top3Stints.map(({ code, stints: driverStints }) => {
-              const result = results.find((r) => r.Driver?.code === code)
-              if (!result) return null
-              return (
-                <div key={code} className="flex items-center gap-3">
-                  <div className="w-12 flex-none">
-                    <div className="text-[10px] font-bold text-ink-muted">{code}</div>
-                    <div className="text-[9px] text-ink-muted">{result.Driver?.familyName}</div>
+                <div className="grid gap-4">
+                  <div className="flex-1">
+                    <div className="text-3xl sm:text-4xl font-bold leading-tight wrap-anywhere" style={{ color: teamText(winnerColour) }}>
+                      {winner.Driver?.givenName?.[0]}.{' '}
+                      <em className="not-italic">{winner.Driver?.familyName}</em>
+                    </div>
+                    <div className="mt-2 text-sm tnum text-ink-muted">
+                      {winner.Constructor?.name} · {winner.Time?.time ?? winner.status}
+                    </div>
+                    {winners.length > 1 && <p className="mt-2 text-sm text-ink-secondary">Shared with {winners.slice(1).map(result => `${result.Driver.givenName} ${result.Driver.familyName}`).join(', ')}</p>}
                   </div>
-                  <div className="flex-1 flex h-6 rounded overflow-hidden gap-0.5">
-                    {driverStints.length > 0 ? (
-                      driverStints.map((s) => {
-                        const lapSpan = (s.lap_end - s.lap_start + 1) / totalLaps
-                        return (
-                          <motion.div
-                            key={s.stint_number}
-                            className="h-full rounded-sm flex items-center justify-center origin-left"
-                            style={{
-                              width: `${lapSpan * 100}%`,
-                              background: COMPOUND_COLOURS[s.compound] ?? '#888',
-                              opacity: 0.85,
-                            }}
-                            initial={{ scaleX: 0 }}
-                            whileInView={{ scaleX: 1 }}
-                            viewport={{ once: true, amount: 0.6 }}
-                            transition={{ duration: 0.5, ease: 'easeOut' }}
-                          >
-                            <span className="text-[8px] font-black text-black">{s.compound[0]}</span>
-                          </motion.div>
-                        )
-                      })
-                    ) : (
-                      <div className="flex-1 h-full rounded-sm bg-white/[0.06]" />
+
+                  {/* P2 P3 */}
+                  <div className="grid grid-cols-2 gap-3">
+                    {[p2, p3].map((r, i: number) =>
+                      r ? (
+                        <div
+                          key={r.Driver.driverId}
+                          className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 bg-canvas border"
+                          style={{ borderColor: `${getTeamColour(r.Constructor?.constructorId)}33` }}
+                        >
+                          <div className="text-xs font-bold text-ink-muted">
+                            P{i + 2}
+                          </div>
+                          <div className="min-w-0 wrap-anywhere">
+                            <div className="text-sm font-bold" style={{ color: teamText(getTeamColour(r.Constructor?.constructorId)) }}>
+                              {r.Driver.givenName[0]}. {r.Driver.familyName}
+                            </div>
+                            <div className="text-xs text-ink-muted">{r.Constructor.name}</div>
+                          </div>
+                        </div>
+                      ) : null
                     )}
                   </div>
                 </div>
-              )
-            })}
-          </div>
+              </RevealItem>
+            )}
 
-          {/* Legend */}
-          <div className="flex gap-4 mt-4 flex-wrap">
-            {Object.entries(COMPOUND_COLOURS).map(([compound, colour]) => (
-              <div key={compound} className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-sm" style={{ background: colour }} />
-                <span className="text-[10px] uppercase tracking-wider text-ink-muted">{compound}</span>
+            {(weather || fastestLap) && <Reveal className={weather && fastestLap ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : 'grid'} amount={0.1}>
+              {/* Conditions */}
+              {weather && (
+                <RevealItem className="glass rounded-2xl p-5 border-t-2 border-t-accent">
+                  <div className="text-xs uppercase tracking-widest mb-3 text-ink-muted">
+                    Race Conditions
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { label: 'Air Temp', value: `${weather.air_temperature?.toFixed(1)}°C` },
+                      { label: 'Track Temp', value: `${weather.track_temperature?.toFixed(1)}°C` },
+                      { label: 'Humidity', value: `${weather.humidity?.toFixed(0)}%` },
+                      { label: 'Rain', value: weather.rainfall > 0 ? `${weather.rainfall} mm` : 'Dry' },
+                    ].map(({ label, value }) => (
+                      <div key={label}>
+                        <div className="text-xs uppercase tracking-wider text-ink-muted">{label}</div>
+                        <div className="text-xl font-bold mt-1 tnum">{value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </RevealItem>
+              )}
+
+              {/* Fastest lap */}
+              {fastestLap && (
+                <RevealItem className="glass rounded-2xl p-5 border-t-2 border-t-accent">
+                  <div className="text-xs uppercase tracking-widest mb-3 text-ink-muted">
+                    Fastest Lap
+                  </div>
+                  <div className="text-3xl font-bold mb-2 tnum text-accent">
+                    {fastestLap.FastestLap?.Time?.time}
+                  </div>
+                  <div className="text-sm font-semibold">
+                    {fastestLap.Driver?.givenName} {fastestLap.Driver?.familyName}
+                  </div>
+                  <div className="text-sm mt-1.5 tnum text-ink-muted">
+                    {fastestLap.FastestLap?.lap ? `Lap ${fastestLap.FastestLap.lap}` : 'Lap number unavailable'}{fastestLap.FastestLap?.AverageSpeed?.speed ? ` · ${fastestLap.FastestLap.AverageSpeed.speed} km/h avg` : ''}
+                  </div>
+                </RevealItem>
+              )}
+            </Reveal>}
+
+            {/* Tyre strategy */}
+            {hasStrategy && (
+              <RevealItem className="glass rounded-2xl p-5 border-t-2 border-t-accent">
+                <div className="text-xs uppercase tracking-widest mb-4 text-ink-muted">
+                  Tyre Strategy · Top Finishers
+                </div>
+                <div className="space-y-3">
+                  {top3Stints.map(({ code, stints: driverStints }) => {
+                    const result = results.find((r) => r.Driver?.code === code)
+                    if (!result) return null
+                    return (
+                      <div key={code} className="flex items-center gap-3">
+                        <div className="w-16 flex-none">
+                          <div className="text-xs font-bold text-ink-secondary">{code}</div>
+                          <div className="text-[11px] text-ink-muted wrap-anywhere">{result.Driver?.familyName}</div>
+                        </div>
+                        <div className="flex-1 flex h-6 rounded overflow-hidden gap-0.5">
+                          {driverStints.length > 0 ? (
+                            driverStints.map((s) => {
+                              const lapSpan = (s.lap_end - s.lap_start + 1) / totalLaps
+                              return (
+                                <motion.div
+                                  key={s.stint_number}
+                                  title={`${s.compound} \u00b7 Laps ${s.lap_start}\u2013${s.lap_end}`}
+                                  className="h-full rounded-sm flex items-center justify-center origin-left"
+                                  style={{
+                                    width: `${lapSpan * 100}%`,
+                                    background: COMPOUND_COLOURS[s.compound] ?? '#888',
+                                  }}
+                                  initial={{ scaleX: 0 }}
+                                  whileInView={{ scaleX: 1 }}
+                                  viewport={{ once: true, amount: 0.6 }}
+                                  transition={{ duration: 0.5, ease: 'easeOut' }}
+                                >
+                                  <span className={`text-[11px] font-bold ${s.compound === 'SOFT' || s.compound === 'WET' ? 'text-[#fff]' : 'text-black'}`}>{s.compound[0]}</span>
+                                </motion.div>
+                              )
+                            })
+                          ) : (
+                            <div className="flex-1 h-full rounded-sm bg-white/[0.06]" />
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Legend */}
+                <div className="flex gap-x-4 gap-y-2 mt-4 flex-wrap">
+                  {Object.entries(COMPOUND_COLOURS).map(([compound, colour]) => (
+                    <div key={compound} className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded-sm ring-1 ring-border" style={{ background: colour }} />
+                      <span className="text-[11px] uppercase tracking-wider text-ink-muted">{compound}</span>
+                    </div>
+                  ))}
+                </div>
+              </RevealItem>
+            )}
+
+          </div>
+        )}
+        {/* Full classification — every driver */}
+        {results.length > 0 && (
+          <RevealItem className="glass mx-auto w-full max-w-[44rem] min-w-0 self-start rounded-2xl border-t-2 border-t-accent overflow-hidden">
+            <div className="px-4 py-3 border-b border-border">
+              <div className="text-sm uppercase tracking-widest text-ink-muted">
+                Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
               </div>
-            ))}
-          </div>
-        </RevealItem>
-      )}
-
-      {/* Full classification — every driver */}
-      {results.length > 0 && (
-        <RevealItem className="glass mx-auto w-full max-w-[44rem] rounded-2xl border-t-2 border-t-accent overflow-hidden">
-          <div className="px-4 py-3 border-b border-border">
-            <div className="text-sm uppercase tracking-widest text-ink-muted">
-              Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
             </div>
-          </div>
-          <RaceClassification race={race} />
-        </RevealItem>
-      )}
+            <RaceClassification race={race} />
+          </RevealItem>
+        )}
+      </div>
     </Reveal>
   )
 }

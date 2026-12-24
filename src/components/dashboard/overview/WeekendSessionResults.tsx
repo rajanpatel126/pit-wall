@@ -16,7 +16,7 @@ export default function WeekendSessionResults({ race, session }: { race: Jolpica
   const { data, error, isLoading, isValidating, mutate } = useSWR(opened ? path : null, fetchJson<SessionResultResponse>, { refreshInterval: 600_000, revalidateOnFocus: false, errorRetryCount: 1 })
   const label = session === 'qualifying' ? 'Qualifying' : 'Sprint'
   return (
-    <details className="border-t border-white/10 p-5 md:p-8" onToggle={event => setOpened(event.currentTarget.open)}>
+    <details className="border-t border-border px-5 py-4 md:px-6" onToggle={event => setOpened(event.currentTarget.open)}>
       <summary className="font-semibold text-white cursor-pointer">{label} classification</summary>
       {opened && <div className="mt-4 space-y-3">
         {isLoading && <p className="text-sm text-ink-muted" role="status">Loading {label.toLowerCase()} results…</p>}

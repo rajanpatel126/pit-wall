@@ -11,28 +11,11 @@ import { Reveal, RevealItem } from '@/components/motion/reveal'
 import { fetchJson } from '@/lib/api-client'
 import { useSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
-import type { JolpicaRace, ScheduleResponse } from '@/types/jolpica'
-import { useCircuitLayout } from '@/lib/use-circuit-layout'
+import type { ScheduleResponse } from '@/types/jolpica'
+import CircuitThumbnail from '@/components/dashboard/CircuitThumbnail'
 import { raceDayPassed, formatRaceDate } from '@/lib/race-time'
 import CalendarExport from './CalendarExport'
 import { useWeekendSelection } from '@/lib/use-weekend-selection'
-
-function CircuitThumbnail({ race }: { race: JolpicaRace }) {
-  const { path, exact, viewBox } = useCircuitLayout(race)
-  if (!path) return null
-
-  return (
-    <svg
-      role="img"
-      aria-label={`${race.Circuit.circuitName} ${exact ? race.season + ' layout' : 'reference map'}`}
-      viewBox={viewBox}
-      className="h-16 w-[28%] shrink-0 text-ink-secondary"
-    >
-      <path d={path} transform={exact?.transform ?? undefined} fill="none" stroke="currentColor"
-        strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  )
-}
 
 export default function CalendarSection() {
   const { season } = useSeason()
@@ -150,7 +133,7 @@ export default function CalendarSection() {
                         {r.Circuit.circuitName}
                       </div>
                     </div>
-                    <CircuitThumbnail race={r} />
+                    <div className="w-[28%] shrink-0"><CircuitThumbnail race={r} /></div>
                   </div>
 
                   {/* Date */}

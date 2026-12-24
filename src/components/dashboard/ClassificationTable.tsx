@@ -45,7 +45,7 @@ export default function ClassificationTable<T extends JolpicaResult | JolpicaQua
             {results.map(result => {
               const mine = isProfileDriver(result.Driver, driverCode)
               const key = `${result.Driver.driverId}:${result.Constructor.constructorId}:${result.position}:${result.number ?? ''}`
-              const position = result.positionText || result.position || '?'
+              const position = result.positionText || result.position || '—'
               return (
                 <tr key={key} className={mine ? 'bg-accent/10' : 'hover:bg-surface-raised'}>
                   <td className="px-2 py-2 text-center align-top font-semibold text-ink-secondary @[640px]:align-middle">
@@ -66,7 +66,7 @@ export default function ClassificationTable<T extends JolpicaResult | JolpicaQua
                           {columns.map(column => (
                             <span key={column.label} className={column.alignLeft ? 'basis-full font-medium' : 'whitespace-nowrap'}>
                               <span className={column.alignLeft ? 'sr-only' : 'text-ink-muted'}>{column.label} </span>
-                              {column.value(result) || '?'}
+                              {column.value(result) || '—'}
                             </span>
                           ))}
                         </div>
@@ -75,10 +75,14 @@ export default function ClassificationTable<T extends JolpicaResult | JolpicaQua
                   </th>
                   {columns.map(column => (
                     <td key={column.label} className={`hidden px-2 py-2 text-ink-secondary wrap-anywhere @[640px]:table-cell ${column.alignLeft ? 'text-left' : points ? 'text-center' : 'text-right'}`}>
-                      {column.value(result) || '?'}
+                      {column.value(result) || '—'}
                     </td>
                   ))}
-                  {points && <td className="px-3 py-2 text-right align-top font-semibold @[640px]:align-middle">{points(result) ?? '?'}</td>}
+                  {points && (
+                    <td className="px-3 py-2 text-right align-top font-semibold @[640px]:align-middle">
+                      {points(result) || <span className="text-ink-muted" title="Points not reported">—</span>}
+                    </td>
+                  )}
                 </tr>
               )
             })}

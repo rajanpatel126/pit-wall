@@ -50,22 +50,22 @@ export default function StandingsSection() {
   const getTeamColour = (constructorId?: string) => constructorColour(constructorId)
 
   return (
-    <Reveal className={`grid grid-cols-1 gap-6 ${paired ? 'lg:grid-cols-2' : ''}`}>
+    <Reveal className={`grid grid-cols-1 gap-4 ${paired ? 'lg:grid-cols-2' : ''}`}>
       {/* Drivers Championship */}
       <RevealItem className={`relative min-w-0 ${paired ? 'lg:min-h-[24rem]' : ''}`}>
         <div className={`glass rounded-2xl overflow-hidden border-t-2 border-t-accent flex flex-col ${paired ? 'lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full' : ''}`}>
-          <div className="px-7 py-5 border-b border-white/[0.06] shrink-0">
+          <div className="px-4 sm:px-6 py-4 border-b border-border shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />
               <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary">
                 {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
               </h2>
             </div>
-            {drivers.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-muted"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<a href="#constructor-standings" className={`dashboard-link ${paired ? "lg:hidden" : ""}`}>View constructors <ArrowDown size={16} aria-hidden="true" /></a></div>}
+            {drivers.length > 0 && <div className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-muted"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<span className={paired ? 'lg:hidden' : undefined}><a href="#constructor-standings" className="dashboard-link">View constructors <ArrowDown size={16} aria-hidden="true" /></a></span></div>}
           </div>
 
           {isLoading ? (
-            <div className="divide-y divide-white/[0.04]">
+            <div className="divide-y divide-border">
               {Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="px-5 py-3 animate-pulse">
                   <div className="h-4 bg-white/5 rounded w-3/4" />
@@ -76,7 +76,7 @@ export default function StandingsSection() {
             <p className="p-7 text-ink-muted">{error || data?.driversUnavailable ? 'Standings temporarily unavailable.' : 'No driver standings published for this season.'}</p>
           ) : (
             <div ref={driverListRef} role="region" aria-label="Driver standings list" tabIndex={0} className="min-h-0 lg:overflow-y-auto lg:[scrollbar-width:auto] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]">
-              <Reveal className="divide-y divide-white/[0.04]" stagger={0.03} amount={0.05}>
+              <Reveal className="divide-y divide-border" stagger={0.03} amount={0.05}>
                 {drivers.map((d) => {
                   const myDriver = isProfileDriver(d.Driver, driverCode)
                   const colour = getTeamColour(d.Constructors?.at(-1)?.constructorId)
@@ -86,7 +86,7 @@ export default function StandingsSection() {
                     <RevealItem key={d.Driver?.driverId}>
                       <Link
                         href={`/driver/${linkCode}?season=${season}`}
-                        className={`flex items-center gap-3.5 px-7 py-3.5 border-l-2 hover:bg-white/[0.03] transition-colors ${
+                        className={`flex items-center gap-3 px-4 sm:px-6 py-3 border-l-2 hover:bg-white/[0.03] transition-colors ${
                           myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
                         }`}
                       >
@@ -123,9 +123,9 @@ export default function StandingsSection() {
       </RevealItem>
 
       {/* Constructors Championship */}
-      <RevealItem className="space-y-6 min-w-0">
+      <RevealItem className="space-y-4 min-w-0">
         <div id="constructor-standings" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
-          <div className="px-7 py-5 border-b border-white/[0.06]">
+          <div className="px-4 sm:px-6 py-4 border-b border-border">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />
               <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary">
@@ -135,7 +135,7 @@ export default function StandingsSection() {
           </div>
 
           {isLoading ? (
-            <div className="divide-y divide-white/[0.04]">
+            <div className="divide-y divide-border">
               {Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="px-5 py-3 animate-pulse">
                   <div className="h-4 bg-white/5 rounded w-3/4" />
@@ -145,7 +145,7 @@ export default function StandingsSection() {
           ) : constructors.length === 0 ? (
             <p className="p-7 text-ink-muted">{error || data?.constructorsUnavailable ? 'Standings temporarily unavailable.' : season < 1958 ? 'The Constructors’ Championship began in 1958.' : 'No constructor standings published for this season.'}</p>
           ) : (
-            <Reveal className="divide-y divide-white/[0.04]" stagger={0.04} amount={0.05}>
+            <Reveal className="divide-y divide-border" stagger={0.04} amount={0.05}>
               {constructors.map((c) => {
                 const colour = getTeamColour(c.Constructor?.constructorId)
                 const maxPts = parseFloat(constructors[0]?.points ?? 1)
@@ -153,14 +153,14 @@ export default function StandingsSection() {
                 const gap = Number((maxPts - Number(c.points)).toFixed(3))
 
                 return (
-                  <RevealItem key={c.Constructor?.constructorId} className="px-7 py-4">
-                    <div className="flex items-center justify-between mb-2">
+                  <RevealItem key={c.Constructor?.constructorId} className="px-4 sm:px-6 py-3.5">
+                    <div className="flex items-center justify-between gap-3 mb-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-bold w-5 tabular-nums text-ink-muted">
+                        <span className="text-sm font-bold w-5 shrink-0 tabular-nums text-ink-muted">
                           {c.positionText || c.position}
                         </span>
-                        <div className="w-1 h-5 rounded-full" style={{ background: colour }} />
-                        <span className="text-sm font-semibold text-white">
+                        <div className="w-1 h-5 shrink-0 rounded-full" style={{ background: colour }} />
+                        <span className="text-sm font-semibold wrap-anywhere">
                           {c.Constructor?.name}
                         </span>
                       </div>
@@ -170,7 +170,7 @@ export default function StandingsSection() {
                     </div>
 
                     {/* Points bar */}
-                    <div className="h-1.5 rounded-full overflow-hidden bg-white/[0.06]">
+                    <div className="h-1.5 rounded-full overflow-hidden bg-surface-raised">
                       <motion.div
                         className="h-full rounded-full w-full origin-left"
                         style={{ background: colour }}
