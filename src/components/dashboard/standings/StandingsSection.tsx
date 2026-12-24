@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
+import { ArrowDown } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
 import { constructorColour, isProfileDriver } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
@@ -60,7 +61,7 @@ export default function StandingsSection() {
                 {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
               </h2>
             </div>
-            {drivers.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-muted"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<a href="#constructor-standings" className={`${paired ? 'lg:hidden' : ''} underline underline-offset-4 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent`}>View constructors ↓</a></div>}
+            {drivers.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-muted"><span>{drivers.length} {drivers.length === 1 ? 'driver' : 'drivers'}</span>{paired && driverListOverflows && <span className="hidden lg:inline">Scroll to see all drivers ↓</span>}<a href="#constructor-standings" className={`dashboard-link ${paired ? "lg:hidden" : ""}`}>View constructors <ArrowDown size={16} aria-hidden="true" /></a></div>}
           </div>
 
           {isLoading ? (

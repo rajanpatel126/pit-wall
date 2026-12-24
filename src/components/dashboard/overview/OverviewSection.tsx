@@ -56,7 +56,7 @@ export default function OverviewSection() {
               </li>
             ))}
           </ol>
-          <a href="#calendar" className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-4 text-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+          <a href="#calendar" className="dashboard-link mt-2 justify-between border-t border-border pt-2">
             View full calendar <ArrowRight size={16} aria-hidden="true" />
           </a>
         </section>

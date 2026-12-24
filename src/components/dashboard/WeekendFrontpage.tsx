@@ -94,7 +94,7 @@ export default function WeekendFrontpage({ season }: { season: number }) {
               ))}
             </ol>
           ) : <p className="py-6 text-sm text-ink-muted">{isLoading ? 'Loading sessions…' : 'Session times are unavailable.'}</p>}
-          {race && <a href="#weekend-hub" onClick={openWeekend} className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">Session details <ArrowUpRight size={15} aria-hidden="true" /></a>}
+          {race && <a href="#weekend-hub" onClick={openWeekend} className="dashboard-link mt-3">Session details <ArrowUpRight size={16} aria-hidden="true" /></a>}
         </aside>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">

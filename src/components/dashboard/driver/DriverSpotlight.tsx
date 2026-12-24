@@ -4,6 +4,7 @@ import CountryFlag from '@/components/ui/CountryFlag'
 import { teamText } from '@/lib/theme'
 import useSWR from 'swr'
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, TEAMS, driverNumberForSeason } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
@@ -93,12 +94,6 @@ export default function DriverSpotlight() {
         className="glass rounded-2xl p-8 md:p-10 border-t-2 border-t-accent relative"
         style={{ boxShadow: `0 0 50px ${accentColour}1f` }}
       >
-        <Link
-          href={`/driver/${driverCode}?season=${selectedSeason}`}
-          className="absolute top-5 right-5 text-xs text-ink-muted hover:text-accent transition-colors underline underline-offset-4"
-        >
-          Full season →
-        </Link>
         <div className="flex flex-col xl:flex-row gap-8">
           {/* ── Left: identity + form ── */}
           <div className="flex-1 min-w-0">
@@ -188,6 +183,9 @@ export default function DriverSpotlight() {
             <StatCell label="Season Wins" value={seasonWins} sub={roundsSub} accentColour={accentColour} />
             {data?.careerWins != null ? <StatCell label="Career Wins" value={careerWins} sub="all-time" accentColour={accentColour} /> : <StatCell label={`${season} Points`} value={data?.points != null ? String(data.points) : dash} sub="championship" accentColour={accentColour} />}
             {data?.careerPoles != null ? <StatCell label="Career Poles" value={careerPoles} sub="all-time" accentColour={accentColour} /> : <StatCell label={`${season} Races`} value={data?.rounds != null ? String(data.rounds) : dash} sub="entered" accentColour={accentColour} />}
+            <Link href={`/driver/${driverCode}?season=${season}`} className="dashboard-link col-span-2 justify-between border-t border-border pt-2">
+              Full season <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </RevealItem>

@@ -5,7 +5,7 @@ import { countryFlagCode } from '@/lib/country-flags'
 import useSWR from 'swr'
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Check } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check } from 'lucide-react'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
@@ -157,10 +157,14 @@ export default function CalendarSection() {
                   <div className={`text-sm mt-3 font-medium tnum ${isNext ? 'text-accent' : 'text-ink-muted'}`}>
                     {formatRaceDate(r.localDate ?? r.date)}
                   </div>
-                  <a href="#weekend-hub" onClick={() => setSelection({ season, round: r.round })} className="mt-3 text-xs text-ink-secondary hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">View weekend<span className="sr-only"> for {r.raceName}</span></a>
+                  <a href="#weekend-hub" onClick={() => setSelection({ season, round: r.round })} className="dashboard-link mt-2 justify-between">
+                    <span>View weekend<span className="sr-only"> for {r.raceName}</span></span>
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
                   {isPast && (
-                    <Link href={`/race/${r.round}?season=${season}`} className="mt-1.5 text-xs text-accent/70 hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">
-                      Race details →
+                    <Link href={`/race/${r.round}?season=${season}`} className="dashboard-link justify-between border-t border-border">
+                      <span>Race details<span className="sr-only"> for {r.raceName}</span></span>
+                      <ArrowRight size={16} aria-hidden="true" />
                     </Link>
                   )}
 

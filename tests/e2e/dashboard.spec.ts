@@ -51,6 +51,9 @@ test('onboarding, archived weekends, season rollover and responsive profile life
   await expect(upcoming.getByRole('listitem').last()).toContainText('Miami Grand Prix')
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByText('Career Wins', { exact: true })).toBeVisible()
+  const fullSeason = page.getByRole('link', { name: 'Full season', exact: true })
+  await expect(fullSeason).toHaveAttribute('href', '/driver/ANT?season=2026')
+  await expect(fullSeason).toHaveCSS('font-size', '14px')
   await expect(page.getByText('Career Poles', { exact: true })).toBeVisible()
   const constructorWins = page.getByRole('region', { name: 'Grand Prix wins by constructor' })
   await expect(constructorWins.getByRole('listitem').filter({ hasText: 'Mercedes' })).toContainText('13 wins')
@@ -59,6 +62,7 @@ test('onboarding, archived weekends, season rollover and responsive profile life
   await expectNoPageOverflow(page)
 
   await page.locator('#season-select').selectOption('1950')
+  await expect(fullSeason).toHaveAttribute('href', '/driver/ANT?season=1950')
   await expect(page.getByRole('heading', { name: "1950 Drivers' Championship" })).toBeVisible()
   await expect(upcoming).toHaveCount(0)
   await expect(page.getByText('The Constructors’ Championship began in 1958.')).toBeVisible()

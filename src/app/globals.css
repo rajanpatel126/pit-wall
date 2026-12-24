@@ -132,6 +132,10 @@ body::after {
   border: 1px solid var(--border);
 }
 
+.dashboard-link {
+  @apply inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-accent underline-offset-4 hover:underline;
+}
+
 .theme-toggle {
   display: inline-grid;
   place-items: center;
