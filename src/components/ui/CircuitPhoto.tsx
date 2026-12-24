@@ -1,0 +1,16 @@
+import Image from 'next/image'
+import type { CircuitPhoto as Photo } from '@/lib/circuit-photos'
+
+export function CircuitPhotoImage({ photo, eager = false }: { photo: Photo; eager?: boolean }) {
+  return <Image src={photo.src} alt={photo.alt} fill unoptimized loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} className="z-[-2] object-cover" style={{ objectPosition: photo.position }} />
+}
+
+export function CircuitPhotoCredit({ photo }: { photo: Photo }) {
+  return (
+    <p className="text-xs leading-relaxed text-ink-secondary">
+      Photo by <a href={photo.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{photo.author}</a>
+      {' · '}<a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{photo.license}</a>
+      {' · Resized and cropped for display'}
+    </p>
+  )
+}

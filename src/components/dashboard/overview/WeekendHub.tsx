@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { CalendarDays, Clock3, Flag, Trophy } from 'lucide-react'
 import { fetchJson } from '@/lib/api-client'
+import { circuitPhoto } from '@/lib/circuit-photos'
+import { CircuitPhotoCredit, CircuitPhotoImage } from '@/components/ui/CircuitPhoto'
 import { seasonUrl } from '@/lib/season'
 import { formatRaceDate, nextWeekendSession, raceDayPassed, sessionStatus, weekendSessions } from '@/lib/race-time'
 import { constructorColour } from '@/lib/teams'
@@ -56,6 +58,9 @@ export default function WeekendHub({ schedule }: Props) {
 
   if (!race) return null
 
+  const featuredRace = nextRace ?? races.at(-1)
+  const selectedPhoto = race.round !== featuredRace?.round ? circuitPhoto(race.Circuit.circuitId) : undefined
+
   const timezone = utc ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone
   const formatTime = (start: string) => new Intl.DateTimeFormat(undefined, {
     weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: timezone,
@@ -72,12 +77,12 @@ export default function WeekendHub({ schedule }: Props) {
     <section id="weekend-hub" aria-labelledby="weekend-heading" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent scroll-mt-12">
       <header className="flex flex-wrap items-start justify-between gap-4 px-5 md:px-8 pt-6 pb-5 border-b border-white/10">
         <div className="min-w-0">
-          <p className="font-cb text-xs uppercase tracking-widest text-white/55">Round {race.round} / {races.length} · {season}</p>
+          <p className="text-xs uppercase tracking-widest text-ink-muted">Round {race.round} / {races.length} · {season}</p>
           <h2 id="weekend-heading" className="mt-2 text-2xl md:text-4xl font-bold text-white">Race weekend</h2>
-          <p className="mt-1 font-cb text-white/65">{race.raceName} · {race.Circuit.circuitName}</p>
+          <p className="mt-1 text-ink-muted">{race.raceName} · {race.Circuit.circuitName}</p>
         </div>
         <div className="flex flex-col gap-2 w-full sm:w-auto sm:max-w-xs">
-          <label htmlFor="weekend-round" className="text-xs font-cb text-white/65">Choose a Grand Prix</label>
+          <label htmlFor="weekend-round" className="text-xs text-ink-muted">Choose a Grand Prix</label>
           <select id="weekend-round" value={race.round} onChange={event => setSelection({ season, round: event.target.value })} className="min-w-0 w-full rounded-lg border border-white/20 bg-surface px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-accent">
             {races.map(item => <option key={item.round} value={item.round}>Round {item.round} — {item.raceName}</option>)}
           </select>
@@ -85,61 +90,73 @@ export default function WeekendHub({ schedule }: Props) {
         </div>
       </header>
 
+      {selectedPhoto && (
+        <figure className="grid border-b border-border bg-surface lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="relative isolate aspect-[4/3] overflow-hidden bg-canvas sm:aspect-video">
+            <CircuitPhotoImage photo={selectedPhoto} />
+          </div>
+          <figcaption className="flex flex-col justify-center gap-2 p-5 sm:p-8">
+            <p className="text-lg font-semibold text-white sm:text-xl">{selectedPhoto.alt}</p>
+            <CircuitPhotoCredit photo={selectedPhoto} />
+          </figcaption>
+        </figure>
+      )}
+
       <div className="grid gap-px bg-white/10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-        <div className="bg-base p-5 md:p-8 space-y-6">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-cb text-white/65">
+        <div className="bg-canvas p-5 md:p-8 space-y-6">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5"><CalendarDays size={14} aria-hidden="true" />{firstDay && firstDay !== raceDate ? `${formatRaceDate(firstDay)} – ` : ''}{formatRaceDate(raceDate)}</span>
             {sprint && <span className="rounded-full border border-accent/50 px-3 py-1.5 text-accent">Sprint weekend</span>}
           </div>
 
           {nextSession?.start ? (
             <div>
-              <div className="flex items-center gap-2 text-sm text-white/65"><Clock3 size={16} aria-hidden="true" />Next scheduled session</div>
+              <div className="flex items-center gap-2 text-sm text-ink-muted"><Clock3 size={16} aria-hidden="true" />Next scheduled session</div>
               <h3 className="mt-2 text-2xl font-bold text-white">{nextSession.label}</h3>
-              <p className="mt-1 mb-5 text-sm text-white/65">{formatTime(nextSession.start)}</p>
+              <p className="mt-1 mb-5 text-sm text-ink-muted">{formatTime(nextSession.start)}</p>
               <Countdown targetDate={nextSession.start} compact />
             </div>
           ) : (
             <div>
               <Flag size={24} className="text-accent mb-3" aria-hidden="true" />
               <h3 className="text-xl font-bold text-white">{resultsEligible ? 'Race results' : 'Session times pending'}</h3>
-              <p className="text-sm text-white/65 mt-2">{resultsEligible ? 'Official results appear when the data provider publishes them.' : 'Check back when the session start times are available.'}</p>
+              <p className="text-sm text-ink-muted mt-2">{resultsEligible ? 'Official results appear when the data provider publishes them.' : 'Check back when the session start times are available.'}</p>
             </div>
           )}
 
           {resultsEligible && (
             <div className="space-y-2" aria-label="Race podium">
-              <h3 className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/65"><Trophy size={15} aria-hidden="true" />Race podium</h3>
+              <h3 className="flex items-center gap-2 text-xs uppercase tracking-widest text-ink-muted"><Trophy size={15} aria-hidden="true" />Race podium</h3>
               {podium.length ? podium.map(item => (
                 <div key={`${item.Driver.driverId}:${item.position}:${item.number}`} className="flex items-center gap-3 rounded-lg border border-white/10 p-3">
                   <span className="font-bold text-accent">P{item.position}</span>
                   <span className="w-1 h-8 rounded-full" style={{ background: constructorColour(item.Constructor?.constructorId) }} />
-                  <div className="min-w-0"><p className="font-semibold text-white">{item.Driver.givenName} {item.Driver.familyName}</p><p className="text-xs text-white/60">{item.Constructor.name}</p></div>
+                  <div className="min-w-0"><p className="font-semibold text-white">{item.Driver.givenName} {item.Driver.familyName}</p><p className="text-xs text-ink-muted">{item.Constructor.name}</p></div>
                 </div>
-              )) : <p className="text-sm text-white/60" role="status">{resultsLoading ? 'Loading results…' : resultsError ? 'Results temporarily unavailable.' : 'No results published yet.'}</p>}
+              )) : <p className="text-sm text-ink-muted" role="status">{resultsLoading ? 'Loading results…' : resultsError ? 'Results temporarily unavailable.' : 'No results published yet.'}</p>}
             </div>
           )}
           <button type="button" aria-expanded={showCircuit} aria-controls="weekend-circuit" onClick={() => setShowCircuit(value => !value)} className="text-sm font-semibold text-accent underline underline-offset-4">{showCircuit ? 'Hide circuit guide' : 'Explore this circuit'}</button>
           <div id="weekend-circuit" hidden={!showCircuit}>{showCircuit && <CircuitCard race={race} />}</div>
         </div>
 
-        <div className="bg-base p-5 md:p-8">
+        <div className="bg-canvas p-5 md:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h3 className="font-bold text-white">Session schedule</h3>
             <div className="flex rounded-lg border border-white/15 p-1" aria-label="Time display">
-              <button type="button" aria-pressed={!utc} onClick={() => setUtc(false)} className={`px-3 py-1.5 text-xs rounded-md ${!utc ? 'bg-white/15 text-white' : 'text-white/60'}`}>Local time</button>
-              <button type="button" aria-pressed={utc} onClick={() => setUtc(true)} className={`px-3 py-1.5 text-xs rounded-md ${utc ? 'bg-white/15 text-white' : 'text-white/60'}`}>UTC</button>
+              <button type="button" aria-pressed={!utc} onClick={() => setUtc(false)} className={`px-3 py-1.5 text-xs rounded-md ${!utc ? 'bg-white/15 text-white' : 'text-ink-muted'}`}>Local time</button>
+              <button type="button" aria-pressed={utc} onClick={() => setUtc(true)} className={`px-3 py-1.5 text-xs rounded-md ${utc ? 'bg-white/15 text-white' : 'text-ink-muted'}`}>UTC</button>
             </div>
           </div>
           <ol className="divide-y divide-white/10">
             {sessions.map(session => (
               <li key={session.id} className={`flex flex-wrap items-center justify-between gap-3 py-4 ${nextSession?.id === session.id ? 'border-l-2 border-accent pl-3' : ''}`}>
-                <div className="min-w-0"><p className="font-semibold text-white">{session.label}</p><p className="text-sm text-white/65 mt-1">{session.start ? formatTime(session.start) : session.date ? `${formatRaceDate(session.date)} · Time TBC` : 'Start time to be confirmed'}</p></div>
-                <span className={`text-xs font-cb ${nextSession?.id === session.id ? 'text-accent font-bold' : 'text-white/60'}`}>{nextSession?.id === session.id ? 'Next session' : sessionStatus(session, now)}</span>
+                <div className="min-w-0"><p className="font-semibold text-white">{session.label}</p><p className="text-sm text-ink-muted mt-1">{session.start ? formatTime(session.start) : session.date ? `${formatRaceDate(session.date)} · Time TBC` : 'Start time to be confirmed'}</p></div>
+                <span className={`text-xs ${nextSession?.id === session.id ? 'text-accent font-bold' : 'text-ink-muted'}`}>{nextSession?.id === session.id ? 'Next session' : sessionStatus(session, now)}</span>
               </li>
             ))}
           </ol>
-          <p className="text-xs text-white/55 mt-4">{source === 'f1db-archive' ? 'Historical F1DB timetable' : source === 'published-calendar' ? 'Published FIA session timetable · Start times may change' : source === 'jolpica-with-published-times' ? 'Jolpica schedule with matching FIA timetable information · Start times may change' : 'Jolpica schedule · Start times may change'}.</p>
+          <p className="text-xs text-ink-muted mt-4">{source === 'f1db-archive' ? 'Historical F1DB timetable' : source === 'published-calendar' ? 'Published FIA session timetable · Start times may change' : source === 'jolpica-with-published-times' ? 'Jolpica schedule with matching FIA timetable information · Start times may change' : 'Jolpica schedule · Start times may change'}.</p>
         </div>
       </div>
       {result?.race && result.race.Results.length > 0 && <details key={`${season}-${race.round}`} className="border-t border-white/10 p-5 md:p-8"><summary className="font-semibold text-white cursor-pointer">Full race classification ({result.race.Results.length} {result.race.Results.length === 1 ? 'entry' : 'entries'})</summary><div className="mt-4 rounded-xl border border-white/10 overflow-hidden"><RaceClassification race={result.race} /></div></details>}

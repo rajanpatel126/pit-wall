@@ -1,5 +1,7 @@
 'use client'
 
+import CountryFlag from '@/components/ui/CountryFlag'
+import { teamText } from '@/lib/theme'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { usePitWallStore } from '@/lib/store'
@@ -28,17 +30,17 @@ function StatCell({
       className="glass rounded-lg px-4 py-3 border-t-2"
       style={{ borderTopColor: accentColour }}
     >
-      <div className="text-xs uppercase tracking-[0.2em] text-white/45 font-cb mb-1.5">
+      <div className="text-xs uppercase tracking-[0.2em] text-ink-muted mb-1.5">
         {label}
       </div>
       <div className="flex items-baseline gap-1.5">
         <span
-          className="text-3xl md:text-4xl leading-none font-kind"
-          style={{ color: accentColour }}
+          className="text-3xl md:text-4xl leading-none"
+          style={{ color: teamText(accentColour) }}
         >
           {value}
         </span>
-        <span className="text-[11px] text-white/40 font-cb">{sub}</span>
+        <span className="text-[11px] text-ink-muted">{sub}</span>
       </div>
     </div>
   )
@@ -76,11 +78,11 @@ export default function DriverSpotlight() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-3">
             <div className="w-1 h-5 rounded-full bg-accent" />
-            <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
+            <span className="text-sm tracking-widest uppercase text-ink-muted">
               Your Driver
             </span>
           </div>
-          <span className="text-xs tracking-[0.2em] uppercase text-white/40 font-cb">
+          <span className="text-xs tracking-[0.2em] uppercase text-ink-muted">
             {season} season + career numbers
           </span>
         </div>
@@ -93,7 +95,7 @@ export default function DriverSpotlight() {
       >
         <Link
           href={`/driver/${driverCode}?season=${selectedSeason}`}
-          className="absolute top-5 right-5 text-xs text-white/35 hover:text-accent transition-colors underline underline-offset-4"
+          className="absolute top-5 right-5 text-xs text-ink-muted hover:text-accent transition-colors underline underline-offset-4"
         >
           Full season →
         </Link>
@@ -103,9 +105,9 @@ export default function DriverSpotlight() {
             <div className="flex items-start gap-5">
               {/* Big car number */}
               <span
-                className="font-kind leading-none flex-none"
+                className="leading-none flex-none"
                 style={{
-                  color: accentColour,
+                  color: teamText(accentColour),
                   fontSize: 'clamp(4rem, 10vw, 7rem)',
                   textShadow: `0 0 50px ${accentColour}44`,
                 }}
@@ -116,8 +118,8 @@ export default function DriverSpotlight() {
               <div className="min-w-0">
                 {/* Code badge */}
                 <span
-                  className="inline-block px-2 py-0.5 rounded text-[11px] font-bold tracking-widest font-cb mb-2"
-                  style={{ background: accentColour, color: '#fff' }}
+                  className="inline-block px-2 py-0.5 rounded text-[11px] font-bold tracking-widest mb-2"
+                  style={{ background: 'var(--accent)', color: 'var(--accent-foreground)' }}
                 >
                   {driver.code}
                 </span>
@@ -125,21 +127,21 @@ export default function DriverSpotlight() {
                 {/* Name */}
                 <h2 className="text-4xl md:text-5xl font-bold text-white leading-[0.95]">
                   {driver.firstName}{' '}
-                  <em className="not-italic font-script" style={{ color: accentColour }}>
+                  <em className="not-italic" style={{ color: teamText(accentColour) }}>
                     {driver.lastName}
                   </em>
                 </h2>
 
                 {/* Team · nationality */}
-                <p className="mt-2 text-xs tracking-[0.2em] uppercase text-white/45 font-cb">
-                  {teamName ? `${teamName} · ` : ''}{driver.flag} {driver.nationality}
+                <p className="mt-2 text-xs tracking-[0.2em] uppercase text-ink-muted">
+                  {teamName ? `${teamName} · ` : ''}<CountryFlag code={driver.countryCode} className="w-5" /> {driver.nationality}
                 </p>
               </div>
             </div>
 
             {/* Recent form */}
             <div className="mt-7">
-              <div className="text-xs tracking-[0.2em] uppercase text-white/45 font-cb mb-2.5">
+              <div className="text-xs tracking-[0.2em] uppercase text-ink-muted mb-2.5">
                 Recent form · {season}
               </div>
               {form.length > 0 ? (
@@ -151,20 +153,20 @@ export default function DriverSpotlight() {
                         key={f.round}
                         className="rounded-lg px-3 py-2 min-w-[78px] text-center border-t-2"
                         style={{
-                          background: isLatest ? `${accentColour}1c` : 'rgba(255,255,255,0.03)',
-                          borderTopColor: isLatest ? accentColour : 'rgba(255,255,255,0.1)',
+                          background: isLatest ? `${accentColour}1c` : 'var(--base)',
+                          borderTopColor: isLatest ? accentColour : 'var(--border)',
                         }}
                       >
                         <div
-                          className="text-lg font-bold font-kind leading-none"
-                          style={{ color: f.dnf ? '#E30118' : '#fff' }}
+                          className="text-lg font-bold leading-none"
+                          style={{ color: f.dnf ? 'var(--brand)' : 'var(--text-primary)' }}
                         >
                           {f.dnf ? f.statusLabel ?? 'NC' : `P${f.pos}`}
                         </div>
-                        <div className="text-[9px] uppercase tracking-wider text-white/35 font-cb mt-1 leading-tight">
+                        <div className="text-[9px] uppercase tracking-wider text-ink-muted mt-1 leading-tight">
                           {f.gp}
                         </div>
-                        <div className="text-[10px] text-white/45 font-cb mt-0.5 tnum">
+                        <div className="text-[10px] text-ink-muted mt-0.5 tnum">
                           {f.pts ?? '—'} pts
                         </div>
                       </div>
@@ -172,7 +174,7 @@ export default function DriverSpotlight() {
                   })}
                 </div>
               ) : (
-                <div className="text-xs text-white/30 font-cb py-3">
+                <div className="text-xs text-ink-muted py-3">
                   {error || data?.rounds === null ? 'Driver statistics temporarily unavailable.' : `No race results for this driver in ${season}.`}
                 </div>
               )}

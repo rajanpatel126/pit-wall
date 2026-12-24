@@ -1,12 +1,13 @@
 'use client'
 
+import CountryFlag from '@/components/ui/CountryFlag'
+import { teamText } from '@/lib/theme'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Suspense } from 'react'
 import useSWR from 'swr'
 import { ArrowLeft } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { DRIVERS, TEAMS, driverNumberForSeason } from '@/lib/teams'
-import { constructorColour } from '@/lib/teams'
 import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
 
@@ -50,7 +51,7 @@ function DriverDetailContent() {
 
   if (!driver || !team) {
     return (
-      <div className="flex items-center justify-center h-64 text-white/40">
+      <div className="flex items-center justify-center h-64 text-ink-muted">
         Driver not found.
       </div>
     )
@@ -68,26 +69,26 @@ function DriverDetailContent() {
   const dnfs = races.filter(r => r.dnf).length
 
   const posColour = (pos: number | null) => {
-    if (pos === null) return '#ffffff33'
+    if (pos === null) return 'var(--border)'
     if (pos === 1) return '#ffd700'
     if (pos <= 3) return '#cd7f32'
     if (pos <= 10) return '#22c55e'
-    return '#ffffff55'
+    return 'var(--text-muted)'
   }
 
   return (
-    <div className="min-h-screen bg-base text-white">
+    <div className="min-h-screen bg-canvas text-white">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-base border-b border-white/10 px-[clamp(1rem,5vw,5rem)] py-3 flex items-center gap-4">
+      <header className="sticky top-0 z-50 bg-canvas border-b border-white/10 px-[clamp(1rem,5vw,5rem)] py-3 flex items-center gap-4">
         <button
           onClick={() => router.back()}
-          className="flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm"
+          className="flex items-center gap-2 text-ink-muted hover:text-white transition-colors text-sm"
         >
           <ArrowLeft size={16} />
           Back
         </button>
-        <span className="text-white/20">·</span>
-        <span className="text-white/60 text-sm">{season} Season</span>
+        <span className="text-ink-muted">·</span>
+        <span className="text-ink-muted text-sm">{season} Season</span>
       </header>
 
       <main className="max-w-[80rem] mx-auto px-[clamp(1rem,5vw,5rem)] py-10 space-y-10">
@@ -99,24 +100,24 @@ function DriverDetailContent() {
           <div className="flex flex-col md:flex-row md:items-end gap-6">
             <div className="flex items-start gap-6">
               <span
-                className="font-kind leading-none flex-none text-[clamp(5rem,12vw,9rem)]"
-                style={{ color: accentColour, textShadow: `0 0 60px ${accentColour}44` }}
+                className="leading-none flex-none text-[clamp(5rem,12vw,9rem)]"
+                style={{ color: teamText(accentColour), textShadow: `0 0 60px ${accentColour}44` }}
               >
                 {number ?? '—'}
               </span>
               <div>
                 <span
                   className="inline-block px-2 py-0.5 rounded text-xs font-bold tracking-widest mb-2"
-                  style={{ background: accentColour, color: '#fff' }}
+                  style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
                 >
                   {code}
                 </span>
-                <h1 className="text-5xl md:text-7xl font-bold leading-none font-kind text-white">
+                <h1 className="text-5xl md:text-7xl font-bold leading-none text-white">
                   {driver.firstName}{' '}
-                  <span style={{ color: accentColour }}>{driver.lastName}</span>
+                  <span style={{ color: teamText(accentColour) }}>{driver.lastName}</span>
                 </h1>
-                <p className="mt-3 text-sm tracking-widest uppercase text-white/45">
-                  {data?.constructorName ?? team.name} · {driver.flag} {driver.nationality}
+                <p className="mt-3 text-sm tracking-widest uppercase text-ink-muted">
+                  {data?.constructorName ?? team.name} · <CountryFlag code={driver.countryCode} className="w-5" /> {driver.nationality}
                 </p>
               </div>
             </div>
@@ -132,9 +133,9 @@ function DriverDetailContent() {
             { label: 'Career Wins', value: data?.careerWins != null ? String(data.careerWins) : '—', sub: data?.careerPoles != null ? `${data.careerPoles} poles` : 'all-time' },
           ].map(({ label, value, sub }) => (
             <div key={label} className="glass rounded-xl p-5 border-t-2" style={{ borderTopColor: accentColour }}>
-              <div className="text-xs uppercase tracking-widest text-white/40 mb-1">{label}</div>
-              <div className="text-3xl font-bold font-kind" style={{ color: accentColour }}>{value}</div>
-              <div className="text-xs text-white/35 mt-0.5">{sub}</div>
+              <div className="text-xs uppercase tracking-widest text-ink-muted mb-1">{label}</div>
+              <div className="text-3xl font-bold" style={{ color: teamText(accentColour) }}>{value}</div>
+              <div className="text-xs text-ink-muted mt-0.5">{sub}</div>
             </div>
           ))}
         </div>
@@ -142,17 +143,17 @@ function DriverDetailContent() {
         {/* Points progression chart */}
         {cumulative.length > 0 && (
           <div className="glass rounded-2xl p-6 md:p-8 border-t-2 border-t-accent">
-            <div className="text-xs uppercase tracking-widest text-white/45 mb-6">
+            <div className="text-xs uppercase tracking-widest text-ink-muted mb-6">
               Points Progression · {season}
             </div>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={cumulative} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                <XAxis dataKey="gp" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} tickLine={false} axisLine={false} />
+                <XAxis dataKey="gp" tick={{ fill: 'var(--text-muted)', fontSize: 10 }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 10 }} tickLine={false} axisLine={false} />
                 <Tooltip
-                  contentStyle={{ background: '#141414', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
-                  labelStyle={{ color: 'rgba(255,255,255,0.6)' }}
-                  itemStyle={{ color: accentColour }}
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
+                  labelStyle={{ color: 'var(--text-muted)' }}
+                  itemStyle={{ color: teamText(accentColour) }}
                   formatter={(v) => [`${v} pts`, 'Cumulative']}
                 />
                 <Line type="monotone" dataKey="pts" stroke={accentColour} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: accentColour }} />
@@ -164,7 +165,7 @@ function DriverDetailContent() {
         {/* Full race results */}
         <div className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
           <div className="px-7 py-5 border-b border-white/[0.06]">
-            <div className="text-xs uppercase tracking-widest text-white/45">
+            <div className="text-xs uppercase tracking-widest text-ink-muted">
               {season} Race Results · {races.length} Rounds
             </div>
           </div>
@@ -184,24 +185,24 @@ function DriverDetailContent() {
                 const isPodium = r.pos !== null && r.pos <= 3
                 return (
                   <div key={r.round} className={`flex items-center gap-4 px-7 py-3.5 ${isWin ? 'bg-yellow-500/[0.05]' : ''}`}>
-                    <span className="text-xs text-white/35 w-6 text-right tabular-nums">{r.round}</span>
+                    <span className="text-xs text-ink-muted w-6 text-right tabular-nums">{r.round}</span>
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-medium text-white">{r.gp}</span>
                     </div>
                     <div
-                      className="text-base font-bold font-kind tabular-nums w-12 text-right"
+                      className="text-base font-bold tabular-nums w-12 text-right"
                       style={{ color: posColour(r.pos) }}
                     >
                       {r.dnf ? (r.statusLabel ?? 'NC') : r.pos !== null ? `P${r.pos}` : '—'}
                     </div>
-                    <div className="text-sm tabular-nums text-white/50 w-16 text-right">
+                    <div className="text-sm tabular-nums text-ink-muted w-16 text-right">
                       {r.pts !== null ? `+${r.pts}` : '—'}
                     </div>
-                    <div className="text-xs text-white/25 tabular-nums w-16 text-right hidden sm:block">
+                    <div className="text-xs text-ink-muted tabular-nums w-16 text-right hidden sm:block">
                       {cum?.pts} pts
                     </div>
-                    {isWin && <span className="text-xs text-yellow-400 font-bold">WIN</span>}
-                    {!isWin && isPodium && <span className="text-xs text-orange-400 font-bold">PDM</span>}
+                    {isWin && <span className="text-xs text-brand font-bold">WIN</span>}
+                    {!isWin && isPodium && <span className="text-xs text-brand font-bold">PDM</span>}
                     {!isWin && !isPodium && <span className="w-9" />}
                   </div>
                 )
@@ -216,7 +217,7 @@ function DriverDetailContent() {
 
 export default function DriverDetailPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-base" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <DriverDetailContent />
     </Suspense>
   )

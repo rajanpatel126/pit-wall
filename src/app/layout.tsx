@@ -1,17 +1,12 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
 import './globals.css'
-import { Geist } from "next/font/google";
+import { Geist, Geist_Mono } from 'next/font/google'
 import { cn } from "@/lib/utils";
 import DataProvider from '@/components/DataProvider'
+import { themeBootstrap } from '@/lib/theme'
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const blendSerif = localFont({
-  src: '../../public/fonts/BlendSerif.otf',
-  variable: '--font-blend-serif',
-  display: 'swap',
-})
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
   title: 'The Pit Wall · Formula 1',
@@ -22,8 +17,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={cn("h-full", blendSerif.variable, "font-sans", geist.variable)}
+      suppressHydrationWarning
+      className={cn('h-full font-sans', geist.variable, geistMono.variable)}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body className="min-h-full antialiased" suppressHydrationWarning><DataProvider>{children}</DataProvider></body>
     </html>
   )

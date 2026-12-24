@@ -9,7 +9,7 @@ import { Reveal, RevealItem } from '@/components/motion/reveal'
 import { fetchJson } from '@/lib/api-client'
 
 interface NewsItem { title: string; link: string; date: string; summary: string; image: string | null }
-interface NewsResponse { items: NewsItem[]; source: string }
+export interface NewsResponse { items: NewsItem[]; source: string }
 
 function timeAgo(dateStr: string): string {
   const t = new Date(dateStr).getTime()
@@ -39,7 +39,7 @@ function NewsCard({ item, source, accentColour, mine, featured, className }: New
       href={item.link}
       target="_blank"
       rel="noopener noreferrer"
-      className={`group relative overflow-hidden rounded-2xl no-underline flex flex-col justify-end ${className ?? ''}`}
+      className={`photo-ink group relative overflow-hidden rounded-2xl no-underline flex flex-col justify-end ${className ?? ''}`}
       style={{
         boxShadow: mine ? `0 0 0 2px ${accentColour}, 0 0 28px ${accentColour}44` : undefined,
       }}
@@ -59,24 +59,24 @@ function NewsCard({ item, source, accentColour, mine, featured, className }: New
           className="absolute inset-0"
           style={{ background: `linear-gradient(135deg, ${accentColour}33, rgba(20,20,20,0.9))` }}
         >
-          <Newspaper size={36} className="absolute top-5 right-5 text-white/15" />
+          <Newspaper size={36} className="absolute top-5 right-5 text-ink-muted" />
         </div>
       )}
 
       {/* Legibility scrim */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
       <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
 
       {/* Content */}
       <div className={`relative z-[1] ${featured ? 'p-7 md:p-9' : 'p-5'}`}>
         <div className="flex items-center gap-2.5 mb-2.5 flex-wrap">
           <span
-            className="text-[11px] font-bold tracking-widest uppercase font-cb px-2.5 py-1 rounded"
-            style={{ background: accentColour, color: '#fff' }}
+            className="text-[11px] font-bold tracking-widest uppercase px-2.5 py-1 rounded"
+            style={{ background: 'var(--accent)', color: 'var(--accent-foreground)' }}
           >
             {source.replace('.com', '')}
           </span>
-          <span className="text-xs text-white/55 font-cb tracking-wide">{timeAgo(item.date)}</span>
+          <span className="text-xs text-ink-muted tracking-wide">{timeAgo(item.date)}</span>
           {mine && (
             <span className="text-xs font-bold tracking-wider uppercase text-accent">★ Your driver</span>
           )}
@@ -89,12 +89,12 @@ function NewsCard({ item, source, accentColour, mine, featured, className }: New
         >
           {item.title}
           {featured && (
-            <ArrowUpRight size={26} className="inline-block ml-1.5 -mt-1 text-white/50 group-hover:text-accent transition-colors" />
+            <ArrowUpRight size={26} className="inline-block ml-1.5 -mt-1 text-ink-muted group-hover:text-accent transition-colors" />
           )}
         </h3>
 
         {featured && item.summary && (
-          <p className="text-base text-white/70 mt-3 line-clamp-2 max-w-2xl">{item.summary}</p>
+          <p className="text-base text-ink-secondary mt-3 line-clamp-2 max-w-2xl">{item.summary}</p>
         )}
       </div>
     </a>
@@ -135,23 +135,23 @@ export default function PaddockIntel() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-3">
             <div className="w-1 h-5 rounded-full bg-accent" />
-            <span className="text-sm tracking-widest uppercase text-white/50 font-cb">
+            <span className="text-sm tracking-widest uppercase text-ink-muted">
               Paddock Intel
             </span>
           </div>
-          <span className="text-xs tracking-[0.2em] uppercase text-white/40 font-cb">
+          <span className="text-xs tracking-[0.2em] uppercase text-ink-muted">
             Headlines from {source}
           </span>
         </div>
       </RevealItem>
-      {error && <p role="status" className="text-sm text-white/65 flex flex-wrap items-center gap-3">News updates are temporarily unavailable. <button type="button" onClick={() => void mutate()} disabled={isValidating} className="text-accent underline underline-offset-4 disabled:opacity-60">{isValidating ? 'Retrying…' : 'Retry news'}</button></p>}
+      {error && <p role="status" className="text-sm text-ink-muted flex flex-wrap items-center gap-3">News updates are temporarily unavailable. <button type="button" onClick={() => void mutate()} disabled={isValidating} className="text-accent underline underline-offset-4 disabled:opacity-60">{isValidating ? 'Retrying…' : 'Retry news'}</button></p>}
 
       {isLoading ? (
-        <RevealItem className="glass rounded-2xl p-12 text-center text-white/30 font-cb">
+        <RevealItem className="glass rounded-2xl p-12 text-center text-ink-muted">
           Pulling the latest from {source}…
         </RevealItem>
       ) : items.length === 0 ? (
-        <RevealItem className="glass rounded-2xl p-12 text-center text-white/30 font-cb">
+        <RevealItem className="glass rounded-2xl p-12 text-center text-ink-muted">
           {error ? 'Waiting for the news feed.' : 'No headlines available right now.'}
         </RevealItem>
       ) : (

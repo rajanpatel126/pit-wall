@@ -1,5 +1,6 @@
 'use client'
 
+import { teamText } from '@/lib/theme'
 import useSWR from 'swr'
 import { useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
@@ -22,8 +23,8 @@ export default function Ticker() {
 
   if (drivers.length === 0) {
     return (
-      <div className="h-8 flex items-center px-4 bg-[#141414] border-b border-white/[0.06]">
-        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-white/20 font-cb">
+      <div className="h-8 flex items-center px-4 bg-surface border-b border-white/[0.06]">
+        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-ink-muted">
           <span className="w-1 h-1 rounded-full bg-accent" />
           Standings · F1 {season}
         </div>
@@ -35,11 +36,11 @@ export default function Ticker() {
   const items = still ? drivers : [...drivers, ...drivers]
 
   return (
-    <div className="h-8 overflow-hidden relative flex items-center bg-[#141414] border-b border-white/[0.06]">
+    <div className="h-8 overflow-hidden relative flex items-center bg-surface border-b border-white/[0.06]">
       {/* Live badge */}
-      <div className="flex-none flex items-center gap-1.5 px-3 z-10 border-r border-white/[0.08] bg-[#141414]">
+      <div className="flex-none flex items-center gap-1.5 px-3 z-10 border-r border-white/[0.08] bg-surface">
         <div className="w-1.5 h-1.5 rounded-full bg-accent" />
-        <span className="text-[10px] font-bold tracking-widest uppercase text-accent font-cb">
+        <span className="text-[10px] font-bold tracking-widest uppercase text-accent">
           {season} {upcoming ? 'Final standings' : 'Standings'}
         </span>
       </div>
@@ -56,13 +57,13 @@ export default function Ticker() {
                 className="flex flex-none items-center gap-2 px-4 border-r border-white/[0.06]"
                 aria-hidden={!still && i >= drivers.length ? true : undefined}
               >
-                <span className="text-[10px] font-bold w-4 text-right text-white/35 font-cb">
+                <span className="text-[10px] font-bold w-4 text-right text-ink-muted">
                   {/^\d+$/.test(d.positionText) ? `P${d.position}` : d.positionText || `P${d.position}`}
                 </span>
-                <span className="text-[10px] font-bold tracking-wider font-cb" style={{ color: teamColour }}>
+                <span className="text-[10px] font-bold tracking-wider" style={{ color: teamText(teamColour) }}>
                   {d.Driver?.code}
                 </span>
-                <span className="text-[10px] text-white/50 font-cb">
+                <span className="text-[10px] text-ink-muted">
                   {d.points} pts
                 </span>
               </div>
@@ -70,7 +71,7 @@ export default function Ticker() {
           })}
         </div>
       </div>
-      {!reduce && <button type="button" aria-label={paused ? 'Resume standings ticker' : 'Pause standings ticker'} onClick={() => setPaused(value => !value)} className="flex-none px-3 h-full text-white/65 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent" title={paused ? 'Resume ticker' : 'Pause ticker'}>{paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}</button>}
+      {!reduce && <button type="button" aria-label={paused ? 'Resume standings ticker' : 'Pause standings ticker'} onClick={() => setPaused(value => !value)} className="flex-none px-3 h-full text-ink-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent" title={paused ? 'Resume ticker' : 'Pause ticker'}>{paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}</button>}
     </div>
   )
 }

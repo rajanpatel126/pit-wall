@@ -19,9 +19,9 @@ export default function WeekendSessionResults({ race, session }: { race: Jolpica
     <details className="border-t border-white/10 p-5 md:p-8" onToggle={event => setOpened(event.currentTarget.open)}>
       <summary className="font-semibold text-white cursor-pointer">{label} classification</summary>
       {opened && <div className="mt-4 space-y-3">
-        {isLoading && <p className="text-sm text-white/65" role="status">Loading {label.toLowerCase()} results…</p>}
-        {error && <p className="text-sm text-white/65" role="status">{label} results temporarily unavailable. <button type="button" disabled={isValidating} onClick={() => void mutate()} className="text-accent underline underline-offset-4">Retry</button></p>}
-        {data && data.results.length === 0 && <p className="text-sm text-white/65">No {label.toLowerCase()} results are published for this round.</p>}
+        {isLoading && <p className="text-sm text-ink-muted" role="status">Loading {label.toLowerCase()} results…</p>}
+        {error && <p className="text-sm text-ink-muted" role="status">{label} results temporarily unavailable. <button type="button" disabled={isValidating} onClick={() => void mutate()} className="text-accent underline underline-offset-4">Retry</button></p>}
+        {data && data.results.length === 0 && <p className="text-sm text-ink-muted">No {label.toLowerCase()} results are published for this round.</p>}
         {data && data.results.length > 0 && <div className="rounded-xl border border-white/10 overflow-hidden">
           {data.session === 'qualifying' ? <QualifyingClassification race={race} results={data.results} /> : <RaceClassification race={{ ...race, Results: data.results }} sessionLabel="Sprint" />}
         </div>}

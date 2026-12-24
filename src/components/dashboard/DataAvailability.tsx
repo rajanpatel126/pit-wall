@@ -24,7 +24,7 @@ export default function DataAvailability() {
   const retry = () => Promise.allSettled(unavailable.map(item => item.refresh()))
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3">
-      <p role="status" className="text-sm text-white/75">Some data is temporarily unavailable ({unavailable.map(item => item.label).join(', ')}). Previously loaded data may still be visible.</p>
+      <p role="status" className="text-sm text-ink-secondary">Some data is temporarily unavailable ({unavailable.map(item => item.label).join(', ')}). Previously loaded data may still be visible.</p>
       <button type="button" disabled={retrying} onClick={retry} className="inline-flex items-center gap-2 rounded-lg border border-accent/50 px-3 py-2 text-sm font-semibold text-accent disabled:opacity-60"><RefreshCw size={15} aria-hidden="true" />{retrying ? 'Retrying…' : 'Retry data'}</button>
     </div>
   )

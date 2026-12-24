@@ -1,97 +1,34 @@
-"use client";
+'use client'
 
-import { motion } from "framer-motion";
-import { useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { titleCase } from "@/lib/utils";
+import Image from 'next/image'
+import { ArrowRight, Flag } from 'lucide-react'
+import { useState } from 'react'
+import { titleCase } from '@/lib/utils'
 
-interface NameEntryProps {
-  onComplete: (name: string) => void;
-}
-
-export default function NameEntry({ onComplete }: NameEntryProps) {
-  const [name, setName] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (trimmed.length > 0) onComplete(trimmed);
-  };
+export default function NameEntry({ onComplete }: { onComplete: (name: string) => void }) {
+  const [name, setName] = useState('')
+  const trimmed = name.trim()
 
   return (
-    <motion.div
-      className="fixed inset-0 flex flex-col items-center justify-center-safe overflow-y-auto px-6 py-6 bg-base"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, x: -40 }}
-      transition={{ duration: 0.4 }}
-    >
-      {/* Step indicator */}
-      <motion.p
-        className="text-xs tracking-[0.3em] uppercase mb-12 text-white/30 font-cb"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
-      >
-        01 / 02 · The Byline
-      </motion.p>
-
-      <motion.h2
-        className="text-5xl md:text-7xl font-bold text-white text-center mb-4 leading-tight font-kind"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.5 }}
-      >
-        Sign your{' '}
-        <em className="not-italic font-script text-[#E30118]">name</em>
-      </motion.h2>
-
-      {/* Name preview */}
-      {name && (
-        <motion.div
-          className="mb-6 w-full max-w-md text-center [overflow-wrap:anywhere]"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <span className="text-4xl md:text-5xl font-script text-[#E30118]">
-            {titleCase(name)}&apos;s
-          </span>
-          <span className="text-4xl md:text-5xl ml-3 font-kind text-white">
-            Pit Wall.
-          </span>
-        </motion.div>
-      )}
-
-      <motion.form
-        onSubmit={handleSubmit}
-        className="w-full max-w-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-      >
-        <div className="relative">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            aria-label="Your name"
-            maxLength={24}
-            autoFocus
-            className="w-full px-6 py-4 text-xl text-white outline-none rounded-lg bg-white/[0.06] border border-white/[0.12] font-cb caret-[#E30118] transition-colors focus:border-[#E30118]/50"
-          />
+    <main className="mx-auto grid min-h-svh max-w-[100rem] lg:grid-cols-[1.15fr_1fr] lg:p-4">
+      <div className="weekend-photo photo-ink relative flex min-h-56 flex-col justify-end overflow-hidden px-6 pb-6 pt-12 sm:min-h-72 lg:rounded-3xl lg:p-12">
+        <Image src="/images/weekend-hero.webp" alt="" fill unoptimized fetchPriority="high" className="z-[-2] object-cover object-[68%_center]" />
+        <p className="mb-2 flex items-center gap-2 font-mono text-xs tracking-wider uppercase text-ink-secondary"><Flag size={16} aria-hidden="true" /> Formula 1 dashboard</p>
+        <h1 className="max-w-[9ch] text-5xl font-black leading-none tracking-[-0.065em] text-white sm:text-6xl lg:text-8xl">The Pit Wall</h1>
+      </div>
+      <div className="flex items-center justify-center px-5 py-10 sm:px-10 lg:py-16">
+        <div className="w-full max-w-sm">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Step 1 of 2</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Make it your Pit Wall</h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">Set up your dashboard to follow race weekends and your favorite driver.</p>
+          <form className="mt-7" onSubmit={event => { event.preventDefault(); if (trimmed) onComplete(trimmed) }}>
+            <label htmlFor="profile-name" className="text-sm font-semibold">Your name</label>
+            <input id="profile-name" type="text" autoComplete="given-name" value={name} onChange={event => setName(event.target.value)} maxLength={24} placeholder="e.g. Alex" className="mt-2 min-h-12 w-full rounded-xl border border-border bg-surface px-4 py-3 text-white placeholder:text-ink-muted" />
+            {trimmed && <p className="mt-3 text-sm text-ink-muted [overflow-wrap:anywhere]"><span className="font-semibold text-brand">{titleCase(trimmed)}&apos;s</span> Pit Wall</p>}
+            <button type="submit" disabled={!trimmed} className="mt-5 flex min-h-12 w-full items-center justify-between rounded-xl bg-brand px-4 py-3 text-sm font-bold text-brand-ink enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-ink-muted">Continue <ArrowRight size={18} aria-hidden="true" /></button>
+          </form>
         </div>
-
-        <button
-          type="submit"
-          disabled={!name.trim()}
-          className={`mt-4 w-full flex items-center justify-center gap-3 py-4 rounded-lg text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed text-white font-cb ${
-            name.trim() ? "bg-[#E30118]" : "bg-white/[0.06]"
-          }`}
-        >
-          Continue <ArrowRight size={16} />
-        </button>
-      </motion.form>
-    </motion.div>
-  );
+      </div>
+    </main>
+  )
 }
