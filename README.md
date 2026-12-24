@@ -4,7 +4,7 @@ A personalized Formula 1 dashboard. Choose a favorite driver to follow race sche
 
 The weekend briefing shows the next Grand Prix, its published session times in the browser's local time, and a countdown to the next scheduled session. Shortcuts lead to race replay, private predictions and paddock news. The header theme control switches between dark and light palettes and saves the preference in the browser independently of the driver profile.
 
-The briefing, selected race weekends, and race detail pages use the circuit's photo when one is available. `src/lib/circuit-photos.json` records the source, photographer and reuse license for each bundled WebP in `public/images/circuits/`. The collection covers the 2027 calendar and selected past venues. Madrid and Jeddah use photos of the surrounding venue area. The UI links to the source and license beside each image.
+The briefing, selected race weekends, and race detail pages use photos from `public/images/circuits/`. The manifest in `src/lib/circuit-photos.json` maps each circuit ID to its WebP, JPEG or AVIF file, crop position, alt text and source. The UI links to the publisher or displays the photographer and license where available. Verify reuse rights before publishing replacement photos.
 
 ## Getting started
 

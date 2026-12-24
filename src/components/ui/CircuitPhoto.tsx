@@ -6,6 +6,14 @@ export function CircuitPhotoImage({ photo, eager = false }: { photo: Photo; eage
 }
 
 export function CircuitPhotoCredit({ photo }: { photo: Photo }) {
+  if (photo.publisher) {
+    return (
+      <p className="text-xs leading-relaxed text-ink-secondary">
+        {photo.author && <>Photo by {photo.author} · </>}
+        Source <a href={photo.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{photo.publisher}</a>
+      </p>
+    )
+  }
   return (
     <p className="text-xs leading-relaxed text-ink-secondary">
       Photo by <a href={photo.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{photo.author}</a>
