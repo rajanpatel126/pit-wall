@@ -19,14 +19,16 @@ After implementing your changes, run:
 
 ```sh
 npm run lint
+npm test
 npm run build
+npm audit --audit-level=high
 git status
 git diff
 ```
 
 Stage the intended files, commit with a descriptive message, and push the task branch when ready. Open a pull request targeting `master`. Ask the other collaborator to review changes, especially those affecting persistent state, external data, dependencies or the visual experience. Merge once relevant checks pass and review feedback is addressed.
 
-GitHub Actions checks dependencies for high and critical advisories, runs lint and regression tests, and builds the production app on pull requests and pushes to `master`. Run these checks locally before opening a pull request.
+GitHub Actions checks dependencies for high and critical advisories, runs lint and regression tests, and builds the production app on pull requests to `master` and pushes to `master`, `feature/`, `fix/` and `chore/` branches. Run these checks locally before opening a pull request.
 
 ## Working with AI
 
