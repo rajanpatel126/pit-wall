@@ -124,6 +124,18 @@ body::after {
   box-shadow: 0 0 12px var(--accent-glow);
 }
 
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ticker-track {
+  animation: ticker 40s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
 
 @keyframes drive {
   from { offset-distance: 0%; }

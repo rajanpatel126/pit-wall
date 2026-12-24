@@ -9,6 +9,7 @@ import { DRIVERS, TEAMS } from '@/lib/teams'
 import { useSeason } from '@/lib/use-season'
 import { FIRST_SEASON } from '@/lib/season'
 import { useHydrated } from '@/lib/use-hydrated'
+import Ticker from '@/components/dashboard/Ticker'
 import StatStrip from '@/components/dashboard/StatStrip'
 import HeroName from '@/components/dashboard/HeroName'
 import DataAvailability from '@/components/dashboard/DataAvailability'
@@ -126,6 +127,7 @@ export default function DashboardPage() {
     <div className="dashboard-shell bg-base min-h-screen">
 
       <header ref={controlsRef} tabIndex={-1} aria-label="Dashboard controls" className="sticky top-0 z-50 bg-base border-b border-white/10 shadow-lg shadow-black/20">
+        <Ticker />
         <div className="px-[clamp(0.75rem,5vw,5rem)]">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
             <div className="flex items-center gap-2 min-w-0">
