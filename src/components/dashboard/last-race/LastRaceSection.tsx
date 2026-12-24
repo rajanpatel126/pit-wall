@@ -218,8 +218,8 @@ export default function LastRaceSection() {
 
       {/* Full classification — every driver */}
       {results.length > 0 && (
-        <RevealItem className="glass rounded-2xl border-t-2 border-t-accent overflow-hidden">
-          <div className="px-7 py-5 border-b border-white/[0.06]">
+        <RevealItem className="glass mx-auto w-full max-w-[44rem] rounded-2xl border-t-2 border-t-accent overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
             <div className="text-sm uppercase tracking-widest text-ink-muted">
               Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
             </div>

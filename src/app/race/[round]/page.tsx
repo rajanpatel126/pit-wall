@@ -155,7 +155,7 @@ function RaceDetailContent() {
               { label: 'Sprint', count: sprint.length, table: <RaceClassification race={{ ...race, Results: sprint }} sessionLabel="Sprint" /> },
               { label: 'Qualifying', count: qualifying.length, table: <QualifyingClassification race={race} results={qualifying} /> },
             ].map(({ label, count, table }) => count > 0 && (
-              <section key={label} className="glass rounded-2xl border-t-2 border-t-accent p-3 sm:p-5">
+              <section key={label} className="glass mx-auto max-w-[46rem] rounded-2xl border-t-2 border-t-accent p-3">
                 <h2 className="mb-4 flex flex-wrap items-baseline justify-between gap-2 font-semibold">
                   {label} classification
                   <span className="text-xs font-normal text-ink-muted">{count} {count === 1 ? 'entry' : 'entries'}</span>
