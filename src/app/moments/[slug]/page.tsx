@@ -6,6 +6,7 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import { getHistorySeason } from '@/lib/history'
 import { moments, prepareMoment } from '@/lib/race-moments'
 import Decision from './Decision'
+import MomentMetrics from './MomentMetrics'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -23,7 +24,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = moment.circuit + ' ' + moment.season + '. Make the call, then check the timing.'
   const url = '/moments/' + slug
   return {
-    metadataBase: new URL('https://pit-wall-three.vercel.app'),
     title, description, alternates: { canonical: url },
     openGraph: { title, description, url, type: 'article' },
     twitter: { card: 'summary_large_image', title, description },
@@ -47,6 +47,7 @@ export default async function MomentPage({ params }: Props) {
         <ThemeToggle />
       </header>
       <Decision moment={story} />
+      <MomentMetrics slug={slug} />
       <Link href="/" className="dashboard-link mt-6">Open your Pit Wall</Link>
     </main>
   )

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { recordMoment } from './MomentMetrics'
 import { ArrowRight, RotateCcw, Share2 } from 'lucide-react'
 import { constructorColour } from '@/lib/teams'
 import { teamText } from '@/lib/theme'
@@ -14,6 +15,7 @@ function seconds(ms: number) {
 function GapChart({ moment }: { moment: RaceMoment }) {
   const { lead, rival, gaps, after } = moment
   const [selected, setSelected] = useState(after)
+  const inspected = useRef(false)
   const maximum = Math.max(1, ...gaps.map(row => Math.abs(row.gapMs)))
   return (
     <section className="glass rounded-2xl p-4 sm:p-6" aria-labelledby="gap-title">
@@ -31,7 +33,11 @@ function GapChart({ moment }: { moment: RaceMoment }) {
           return (
             <button key={row.lap} type="button" aria-pressed={row.lap === selected.lap}
               aria-label={'Lap ' + row.lap + ', ' + (row.gapMs === 0 ? 'level' : first.name + ' ahead by ' + gap)}
-              onClick={() => setSelected(row)}
+              onClick={() => {
+                setSelected(row)
+                if (!inspected.current) recordMoment(moment.slug, 'evidence_opened', 'lap')
+                inspected.current = true
+              }}
               className="grid min-h-10 w-full grid-cols-[3rem_1fr_1fr] items-center gap-2 rounded-md text-sm tabular-nums hover:bg-surface-raised aria-pressed:bg-surface-raised">
               <span className="font-mono text-ink-secondary">{row.lap}</span>
               <span className="col-span-2 grid grid-cols-2 divide-x divide-border">
@@ -63,17 +69,31 @@ function GapChart({ moment }: { moment: RaceMoment }) {
 
 export default function Decision({ moment }: { moment: RaceMoment }) {
   const [choice, setChoice] = useState<string | null>(null)
+  const revealed = useRef(false)
+  const decided = useRef(false)
   const [shareMessage, setShareMessage] = useState('')
   const { lead, rival, before, after } = moment
   const url = '/moments/' + moment.slug
 
+  function reveal(label: string) {
+    setChoice(label)
+    if (label && !decided.current) {
+      recordMoment(moment.slug, 'decision_made', label)
+      decided.current = true
+    }
+    if (!revealed.current) recordMoment(moment.slug, 'outcome_view', label ? 'choice' : 'skip')
+    revealed.current = true
+  }
+
   async function share() {
-    const link = new URL(url, window.location.origin).href
+    const link = new URL(url + '?via=share', window.location.origin).href
     try {
       if (navigator.share) {
         await navigator.share({ title: moment.question, url: link })
+        recordMoment(moment.slug, 'share_completed', 'native')
       } else {
         await navigator.clipboard.writeText(link)
+        recordMoment(moment.slug, 'share_completed', 'copy')
         setShareMessage('Link copied')
       }
     } catch (error) {
@@ -101,12 +121,12 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
         {choice === null ? (
           <div className="mt-6 grid grid-cols-2 gap-3">
             {moment.choices.map((label, index) => (
-              <button key={label} type="button" onClick={() => setChoice(label)}
+              <button key={label} type="button" onClick={() => reveal(label)}
                 className={'min-h-12 rounded-xl px-3 py-2 font-bold ' + (index === 0 ? 'bg-brand text-brand-ink' : 'border border-border bg-surface-raised')}>
                 {label}
               </button>
             ))}
-            <button type="button" onClick={() => setChoice('')} className="col-span-2 justify-self-center text-sm text-ink-muted underline underline-offset-4">Skip to the outcome</button>
+            <button type="button" onClick={() => reveal('')} className="col-span-2 justify-self-center text-sm text-ink-muted underline underline-offset-4">Skip to the outcome</button>
           </div>
         ) : (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">

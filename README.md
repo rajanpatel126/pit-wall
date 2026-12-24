@@ -8,6 +8,16 @@ The briefing, selected race weekends, and race detail pages use photos from `pub
 
 See the [Pit Wall playbook](PIT_WALL_PLAYBOOK.md) for the two-host race analysis format, publishing workflow and measurement plan.
 
+## Race decisions
+
+The [Silverstone decision](/moments/silverstone-2024-lap-38) is public and requires no profile. The page is prerendered from a reviewed OpenF1 snapshot in `src/lib/race-moments.ts` and validated against the archived race and car numbers at build time. It makes no live telemetry requests. Add new moments only after reviewing the raw lap starts, pit records, stints and commentary. The public link and social preview omit the viewer's choice.
+
+### Optional launch measurement
+
+Enable [Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart) and [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) in the project before setting `NEXT_PUBLIC_MOMENT_METRICS` and rebuilding. The default is off. Use `basic` for page views and performance, or `events` for the additional [custom events](https://vercel.com/docs/analytics/custom-events) on supported plans. Only public moment pages load these integrations. The URL filter keeps the path and removes query strings and fragments. No browser identifier is added by Pit Wall.
+
+For a creator post use a link such as `/moments/silverstone-2024-lap-38?via=youtube&host=strategist`. Supported channels are `youtube`, `instagram`, `tiktok`, `x`, `threads`, `linkedin` and `share`. Hosts are `strategist`, `reality` and `joint`. Other values are discarded. In events mode, confirm `moment_view`, `decision_made`, `outcome_view`, `evidence_opened` and `share_completed` in the analytics dashboard. A share is counted only after native sharing or copying succeeds. These events describe interactions, not unique fans or cross-weekend retention.
+
 ## Getting started
 
 Use Node.js 24 LTS and npm. The lockfile pins the dependency tree for reproducible installs.

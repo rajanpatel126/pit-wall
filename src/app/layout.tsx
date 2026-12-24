@@ -9,6 +9,7 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://pit-wall-three.vercel.app'),
   title: 'The Pit Wall · Formula 1',
   description: 'Your personal Formula 1 dashboard.',
 }
