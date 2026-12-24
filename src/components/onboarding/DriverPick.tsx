@@ -65,6 +65,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
                 whileHover={{ y: -5 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => setSelected(driver.code)}
+                aria-pressed={isSelected}
                 onMouseEnter={() => setHovered(driver.code)}
                 onMouseLeave={() => setHovered(null)}
                 className="group relative h-44 rounded-xl overflow-hidden text-left cursor-pointer"

@@ -1,13 +1,14 @@
 'use client'
 
 import { AnimatePresence } from 'framer-motion'
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePitWallStore } from '@/lib/store'
 import { useHydrated } from '@/lib/use-hydrated'
 import LogoScreen from './LogoScreen'
 import NameEntry from './NameEntry'
 import DriverPick from './DriverPick'
+import { inviteFromFragment } from '@/lib/league-invite'
 
 type Step = 'logo' | 'name' | 'driver'
 
@@ -17,20 +18,17 @@ export default function OnboardingFlow() {
   const [step, setStep] = useState<Step>('logo')
   const mounted = useHydrated()
   const [isCompleting, setIsCompleting] = useState(false)
-
-  useEffect(() => {
-    // Only trigger logo splash for genuine return visits, not mid-flow completion
-    if (mounted && onboardingComplete && !isCompleting) {
-      const timer = setTimeout(() => router.push('/dashboard'), 1800)
-      return () => clearTimeout(timer)
-    }
-  }, [mounted, onboardingComplete, isCompleting, router])
+  const openDashboard = useCallback(() => {
+    const invite = inviteFromFragment(window.location.hash)
+    if (invite) router.replace(`/dashboard#invite=${invite}`)
+    else router.push('/dashboard')
+  }, [router])
 
   if (!mounted) return null
 
   // Return visitor: show logo splash then redirect
   if (onboardingComplete && !isCompleting) {
-    return <LogoScreen onComplete={() => router.push('/dashboard')} />
+    return <LogoScreen onComplete={openDashboard} />
   }
 
   const handleLogoComplete = () => setStep('name')
@@ -44,7 +42,7 @@ export default function OnboardingFlow() {
     setIsCompleting(true)
     setDriver(code, teamId)
     completeOnboarding()
-    router.push('/dashboard')
+    openDashboard()
   }
 
   return (

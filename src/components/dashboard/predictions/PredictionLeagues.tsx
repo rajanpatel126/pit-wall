@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { Copy, Trophy, Users } from 'lucide-react'
+import { Copy, Link2, Trophy, Users } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
 import { fetchJson } from '@/lib/api-client'
 import { useSeason } from '@/lib/use-season'
+import { inviteFromFragment, leagueInvitePath } from '@/lib/league-invite'
 import type { LeagueDetail, LeagueSummary, LeagueRound, Podium } from '@/lib/league-types'
 
 interface LeagueListResponse { configured: boolean; local?: boolean; leagues: LeagueSummary[] }
@@ -68,15 +69,24 @@ function LeagueView({ detail, invite, onInvite, onSaved }: { detail: LeagueDetai
     try { const result = await sendAction({ action: 'invite', leagueId: league.id }); if (result.invite) onInvite(result.invite); setMessage('New invitation generated.') } catch (error) { setMessage(error instanceof Error ? error.message : 'Invitation unavailable') } finally { setRotating(false) }
   }
 
+  async function copyInvite(mode: 'code' | 'link') {
+    if (!invite) return
+    try {
+      const value = mode === 'link' ? new URL(leagueInvitePath(invite), window.location.origin).href : invite
+      await navigator.clipboard.writeText(value)
+      setMessage(mode === 'link' ? 'Invitation link copied.' : 'Invite copied.')
+    } catch { setMessage('Select and copy the invite code.') }
+  }
+
   return (
     <div className="mt-6 space-y-5">
-      <div className="flex flex-wrap justify-between items-start gap-3"><div><h3 className="flex items-center gap-2 text-xl font-bold text-white"><Users size={20} aria-hidden="true" />{league.name}</h3><p className="mt-1 text-sm text-white/60">{league.season} · {members.length} member{members.length === 1 ? '' : 's'} · {league.displayName}</p></div>{league.owner && <button disabled={rotating} type="button" onClick={newInvite} className="px-3 py-2 rounded-lg border border-white/15 text-sm text-white">{rotating ? 'Generating…' : 'Generate new invite'}</button>}</div>
+      <div className="flex flex-wrap justify-between items-start gap-3"><div className="min-w-0"><h3 className="flex items-center gap-2 text-xl font-bold text-white"><Users size={20} aria-hidden="true" className="shrink-0" /><span className="min-w-0 break-words">{league.name}</span></h3><p className="mt-1 text-sm text-white/60 break-words">{league.season} · {members.length} member{members.length === 1 ? '' : 's'} · {league.displayName}</p></div>{league.owner && <button disabled={rotating} type="button" onClick={newInvite} className="px-3 py-2 rounded-lg border border-white/15 text-sm text-white">{rotating ? 'Generating…' : 'Generate new invite'}</button>}</div>
       {league.owner && <p className="text-xs text-white/60">Generating a new invite invalidates previous invite codes. Existing members retain access.</p>}
-      {invite && <div className="flex flex-wrap items-center gap-3 bg-white/5 border border-white/15 p-3 rounded-lg"><code className="text-sm text-white break-all">{invite}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(invite); setMessage('Invite copied.') } catch { setMessage('Select and copy the invite code.') } }} className="flex gap-2 items-center text-sm text-accent"><Copy size={15} aria-hidden="true" />Copy invite</button></div>}
+      {invite && <div className="flex flex-wrap items-center gap-3 bg-white/5 border border-white/15 p-3 rounded-lg"><code className="text-sm text-white break-all">{invite}</code><button type="button" onClick={() => void copyInvite('code')} className="flex gap-2 items-center text-sm text-accent"><Copy size={15} aria-hidden="true" />Copy invite</button><button type="button" onClick={() => void copyInvite('link')} className="flex gap-2 items-center text-sm text-accent"><Link2 size={15} aria-hidden="true" />Copy invitation link</button></div>}
       {message && <p role="status" className="text-sm text-white/65">{message}</p>}
       {!round ? <p className="text-white/65">The season schedule is not available yet.</p> : <><div className="flex flex-col gap-1"><label htmlFor="prediction-round" className="text-sm text-white/65">Race</label><select id="prediction-round" value={round.round} onChange={event => setRoundNumber(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{rounds.map(item => <option key={item.round} value={item.round}>Round {item.round} — {item.name}{item.locked ? ' (locked)' : ''}</option>)}</select></div><PickForm key={`${league.id}-${round.round}`} detail={detail} round={round} onSaved={onSaved} /></>}
-      <div className="rounded-xl overflow-hidden border border-white/10"><div className="flex gap-2 items-center p-4 border-b border-white/10"><Trophy size={18} className="text-accent" aria-hidden="true" /><h3 className="font-bold text-white">League leaderboard</h3></div><table className="w-full text-left text-sm"><thead className="text-white/60 bg-white/5"><tr><th className="p-3">Member</th><th className="p-3">Scored races</th><th className="p-3">Points</th></tr></thead><tbody className="divide-y divide-white/10">{leaderboard.map(member => <tr key={member.id}><td className="p-3">{member.displayName}{member.id === league.memberId ? ' (you)' : ''}</td><td className="p-3 tabular-nums">{member.scoredPicks}</td><td className="p-3 font-bold tabular-nums">{member.scoredPicks ? member.points : '—'}</td></tr>)}</tbody></table><p className="text-xs text-white/60 p-3">Exact podium position = 3 points. Correct driver in another podium position = 1 point. {detail.scoringAvailable ? 'Scores use published official results.' : 'Some race results are temporarily unavailable.'}</p></div>
-      {round && <div className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold text-white">Round predictions</h3>{round.locked ? revealed.length ? <ul className="mt-3 space-y-2">{revealed.map(pick => <li key={pick.memberId} className="text-sm text-white/70 flex justify-between gap-2"><span>{members.find(member => member.id === pick.memberId)?.displayName}</span><span className="font-mono">{pick.podium.join(' · ')}</span></li>)}</ul> : <p className="text-sm text-white/60 mt-2">Nobody has submitted a prediction.</p> : <p className="text-sm text-white/60 mt-2">Other members&apos; picks are revealed after the race deadline.</p>}</div>}
+      <div className="rounded-xl overflow-hidden border border-white/10"><div className="flex gap-2 items-center p-4 border-b border-white/10"><Trophy size={18} className="text-accent" aria-hidden="true" /><h3 className="font-bold text-white">League leaderboard</h3></div><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="League standings"><table className="w-full min-w-[320px] text-left text-sm"><thead className="text-white/60 bg-white/5"><tr><th scope="col" className="p-3">Member</th><th scope="col" className="p-3">Scored races</th><th scope="col" className="p-3">Points</th></tr></thead><tbody className="divide-y divide-white/10">{leaderboard.map(member => <tr key={member.id}><td className="p-3 max-w-56 break-words">{member.displayName}{member.id === league.memberId ? ' (you)' : ''}</td><td className="p-3 tabular-nums">{member.scoredPicks}</td><td className="p-3 font-bold tabular-nums">{member.scoredPicks ? member.points : '—'}</td></tr>)}</tbody></table></div><p className="text-xs text-white/60 p-3">Exact podium position = 3 points. Correct driver in another podium position = 1 point. {detail.scoringAvailable ? 'Scores use published official results.' : 'Some race results are temporarily unavailable.'}</p></div>
+      {round && <div className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold text-white">Round predictions</h3>{round.locked ? revealed.length ? <ul className="mt-3 space-y-2">{revealed.map(pick => <li key={pick.memberId} className="text-sm text-white/70 flex flex-wrap justify-between gap-2"><span className="min-w-0 break-words">{members.find(member => member.id === pick.memberId)?.displayName}</span><span className="font-mono shrink-0">{pick.podium.join(' · ')}</span></li>)}</ul> : <p className="text-sm text-white/60 mt-2">Nobody has submitted a prediction.</p> : <p className="text-sm text-white/60 mt-2">Other members&apos; picks are revealed after the race deadline.</p>}</div>}
     </div>
   )
 }
@@ -84,11 +94,13 @@ function LeagueView({ detail, invite, onInvite, onSaved }: { detail: LeagueDetai
 export default function PredictionLeagues() {
   const { current, season } = useSeason()
   const { userName } = usePitWallStore()
-  const [opened, setOpened] = useState(false)
+  const [initialInvite] = useState(() => typeof window === 'undefined' ? null : inviteFromFragment(window.location.hash))
+  const [invitationPending, setInvitationPending] = useState(Boolean(initialInvite))
+  const [opened, setOpened] = useState(Boolean(initialInvite))
   const [selection, setSelection] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [displayName, setDisplayName] = useState(userName)
-  const [inviteInput, setInviteInput] = useState('')
+  const [inviteInput, setInviteInput] = useState(initialInvite ?? '')
   const [leagueSeasonChoice, setLeagueSeason] = useState<number | null>(null)
   const leagueSeason = leagueSeasonChoice !== null && leagueSeasonChoice >= current && leagueSeasonChoice <= current + 1 ? leagueSeasonChoice : Math.max(current, season)
   const [invite, setInvite] = useState<{ leagueId: string; code: string } | null>(null)
@@ -99,12 +111,19 @@ export default function PredictionLeagues() {
   const leagueId = leagues.find(league => league.id === selection)?.id ?? leagues[0]?.id
   const { data: leagueResponse, error: detailError, isLoading: detailLoading, mutate: refresh } = useSWR(leagueId ? `/api/leagues?league=${encodeURIComponent(leagueId)}` : null, fetchJson<LeagueDetailResponse>, { refreshInterval: 60_000 })
 
+  useEffect(() => {
+    if (!initialInvite || inviteFromFragment(window.location.hash) !== initialInvite) return
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#predictions`)
+    document.getElementById('predictions')?.scrollIntoView({ block: 'start' })
+  }, [initialInvite])
+
   async function perform(action: 'create' | 'join') {
     setPending(true)
     setMessage('')
     try {
       const result = await sendAction(action === 'create' ? { action, name, displayName, season: leagueSeason } : { action, invite: inviteInput, displayName })
       if (result.leagueId) { setSelection(result.leagueId); if (result.invite) setInvite({ leagueId: result.leagueId, code: result.invite }) }
+      if (action === 'join') { setInvitationPending(false); setInviteInput('') }
       setMessage(action === 'create' ? 'League created.' : 'League joined.')
       await mutate()
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Request failed') } finally { setPending(false) }
@@ -115,12 +134,12 @@ export default function PredictionLeagues() {
       <div className="flex flex-wrap items-start gap-3 justify-between"><div><h2 id="predictions-title" className="text-2xl font-bold text-white">Prediction leagues</h2><p className="text-sm text-white/60 mt-1">Predict the podium with friends in private season-long leagues.</p></div>{!opened && <button type="button" onClick={() => setOpened(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Open predictions</button>}</div>
       {opened && (isLoading ? <p role="status" className="mt-5 text-white/65">Loading leagues…</p> : error ? <p role="status" className="mt-5 text-white/65">Leagues are temporarily unavailable.</p> : !data?.configured ? <p role="status" className="mt-5 text-white/65">Private leagues are unavailable until shared database storage is configured.</p> : <>
         {data.local && <p className="mt-4 text-xs text-white/65">Local leagues are stored on this computer. Shared online leagues require a hosted PostgreSQL database.</p>}
-        {leagues.length > 0 && <label className="flex flex-col gap-1 mt-5 text-sm text-white/65">Your leagues<select value={leagueId} onChange={event => setSelection(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{leagues.map(league => <option key={league.id} value={league.id}>{league.name} · {league.season}</option>)}</select></label>}
+        {leagues.length > 0 && <label className="flex flex-col gap-1 mt-5 text-sm text-white/65">Your leagues<select aria-label="Your leagues" value={leagueId} onChange={event => setSelection(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{leagues.map(league => <option key={league.id} value={league.id}>{league.name} · {league.season}</option>)}</select></label>}
         {detailLoading && <p role="status" className="mt-5 text-white/65">Loading league…</p>}
         {detailError && <p role="status" className="mt-5 text-white/65">League details temporarily unavailable.</p>}
         {leagueResponse?.detail && <LeagueView key={leagueResponse.detail.league.id} detail={leagueResponse.detail} invite={invite?.leagueId === leagueId ? invite.code : null} onInvite={code => setInvite({ leagueId: leagueResponse.detail.league.id, code })} onSaved={refresh} />}
-        <details open={leagues.length === 0 ? true : undefined} className="mt-6 rounded-xl border border-white/10 p-4"><summary className="font-bold cursor-pointer text-white">Create or join a league</summary><label className="flex flex-col gap-1 text-sm text-white/65 mt-4">Your display name<input value={displayName} maxLength={40} onChange={event => setDisplayName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" /></label><div className="grid md:grid-cols-2 gap-4 mt-4">
-          <form className="space-y-3" onSubmit={event => { event.preventDefault(); void perform('create') }}><label className="flex flex-col gap-1 text-sm text-white/65">League name<input value={name} maxLength={60} onChange={event => setName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" required /></label><label className="flex flex-col gap-1 text-sm text-white/65">Season<select value={leagueSeason} onChange={event => setLeagueSeason(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white"><option value={current}>{current}</option><option value={current + 1}>{current + 1}</option></select></label><button type="submit" disabled={pending || !name.trim() || !displayName.trim()} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent disabled:opacity-40">Create league</button></form>
+        <details open={leagues.length === 0 || invitationPending ? true : undefined} className="mt-6 rounded-xl border border-white/10 p-4"><summary className="font-bold cursor-pointer text-white">Create or join a league</summary>{invitationPending && <p className="text-sm text-white/65 mt-3">Your invitation code is ready. Enter a display name and choose Join league.</p>}<label className="flex flex-col gap-1 text-sm text-white/65 mt-4">Your display name<input value={displayName} maxLength={40} onChange={event => setDisplayName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" /></label><div className="grid md:grid-cols-2 gap-4 mt-4">
+          <form className="space-y-3" onSubmit={event => { event.preventDefault(); void perform('create') }}><label className="flex flex-col gap-1 text-sm text-white/65">League name<input value={name} maxLength={60} onChange={event => setName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" required /></label><label className="flex flex-col gap-1 text-sm text-white/65">Season<select aria-label="League season" value={leagueSeason} onChange={event => setLeagueSeason(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white"><option value={current}>{current}</option><option value={current + 1}>{current + 1}</option></select></label><button type="submit" disabled={pending || !name.trim() || !displayName.trim()} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent disabled:opacity-40">Create league</button></form>
           <form className="space-y-3" onSubmit={event => { event.preventDefault(); void perform('join') }}><label className="flex flex-col gap-1 text-sm text-white/65">Invitation code<input value={inviteInput} maxLength={22} onChange={event => setInviteInput(event.target.value)} autoComplete="off" className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" required /></label><button type="submit" disabled={pending || !inviteInput.trim() || !displayName.trim()} className="px-4 py-2 rounded-lg border border-white/20 text-white disabled:opacity-40">Join league</button></form>
         </div>{message && <p role="status" className="text-sm text-white/65 mt-4">{message}</p>}<p className="text-xs text-white/55 mt-4">Your league membership is linked to this browser. Keep its session cookie to retain access.</p></details>
       </>)}

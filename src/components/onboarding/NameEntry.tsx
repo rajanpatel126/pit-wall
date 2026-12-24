@@ -75,6 +75,7 @@ export default function NameEntry({ onComplete }: NameEntryProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
+            aria-label="Your name"
             maxLength={24}
             autoFocus
             className="w-full px-6 py-4 text-xl text-white outline-none rounded-lg bg-white/[0.06] border border-white/[0.12] font-cb caret-[#E30118] transition-colors focus:border-[#E30118]/50"

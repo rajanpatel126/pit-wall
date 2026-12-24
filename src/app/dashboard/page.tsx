@@ -14,6 +14,7 @@ import StatStrip from '@/components/dashboard/StatStrip'
 import HeroName from '@/components/dashboard/HeroName'
 import DataAvailability from '@/components/dashboard/DataAvailability'
 import { hasHistorySeason, historySource } from '@/lib/history-source'
+import { inviteFromFragment, leagueInvitePath } from '@/lib/league-invite'
 
 // Below-the-fold sections are code-split so the hero paints on a small bundle.
 const SectionFallback = () => (
@@ -76,7 +77,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (mounted && !onboardingComplete) router.replace('/')
+      if (mounted && !onboardingComplete) {
+        const invite = inviteFromFragment(window.location.hash)
+        router.replace(invite ? leagueInvitePath(invite) : '/')
+      }
     }, 200)
     return () => clearTimeout(timer)
   }, [mounted, onboardingComplete, router])
