@@ -32,11 +32,10 @@ export async function GET() {
       signal: AbortSignal.timeout(10_000),
       redirect: 'error',
     })
-    if (!res.ok) {
-      return NextResponse.json({ items: [], source: 'Motorsport.com' }, { status: 200 })
-    }
+    if (!res.ok) throw new Error('News feed unavailable')
 
     const xml = await readBoundedText(res, 2 * 1024 * 1024)
+    if (!/<rss[\s>]/i.test(xml) || !/<channel[\s>]/i.test(xml)) throw new Error('Invalid news feed')
     const blocks = xml
       .split(/<item[\s>]/i)
       .slice(1)
@@ -57,8 +56,8 @@ export async function GET() {
       })
       .filter(i => i.title && i.link)
 
-    return NextResponse.json({ items, source: 'Motorsport.com' })
+    return NextResponse.json({ items, source: 'Motorsport.com' }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } })
   } catch {
-    return NextResponse.json({ items: [], source: 'Motorsport.com' }, { status: 200 })
+    return NextResponse.json({ error: 'News feed temporarily unavailable' }, { status: 502 })
   }
 }

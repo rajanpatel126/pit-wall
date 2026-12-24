@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import './globals.css'
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
+import DataProvider from '@/components/DataProvider'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={cn("h-full", kindAvenue.variable, costaBrisaScript.variable, costaBrisaSans.variable, "font-sans", geist.variable)}
     >
-      <body className="min-h-full antialiased" suppressHydrationWarning>{children}</body>
+      <body className="min-h-full antialiased" suppressHydrationWarning><DataProvider>{children}</DataProvider></body>
     </html>
   )
 }

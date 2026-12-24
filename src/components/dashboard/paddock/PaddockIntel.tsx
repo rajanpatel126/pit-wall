@@ -103,7 +103,7 @@ function NewsCard({ item, source, accentColour, mine, featured, className }: New
 
 export default function PaddockIntel() {
   const { accentColour, driverCode } = usePitWallStore()
-  const { data, isLoading } = useSWR('/api/intel', fetchJson<NewsResponse>, { refreshInterval: 600000 })
+  const { data, isLoading, error, isValidating, mutate } = useSWR('/api/intel', fetchJson<NewsResponse>, { refreshInterval: 600000 })
 
   const items = (data?.items ?? []).slice(0, 9)
   const source: string = data?.source ?? 'Motorsport.com'
@@ -140,10 +140,11 @@ export default function PaddockIntel() {
             </span>
           </div>
           <span className="text-xs tracking-[0.2em] uppercase text-white/40 font-cb">
-            Live from {source}
+            Headlines from {source}
           </span>
         </div>
       </RevealItem>
+      {error && <p role="status" className="text-sm text-white/65 flex flex-wrap items-center gap-3">News updates are temporarily unavailable. <button type="button" onClick={() => void mutate()} disabled={isValidating} className="text-accent underline underline-offset-4 disabled:opacity-60">{isValidating ? 'Retrying…' : 'Retry news'}</button></p>}
 
       {isLoading ? (
         <RevealItem className="glass rounded-2xl p-12 text-center text-white/30 font-cb">
@@ -151,7 +152,7 @@ export default function PaddockIntel() {
         </RevealItem>
       ) : items.length === 0 ? (
         <RevealItem className="glass rounded-2xl p-12 text-center text-white/30 font-cb">
-          No headlines available right now.
+          {error ? 'Waiting for the news feed.' : 'No headlines available right now.'}
         </RevealItem>
       ) : (
         <RevealItem>

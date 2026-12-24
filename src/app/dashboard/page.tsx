@@ -12,6 +12,7 @@ import { useHydrated } from '@/lib/use-hydrated'
 import Ticker from '@/components/dashboard/Ticker'
 import StatStrip from '@/components/dashboard/StatStrip'
 import HeroName from '@/components/dashboard/HeroName'
+import DataAvailability from '@/components/dashboard/DataAvailability'
 
 // Below-the-fold sections are code-split so the hero paints on a small bundle.
 const SectionFallback = () => (
@@ -46,7 +47,7 @@ const NAV_LINKS = [
 
 export default function DashboardPage() {
   const router = useRouter()
-  const { season, current, automatic, selected, select } = useSeason()
+  const { season, current, automatic, selected, select, statisticsSeason, upcoming } = useSeason()
   const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
   const mounted = useHydrated()
 
@@ -114,40 +115,32 @@ export default function DashboardPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.15 }}
-          className="relative z-[1] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+          className="relative z-[1] flex flex-col gap-4"
         >
           {/* Live label — desktop only (mobile relies on the ticker) */}
-          <div className="hidden lg:flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
-            <span className="text-white/45 font-cb text-xs tracking-[0.3em] uppercase whitespace-nowrap">
-              Season · F1 {season}
-            </span>
-          </div>
-
-          {/* Mobile identity row: pill (left) + edit (right), full width so nothing clips */}
-          <div className="flex items-center justify-between gap-3 lg:hidden">
-            {driverPill}
-            {editButton}
-          </div>
-
-          {/* Nav (horizontal scroll on mobile) + (desktop) driver chip */}
-          <div className="flex items-center gap-6 min-w-0">
-            <nav className="flex gap-5 overflow-x-auto whitespace-nowrap -mx-1 px-1 lg:overflow-visible lg:mx-0 lg:px-0">
-              {NAV_LINKS.map(link => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="flex-none text-white/55 hover:text-accent transition-colors font-cb text-sm tracking-[0.2em] uppercase no-underline"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-            <div className="hidden lg:flex items-center gap-3 flex-none">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
+              <span className="text-white/55 font-cb text-xs tracking-[0.2em] uppercase whitespace-nowrap">Season · F1 {season}</span>
+            </div>
+            <div className="flex items-center flex-wrap gap-3">
               {driverPill}
               {editButton}
             </div>
           </div>
+
+          {/* All dashboard destinations remain reachable on narrow screens. */}
+          <nav aria-label="Dashboard sections" className="flex gap-5 overflow-x-auto whitespace-nowrap -mx-1 px-1 py-2 min-w-0">
+              {NAV_LINKS.map(link => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="flex-none text-white/65 hover:text-accent transition-colors font-cb text-sm tracking-[0.13em] uppercase no-underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+                >
+                  {link.label}
+                </a>
+              ))}
+          </nav>
         </motion.div>
 
         {/* Big name — typewriter, plays once ever */}
@@ -156,7 +149,8 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <div className="flex items-center justify-end gap-3 px-[clamp(1.25rem,5vw,5rem)] py-3 border-b border-white/10">
+      <div className="flex flex-wrap items-center justify-end gap-3 px-[clamp(1.25rem,5vw,5rem)] py-3 border-b border-white/10">
+        {upcoming && <p className="text-sm text-white/65 mr-auto" role="status">{season} preseason · Completed statistics from {statisticsSeason}</p>}
         <label htmlFor="season-select" className="text-sm text-white/65 font-cb">Season</label>
         <select id="season-select" value={selected ?? 'auto'} onChange={event => select(event.target.value === 'auto' ? null : Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white">
           <option value="auto">Automatic ({automatic})</option>
@@ -169,6 +163,7 @@ export default function DashboardPage() {
 
       {/* Scrollable sections */}
       <main className="max-w-[90rem] mx-auto flex flex-col py-[clamp(2rem,5vw,4rem)] px-[clamp(1.25rem,5vw,5rem)] gap-[clamp(3rem,8vw,6rem)]">
+        <DataAvailability />
         <section id="overview"><OverviewSection /></section>
         <section id="live"><LiveRaceCentre /></section>
         <section id="driver" className="space-y-6"><DriverSpotlight /><TeammateBattle /></section>

@@ -1,6 +1,9 @@
 'use client'
 
 import useSWR from 'swr'
+import { useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
+import { Pause, Play } from 'lucide-react'
 
 import { constructorColour } from '@/lib/teams'
 
@@ -12,6 +15,8 @@ import type { StandingsResponse } from '@/types/jolpica'
 export default function Ticker() {
   const { season, upcoming } = useStatisticsSeason()
   const { data } = useSWR(seasonUrl('/api/standings', season), fetchJson<StandingsResponse>, { refreshInterval: 600000 })
+  const [paused, setPaused] = useState(false)
+  const reduce = useReducedMotion()
 
   const drivers = data?.drivers ?? []
 
@@ -26,7 +31,8 @@ export default function Ticker() {
     )
   }
 
-  const items = [...drivers, ...drivers] // duplicate for seamless loop
+  const still = paused || reduce
+  const items = still ? drivers : [...drivers, ...drivers]
 
   return (
     <div className="h-8 overflow-hidden relative flex items-center bg-[#141414] border-b border-white/[0.06]">
@@ -39,15 +45,16 @@ export default function Ticker() {
       </div>
 
       {/* Scrolling items */}
-      <div className="flex-1 overflow-hidden">
-        <div className="ticker-track flex items-center gap-0">
+      <div className={`flex-1 min-w-0 ${still ? 'overflow-x-auto' : 'overflow-hidden'}`} tabIndex={still ? 0 : undefined} aria-label="Driver standings ticker">
+        <div className={`${still ? '' : 'ticker-track'} flex w-max items-center gap-0`}>
           {items.map((d, i: number) => {
             const teamColour = constructorColour(d.Constructors?.[0]?.constructorId)
 
             return (
               <div
                 key={`${d.Driver?.code}-${i}`}
-                className="flex items-center gap-2 px-4 border-r border-white/[0.06]"
+                className="flex flex-none items-center gap-2 px-4 border-r border-white/[0.06]"
+                aria-hidden={!still && i >= drivers.length ? true : undefined}
               >
                 <span className="text-[10px] font-bold w-4 text-right text-white/35 font-cb">
                   P{d.position}
@@ -63,6 +70,7 @@ export default function Ticker() {
           })}
         </div>
       </div>
+      {!reduce && <button type="button" aria-label={paused ? 'Resume standings ticker' : 'Pause standings ticker'} onClick={() => setPaused(value => !value)} className="flex-none px-3 h-full text-white/65 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent" title={paused ? 'Resume ticker' : 'Pause ticker'}>{paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}</button>}
     </div>
   )
 }
