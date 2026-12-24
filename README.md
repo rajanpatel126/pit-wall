@@ -6,6 +6,8 @@ The weekend briefing shows the next Grand Prix, its published session times in t
 
 The briefing, selected race weekends, and race detail pages use photos from `public/images/circuits/`. The manifest in `src/lib/circuit-photos.json` maps each circuit ID to its WebP, JPEG or AVIF file, crop position, alt text and source. The UI links to the publisher or displays the photographer and license where available. Verify reuse rights before publishing replacement photos.
 
+See the [Pit Wall playbook](PIT_WALL_PLAYBOOK.md) for the two-host race analysis format, publishing workflow and measurement plan.
+
 ## Getting started
 
 Use Node.js 24 LTS and npm. The lockfile pins the dependency tree for reproducible installs.
