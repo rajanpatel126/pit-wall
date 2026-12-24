@@ -47,6 +47,7 @@ export interface JolpicaRace {
   raceName: string
   Circuit: JolpicaCircuit
   date: string
+  localDate?: string
   weekendStart?: string
   weekendFormat?: 'standard' | 'sprint'
   time?: string
@@ -86,12 +87,13 @@ export interface JolpicaQualifyingRace extends JolpicaRace {
   QualifyingResults: { position: string; Driver: JolpicaDriver; Constructor: JolpicaConstructor }[]
 }
 
-export interface ScheduleResponse { season: number; races: JolpicaRace[]; source: 'jolpica' | 'published-calendar' }
+export interface ScheduleResponse { season: number; races: JolpicaRace[]; source: 'jolpica' | 'published-calendar' | 'jolpica-with-published-times' }
 export interface StandingsResponse { season: number; drivers: JolpicaDriverStanding[]; constructors: JolpicaConstructorStanding[]; driversUnavailable?: boolean; constructorsUnavailable?: boolean }
 
 export interface JolpicaResponse {
   MRData: {
     total: string
+    offset?: string
     RaceTable?: { Races: (JolpicaRaceResult & JolpicaQualifyingRace)[] }
     StandingsTable?: { StandingsLists: { DriverStandings?: JolpicaDriverStanding[]; ConstructorStandings?: JolpicaConstructorStanding[] }[] }
   }

@@ -11,6 +11,7 @@ import { seasonUrl } from '@/lib/season'
 import type { ScheduleResponse } from '@/types/jolpica'
 import { raceDayPassed, formatRaceDate } from '@/lib/race-time'
 import CalendarExport from './CalendarExport'
+import { useWeekendSelection } from '@/lib/use-weekend-selection'
 
 const COUNTRY_FLAGS: Record<string, string> = {
   Australia: '🇦🇺', China: '🇨🇳', Japan: '🇯🇵', Bahrain: '🇧🇭',
@@ -24,6 +25,7 @@ const COUNTRY_FLAGS: Record<string, string> = {
 
 export default function CalendarSection() {
   const { season } = useSeason()
+  const setSelection = useWeekendSelection(state => state.setSelection)
   const { data, isLoading, error } = useSWR(seasonUrl('/api/schedule', season), fetchJson<ScheduleResponse>, { refreshInterval: 600000 })
 
   const races = data?.races ?? []
@@ -67,7 +69,8 @@ export default function CalendarSection() {
         </div>
       </RevealItem>
       <CalendarExport season={season} />
-      {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published 2027 calendar and confirmed race, qualifying and sprint starts. Other sessions are pending provider updates.</p>}
+      {data?.source === 'published-calendar' && <p className="text-xs text-white/60">Published FIA 2027 calendar and session timetable. Start times may change.</p>}
+      {data?.source === 'jolpica-with-published-times' && <p className="text-xs text-white/60">Jolpica calendar with matching FIA timetable information. Start times may change.</p>}
 
       {isLoading ? (
         <div className="flex gap-4 overflow-hidden">
@@ -134,8 +137,9 @@ export default function CalendarSection() {
 
                   {/* Date */}
                   <div className={`text-sm mt-3 font-medium tnum font-cb ${isNext ? 'text-accent' : 'text-white/45'}`}>
-                    {formatRaceDate(r.date)}
+                    {formatRaceDate(r.localDate ?? r.date)}
                   </div>
+                  <a href="#weekend-hub" onClick={() => setSelection({ season, round: r.round })} className="mt-3 text-xs text-white/75 hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">View weekend<span className="sr-only"> for {r.raceName}</span></a>
 
                   {isNext && (
                     <div

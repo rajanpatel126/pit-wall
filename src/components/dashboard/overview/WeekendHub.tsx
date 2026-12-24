@@ -7,8 +7,11 @@ import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
 import { formatRaceDate, nextWeekendSession, raceDayPassed, sessionStatus, weekendSessions } from '@/lib/race-time'
 import { constructorColour } from '@/lib/teams'
+import { useWeekendSelection } from '@/lib/use-weekend-selection'
+import RaceClassification from '@/components/dashboard/last-race/RaceClassification'
 import type { JolpicaRaceResult, ScheduleResponse } from '@/types/jolpica'
 import Countdown from './Countdown'
+import CircuitCard from './CircuitCard'
 
 interface RaceResultResponse {
   season: number
@@ -21,8 +24,9 @@ interface Props {
 }
 
 export default function WeekendHub({ schedule }: Props) {
-  const [selection, setSelection] = useState<{ season: number; round: string } | null>(null)
+  const { selection, setSelection } = useWeekendSelection()
   const [utc, setUtc] = useState(false)
+  const [showCircuit, setShowCircuit] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -57,10 +61,11 @@ export default function WeekendHub({ schedule }: Props) {
   }).format(new Date(start))
   const sprint = sessions.some(session => session.id === 'sprint')
   const firstDay = race.weekendStart ?? sessions.map(session => session.date).filter((date): date is string => Boolean(date)).sort()[0]
+  const raceDate = race.localDate ?? race.date
   const podium = result?.race?.Results.filter(position => ['1', '2', '3'].includes(position.position)).sort((a, b) => Number(a.position) - Number(b.position)) ?? []
 
   return (
-    <section aria-labelledby="weekend-heading" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent">
+    <section id="weekend-hub" aria-labelledby="weekend-heading" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent scroll-mt-12">
       <header className="flex flex-wrap items-start justify-between gap-4 px-5 md:px-8 pt-6 pb-5 border-b border-white/10">
         <div className="min-w-0">
           <p className="font-cb text-xs uppercase tracking-widest text-white/55">Round {race.round} / {races.length} · {season}</p>
@@ -79,7 +84,7 @@ export default function WeekendHub({ schedule }: Props) {
       <div className="grid gap-px bg-white/10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="bg-base p-5 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-cb text-white/65">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5"><CalendarDays size={14} aria-hidden="true" />{firstDay && firstDay !== race.date ? `${formatRaceDate(firstDay)} – ` : ''}{formatRaceDate(race.date)}</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5"><CalendarDays size={14} aria-hidden="true" />{firstDay && firstDay !== raceDate ? `${formatRaceDate(firstDay)} – ` : ''}{formatRaceDate(raceDate)}</span>
             {sprint && <span className="rounded-full border border-accent/50 px-3 py-1.5 text-accent">Sprint weekend</span>}
           </div>
 
@@ -110,6 +115,8 @@ export default function WeekendHub({ schedule }: Props) {
               )) : <p className="text-sm text-white/60" role="status">{resultsLoading ? 'Loading results…' : resultsError ? 'Results temporarily unavailable.' : 'No results published yet.'}</p>}
             </div>
           )}
+          <button type="button" aria-expanded={showCircuit} aria-controls="weekend-circuit" onClick={() => setShowCircuit(value => !value)} className="text-sm font-semibold text-accent underline underline-offset-4">{showCircuit ? 'Hide circuit guide' : 'Explore this circuit'}</button>
+          <div id="weekend-circuit" hidden={!showCircuit}>{showCircuit && <CircuitCard race={race} />}</div>
         </div>
 
         <div className="bg-base p-5 md:p-8">
@@ -128,9 +135,10 @@ export default function WeekendHub({ schedule }: Props) {
               </li>
             ))}
           </ol>
-          <p className="text-xs text-white/55 mt-4">{source === 'published-calendar' ? 'Published calendar · Race, qualifying and sprint times confirmed; other sessions pending' : 'Jolpica schedule · Start times are scheduled and may change'}.</p>
+          <p className="text-xs text-white/55 mt-4">{source === 'published-calendar' ? 'Published FIA session timetable' : source === 'jolpica-with-published-times' ? 'Jolpica schedule with matching FIA timetable information' : 'Jolpica schedule'} · Start times may change.</p>
         </div>
       </div>
+      {result?.race && result.race.Results.length > 0 && <details key={`${season}-${race.round}`} className="border-t border-white/10 p-5 md:p-8"><summary className="font-semibold text-white cursor-pointer">Full race classification ({result.race.Results.length} entries)</summary><div className="mt-4 rounded-xl border border-white/10 overflow-hidden"><RaceClassification race={result.race} /></div></details>}
     </section>
   )
 }

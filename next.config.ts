@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://motorsport.com https://*.motorsport.com https://motorsportimages.com https://*.motorsportimages.com",
       "font-src 'self'",
-      `connect-src 'self' https://raw.githubusercontent.com${development ? ' ws: wss:' : ''}`,
+      `connect-src 'self'${development ? ' ws: wss:' : ''}`,
       "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "object-src 'none'",

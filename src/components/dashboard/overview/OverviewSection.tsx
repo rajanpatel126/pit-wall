@@ -67,7 +67,7 @@ export default function OverviewSection() {
                 </div>
                 {targetDate ? <Countdown targetDate={targetDate} /> : <p className="text-white/70">Start time to be confirmed</p>}
                 <div className="text-sm text-white/45 font-cb mt-6 tnum">
-                  {formatRaceDate(nextRace.date)}
+                  {formatRaceDate(nextRace.localDate ?? nextRace.date)}
                 </div>
               </div>
             </div>
@@ -102,7 +102,7 @@ export default function OverviewSection() {
                 whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25, margin: '0px 0px -8% 0px' }}
                 transition={{ duration: 0.5, delay: idx * 0.12, ease: [0.22, 1, 0.36, 1] }}
-                className={`glass rounded-2xl p-6 md:p-7 flex flex-row items-center justify-between gap-4 relative overflow-hidden lg:flex-col lg:items-stretch lg:justify-between lg:gap-6 ${
+                className={`glass rounded-2xl p-6 md:p-7 flex flex-col items-start justify-between gap-4 relative overflow-hidden sm:flex-row sm:items-center lg:flex-col lg:items-stretch lg:justify-between lg:gap-6 ${
                   isNext ? 'border-t-2 border-t-accent' : 'border-t-2 border-t-white/10'
                 }`}
                 style={
@@ -132,7 +132,7 @@ export default function OverviewSection() {
                 </div>
 
                 <div className="flex-none">
-                  {target ? <Countdown targetDate={target} compact /> : <span className="text-sm text-white/60">{formatRaceDate(r.date)} · Time TBC</span>}
+                  {target ? <Countdown targetDate={target} compact /> : <span className="text-sm text-white/60">{formatRaceDate(r.localDate ?? r.date)} · Time TBC</span>}
                 </div>
               </motion.div>
             )

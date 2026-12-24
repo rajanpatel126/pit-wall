@@ -3,13 +3,13 @@
 import { motion } from 'framer-motion'
 import useSWR from 'swr'
 import { constructorColour } from '@/lib/teams'
-import { usePitWallStore } from '@/lib/store'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
 import { fetchJson } from '@/lib/api-client'
 import { useStatisticsSeason } from '@/lib/use-season'
 import { seasonUrl } from '@/lib/season'
 import type { LastRaceResponse } from '@/types/openf1'
+import RaceClassification from './RaceClassification'
 
 const COMPOUND_COLOURS: Record<string, string> = {
   SOFT: '#E8002D',
@@ -21,7 +21,6 @@ const COMPOUND_COLOURS: Record<string, string> = {
 
 export default function LastRaceSection() {
   const { season } = useStatisticsSeason()
-  const { driverCode } = usePitWallStore()
   const { data, isLoading, error } = useSWR(seasonUrl('/api/last-race', season), fetchJson<LastRaceResponse>, { refreshInterval: 600000 })
 
   const race = data?.race
@@ -220,41 +219,10 @@ export default function LastRaceSection() {
         <RevealItem className="glass rounded-2xl border-t-2 border-t-accent overflow-hidden">
           <div className="px-7 py-5 border-b border-white/[0.06]">
             <div className="text-sm uppercase tracking-widest text-white/50 font-cb">
-              Full Classification · {results.length} Drivers
+              Full Classification · {results.length} entries
             </div>
           </div>
-          <div className="divide-y divide-white/[0.04]">
-            {results.map((r) => {
-              const colour = getTeamColour(r.Constructor?.constructorId)
-              const mine = r.Driver?.code === driverCode
-              return (
-                <div
-                  key={r.Driver?.driverId ?? r.position}
-                  className={`flex items-center gap-4 px-7 py-3 border-l-2 ${
-                    mine ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
-                  }`}
-                >
-                  <span className="w-7 text-right text-sm font-bold tabular-nums text-white/60">
-                    {r.positionText}
-                  </span>
-                  <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-sm font-bold ${mine ? 'text-accent' : 'text-white'}`}>
-                      {r.Driver?.givenName?.[0]}. {r.Driver?.familyName}
-                      {mine && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>}
-                    </div>
-                    <div className="text-xs text-white/40">{r.Constructor?.name}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-sm tnum text-white/70 font-cb">
-                      {r.Time?.time ?? r.status}
-                    </div>
-                    <div className="text-xs text-white/30 font-cb">{r.points} pts</div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <RaceClassification race={race} />
         </RevealItem>
       )}
     </Reveal>

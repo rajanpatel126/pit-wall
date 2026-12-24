@@ -19,6 +19,9 @@ const CIRCUIT_GEO: Record<string, string> = {
   hungaroring: 'hu-1986', spa: 'be-1925', zandvoort: 'nl-1948', monza: 'it-1922',
   baku: 'az-2016', marina_bay: 'sg-2008', austin: 'us-2012', rodriguez: 'mx-1962',
   interlagos: 'br-1940', vegas: 'us-2023', losail: 'qa-2004', yas_marina: 'ae-2009',
+  galvez: 'ar-1952', jacarepagua: 'br-1977', hockenheimring: 'de-1932', nurburgring: 'de-1927',
+  magny_cours: 'fr-1960', ricard: 'fr-1969', mugello: 'it-1914', sepang: 'my-1999',
+  estoril: 'pt-1972', sochi: 'ru-2014', indianapolis: 'us-1909', watkins_glen: 'us-1956', kyalami: 'za-1961',
 }
 
 const VB_W = 300
@@ -71,26 +74,40 @@ function extractCoords(geo: unknown): [number, number][] | null {
   return null
 }
 
-async function fetchCircuitPath(url: string): Promise<string> {
+interface CircuitReference {
+  path: string
+  length: number | null
+  altitude: number | null
+  firstGrandPrix: number | null
+}
+
+async function fetchCircuitReference(url: string): Promise<CircuitReference> {
   const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
   if (!response.ok) throw new Error('Circuit unavailable')
-  const coordinates = extractCoords(await response.json())
+  const geo = await response.json()
+  const coordinates = extractCoords(geo)
   const path = coordinates ? coordsToPath(coordinates) : ''
   if (!path) throw new Error('Invalid circuit geometry')
-  return path
+  const properties = geo.features[0]?.properties
+  const numeric = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : null
+  return { path, length: numeric(properties?.length, 1000, 30_000), altitude: numeric(properties?.altitude, -500, 5000), firstGrandPrix: numeric(properties?.firstgp, 1950, 2100) }
 }
 
 export default function CircuitCard({ race }: CircuitCardProps) {
   const { accentColour } = usePitWallStore()
   const reduce = useReducedMotion()
   const file = Object.hasOwn(CIRCUIT_GEO, race.Circuit.circuitId) ? CIRCUIT_GEO[race.Circuit.circuitId] : undefined
-  const { data: path, error } = useSWR(file ? `https://raw.githubusercontent.com/bacinger/f1-circuits/master/circuits/${file}.geojson` : null, fetchCircuitPath, { revalidateOnFocus: false })
+  const { data: reference, error } = useSWR(file ? `/circuits/${file}.geojson` : null, fetchCircuitReference, { revalidateOnFocus: false, revalidateIfStale: false })
+  const path = reference?.path
   const failed = !file || Boolean(error)
   const rows = [
     { label: 'Circuit', value: race.Circuit.circuitName },
     { label: 'Location', value: race.Circuit.Location.locality },
     { label: 'Round', value: race.round },
-    { label: 'Race Date', value: formatRaceDate(race.date) },
+    { label: 'Race Date', value: formatRaceDate(race.localDate ?? race.date) },
+    ...(reference?.length != null ? [{ label: 'Reference length', value: `${(reference.length / 1000).toFixed(3)} km` }] : []),
+    ...(reference?.altitude != null ? [{ label: 'Approx. altitude', value: `${reference.altitude} m` }] : []),
+    ...(reference?.firstGrandPrix != null ? [{ label: 'First Grand Prix', value: String(reference.firstGrandPrix) }] : []),
   ]
 
   return (
@@ -142,7 +159,7 @@ export default function CircuitCard({ race }: CircuitCardProps) {
       )}
 
       {failed && <p className="text-xs text-white/60 mb-4">Circuit map unavailable.</p>}
-      {path && !failed && <p className="text-xs text-white/50 mb-4">Illustrative circuit animation</p>}
+      {path && !failed && <p className="text-xs text-white/50 mb-4">Reference layout and illustrative animation. Track configuration and length may vary by season. <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Circuit data source</a></p>}
 
       {/* graceful fallback while loading / when no geometry mapped */}
       {!path && !failed && (

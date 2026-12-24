@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { automaticSeason, currentSeason, parseSeason, seasonFinished, seasonUrl } from '../src/lib/season.ts'
 import { sessionStart, raceDayPassed, weekendSessions, nextWeekendSession, sessionStatus } from '../src/lib/race-time.ts'
-import { calendar2027 } from '../src/lib/schedule-2027.ts'
+import { calendar2027, completePublishedSchedule } from '../src/lib/schedule-2027.ts'
 import { DRIVERS, driverNumberForSeason, selectableDrivers } from '../src/lib/teams.ts'
 
 test('automatic rollover follows the UTC calendar year', () => {
@@ -34,6 +34,8 @@ test('missing session times stay unknown and UTC starts remain consistent', () =
   assert.equal(sessionStart('2027-03-14'), null)
   assert.equal(sessionStart('2027-03-14', '15:00:00'), '2027-03-14T15:00:00Z')
   assert.equal(sessionStart('2027-03-14', '25:00:00Z'), null)
+  assert.equal(sessionStart('2027-03-14', '24:00:00Z'), null)
+  assert.equal(sessionStart('2027-02-30', '12:00:00Z'), null)
   assert.equal(raceDayPassed(calendar2027[0], new Date('2027-03-14T22:00:00Z')), false)
   assert.equal(raceDayPassed(calendar2027[0], new Date('2027-03-15T00:00:00Z')), true)
 })
@@ -52,7 +54,12 @@ test('2027 snapshot contains 24 increasing rounds with published start times', (
   assert.equal(calendar2027[2].Sprint.time, '01:00:00Z')
   assert.equal(calendar2027[2].time, '05:00:00Z')
   assert.equal(calendar2027[21].date, '2027-11-21')
+  assert.equal(calendar2027[21].localDate, '2027-11-20')
   assert.equal(calendar2027[21].time, '04:00:00Z')
+  assert.deepEqual(calendar2027[21].FirstPractice, { date: '2027-11-19', time: '00:30:00Z' })
+  assert.deepEqual(calendar2027[21].Qualifying, { date: '2027-11-20', time: '04:00:00Z' })
+  assert.deepEqual(calendar2027[2].FirstPractice, { date: '2027-04-02', time: '01:30:00Z' })
+  assert.ok(calendar2027.every(race => weekendSessions(race).length === 5 && weekendSessions(race).every(session => session.start)))
 })
 
 test('2027 driver selection replaces Ocon with Camara', () => {
@@ -70,13 +77,27 @@ test('champion numbers and Camara number are season specific', () => {
   }
 })
 
-test('2027 fallback identifies ten sprint weekends without guessing session starts', () => {
+test('2027 fallback includes all five published sessions and ten sprint weekends', () => {
   assert.equal(calendar2027.filter(race => race.weekendFormat === 'sprint').length, 10)
   const sessions = weekendSessions(calendar2027[0])
   assert.deepEqual(sessions.map(session => session.id), ['fp1', 'sq', 'sprint', 'qualifying', 'race'])
-  assert.ok(sessions.slice(0, 2).every(session => session.start === null))
-  assert.equal(nextWeekendSession(sessions, Date.parse('2027-03-12T00:00:00Z')).id, 'sprint')
+  assert.equal(sessions[0].start, '2027-03-12T11:30:00Z')
+  assert.equal(sessions[1].start, '2027-03-12T15:30:00Z')
+  assert.equal(nextWeekendSession(sessions, Date.parse('2027-03-12T00:00:00Z')).id, 'fp1')
   assert.deepEqual(weekendSessions(calendar2027[1]).map(session => session.id), ['fp1', 'fp2', 'fp3', 'qualifying', 'race'])
+})
+
+test('matching upstream rounds can use official times while revised rounds remain authoritative', () => {
+  const published = calendar2027[0]
+  const incomplete = { season: published.season, round: published.round, raceName: published.raceName, Circuit: published.Circuit, date: published.date }
+  assert.deepEqual(completePublishedSchedule(incomplete).FirstPractice, published.FirstPractice)
+  const revised = { ...incomplete, time: '16:00:00Z' }
+  assert.equal(completePublishedSchedule(revised), revised)
+  const revisedPractice = { ...incomplete, FirstPractice: { date: '2027-03-12', time: '12:00:00Z' } }
+  assert.equal(completePublishedSchedule(revisedPractice), revisedPractice)
+  const vegas = calendar2027[21]
+  const incompleteVegas = { season: vegas.season, round: vegas.round, raceName: vegas.raceName, Circuit: vegas.Circuit, date: vegas.localDate }
+  assert.equal(completePublishedSchedule(incompleteVegas).date, '2027-11-21')
 })
 
 test('sprint session selection respects scheduled UTC starts', () => {
