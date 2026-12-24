@@ -1,5 +1,7 @@
 'use client'
 
+import CountryFlag from '@/components/ui/CountryFlag'
+import { countryFlagCode } from '@/lib/country-flags'
 import { teamText } from '@/lib/theme'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Suspense } from 'react'
@@ -44,15 +46,6 @@ interface RaceData {
   sprint: RaceResult[]
 }
 
-const COUNTRY_FLAGS: Record<string, string> = {
-  Australia: '🇦🇺', China: '🇨🇳', Japan: '🇯🇵', Bahrain: '🇧🇭',
-  'Saudi Arabia': '🇸🇦', USA: '🇺🇸', 'United States': '🇺🇸', Italy: '🇮🇹',
-  Monaco: '🇲🇨', Spain: '🇪🇸', Canada: '🇨🇦', Austria: '🇦🇹',
-  'United Kingdom': '🇬🇧', Hungary: '🇭🇺', Belgium: '🇧🇪',
-  Netherlands: '🇳🇱', Singapore: '🇸🇬', Mexico: '🇲🇽',
-  Brazil: '🇧🇷', UAE: '🇦🇪', Qatar: '🇶🇦', Azerbaijan: '🇦🇿',
-}
-
 function RaceDetailContent() {
   const params = useParams()
   const searchParams = useSearchParams()
@@ -74,7 +67,6 @@ function RaceDetailContent() {
   const winner = results[0]
   const fastestLap = results.find(r => r.FastestLap?.rank === '1')
   const winnerColour = winner ? constructorColour(winner.Constructor.constructorId) : '#E30118'
-  const flag = race ? (COUNTRY_FLAGS[race.Circuit.Location.country] ?? '🏁') : '🏁'
 
   return (
     <div className="min-h-screen bg-canvas text-white">
@@ -114,12 +106,12 @@ function RaceDetailContent() {
               style={{ borderTopColor: winnerColour, boxShadow: `0 0 50px ${winnerColour}1a` }}
             >
               <div className="flex flex-col md:flex-row md:items-end gap-4">
-                <div className="text-7xl">{flag}</div>
+                <CountryFlag code={countryFlagCode(race.Circuit.Location.country)} label={race.Circuit.Location.country} className="w-14 sm:w-20" />
                 <div>
                   <div className="text-xs uppercase tracking-widest text-ink-muted mb-1">
                     Round {round} · {season}
                   </div>
-                  <h1 className="text-4xl md:text-6xl font-bold font-kind leading-none text-white">
+                  <h1 className="text-4xl md:text-6xl font-bold leading-none text-white">
                     {race.raceName.replace(' Grand Prix', '')}
                     <span className="text-ink-muted"> Grand Prix</span>
                   </h1>
@@ -141,7 +133,7 @@ function RaceDetailContent() {
                   style={{ borderTopColor: winnerColour, boxShadow: `0 0 30px ${winnerColour}18` }}
                 >
                   <div className="text-xs uppercase tracking-widest text-ink-muted mb-3">Race Winner</div>
-                  <div className="text-4xl font-bold font-kind" style={{ color: winnerColour }}>
+                  <div className="text-4xl font-bold" style={{ color: winnerColour }}>
                     {winner.Driver.givenName[0]}. {winner.Driver.familyName}
                   </div>
                   <div className="text-sm text-ink-muted mt-1">{winner.Constructor.name}</div>
@@ -166,7 +158,7 @@ function RaceDetailContent() {
                 {fastestLap && (
                   <div className="glass rounded-2xl p-7 border-t-2 border-t-accent">
                     <div className="text-xs uppercase tracking-widest text-ink-muted mb-3">Fastest Lap</div>
-                    <div className="text-4xl font-bold font-kind text-accent tabular-nums">
+                    <div className="text-4xl font-bold text-accent tabular-nums">
                       {fastestLap.FastestLap?.Time.time}
                     </div>
                     <div className="text-sm text-ink-muted mt-1">

@@ -1,3 +1,4 @@
+import type { FlagCode } from '@/lib/country-flags'
 import type { JolpicaDriver } from '@/types/jolpica'
 
 export interface Team {
@@ -15,7 +16,7 @@ export interface Driver {
   lastName: string
   teamId: string
   nationality: string
-  flag: string
+  countryCode: FlagCode
   tagline: string
 }
 
@@ -34,29 +35,29 @@ export const TEAMS: Record<string, Team> = {
 }
 
 export const DRIVERS: Driver[] = [
-  { code: 'VER', number: 3, firstName: 'Max', lastName: 'Verstappen', teamId: 'redbull', nationality: 'Dutch', flag: '🇳🇱', tagline: 'Red Bull Racing · Milton Keynes · Four-time champion' },
-  { code: 'HAD', number: 6, firstName: 'Isack', lastName: 'Hadjar', teamId: 'redbull', nationality: 'French', flag: '🇫🇷', tagline: 'Red Bull Racing · Milton Keynes · Rookie sensation' },
-  { code: 'LEC', number: 16, firstName: 'Charles', lastName: 'Leclerc', teamId: 'ferrari', nationality: 'Monégasque', flag: '🇲🇨', tagline: 'Scuderia Ferrari · Maranello · Monaco\'s finest' },
-  { code: 'HAM', number: 44, firstName: 'Lewis', lastName: 'Hamilton', teamId: 'ferrari', nationality: 'British', flag: '🇬🇧', tagline: 'Scuderia Ferrari · Maranello · Seven-time legend' },
-  { code: 'NOR', number: 4, firstName: 'Lando', lastName: 'Norris', teamId: 'mclaren', nationality: 'British', flag: '🇬🇧', tagline: 'McLaren · Woking · Papaya revolution' },
-  { code: 'PIA', number: 81, firstName: 'Oscar', lastName: 'Piastri', teamId: 'mclaren', nationality: 'Australian', flag: '🇦🇺', tagline: 'McLaren · Woking · Rising star from down under' },
-  { code: 'RUS', number: 63, firstName: 'George', lastName: 'Russell', teamId: 'mercedes', nationality: 'British', flag: '🇬🇧', tagline: 'Mercedes · Brackley · Mr. Saturday' },
-  { code: 'ANT', number: 12, firstName: 'Andrea Kimi', lastName: 'Antonelli', teamId: 'mercedes', nationality: 'Italian', flag: '🇮🇹', tagline: 'Mercedes · Brackley · Bologna\'s prodigy' },
-  { code: 'ALO', number: 14, firstName: 'Fernando', lastName: 'Alonso', teamId: 'astonmartin', nationality: 'Spanish', flag: '🇪🇸', tagline: 'Aston Martin · Silverstone · El Plan eternal' },
-  { code: 'STR', number: 18, firstName: 'Lance', lastName: 'Stroll', teamId: 'astonmartin', nationality: 'Canadian', flag: '🇨🇦', tagline: 'Aston Martin · Silverstone · Green machine' },
-  { code: 'GAS', number: 10, firstName: 'Pierre', lastName: 'Gasly', teamId: 'alpine', nationality: 'French', flag: '🇫🇷', tagline: 'Alpine · Enstone · Tricolore warrior' },
-  { code: 'COL', number: 43, firstName: 'Franco', lastName: 'Colapinto', teamId: 'alpine', nationality: 'Argentine', flag: '🇦🇷', tagline: 'Alpine · Enstone · Argentina\'s charger' },
-  { code: 'ALB', number: 23, firstName: 'Alexander', lastName: 'Albon', teamId: 'williams', nationality: 'Thai', flag: '🇹🇭', tagline: 'Williams · Grove · Thai-British force' },
-  { code: 'SAI', number: 55, firstName: 'Carlos', lastName: 'Sainz', teamId: 'williams', nationality: 'Spanish', flag: '🇪🇸', tagline: 'Williams · Grove · Smooth operator' },
-  { code: 'OCO', number: 31, firstName: 'Esteban', lastName: 'Ocon', teamId: 'haas', nationality: 'French', flag: '🇫🇷', tagline: 'Haas · Kannapolis · Fighting spirit' },
-  { code: 'CAM', number: 51, firstName: 'Rafael', lastName: 'Câmara', teamId: 'haas', nationality: 'Brazilian', flag: '🇧🇷', tagline: 'Haas F1 Team · Brazil' },
-  { code: 'BEA', number: 87, firstName: 'Oliver', lastName: 'Bearman', teamId: 'haas', nationality: 'British', flag: '🇬🇧', tagline: 'Haas · Kannapolis · Essex express' },
-  { code: 'HUL', number: 27, firstName: 'Nico', lastName: 'Hülkenberg', teamId: 'audi', nationality: 'German', flag: '🇩🇪', tagline: 'Audi · Hinwil · The Hulk endures' },
-  { code: 'BOR', number: 5, firstName: 'Gabriel', lastName: 'Bortoleto', teamId: 'audi', nationality: 'Brazilian', flag: '🇧🇷', tagline: 'Audi · Hinwil · Senna\'s nation reborn' },
-  { code: 'LAW', number: 30, firstName: 'Liam', lastName: 'Lawson', teamId: 'racingbulls', nationality: 'New Zealander', flag: '🇳🇿', tagline: 'Racing Bulls · Faenza · Kiwi charger' },
-  { code: 'LIN', number: 41, firstName: 'Arvid', lastName: 'Lindblad', teamId: 'racingbulls', nationality: 'British', flag: '🇬🇧', tagline: 'Racing Bulls · Faenza · Swedish-British talent' },
-  { code: 'PER', number: 11, firstName: 'Sergio', lastName: 'Pérez', teamId: 'cadillac', nationality: 'Mexican', flag: '🇲🇽', tagline: 'Cadillac · Banbury · Mexico\'s hero returns' },
-  { code: 'BOT', number: 77, firstName: 'Valtteri', lastName: 'Bottas', teamId: 'cadillac', nationality: 'Finnish', flag: '🇫🇮', tagline: 'Cadillac · Banbury · To whom it may concern' },
+  { code: 'VER', number: 3, firstName: 'Max', lastName: 'Verstappen', teamId: 'redbull', nationality: 'Dutch', countryCode: 'nl', tagline: 'Red Bull Racing · Milton Keynes · Four-time champion' },
+  { code: 'HAD', number: 6, firstName: 'Isack', lastName: 'Hadjar', teamId: 'redbull', nationality: 'French', countryCode: 'fr', tagline: 'Red Bull Racing · Milton Keynes · Rookie sensation' },
+  { code: 'LEC', number: 16, firstName: 'Charles', lastName: 'Leclerc', teamId: 'ferrari', nationality: 'Monégasque', countryCode: 'mc', tagline: 'Scuderia Ferrari · Maranello · Monaco\'s finest' },
+  { code: 'HAM', number: 44, firstName: 'Lewis', lastName: 'Hamilton', teamId: 'ferrari', nationality: 'British', countryCode: 'gb', tagline: 'Scuderia Ferrari · Maranello · Seven-time legend' },
+  { code: 'NOR', number: 4, firstName: 'Lando', lastName: 'Norris', teamId: 'mclaren', nationality: 'British', countryCode: 'gb', tagline: 'McLaren · Woking · Papaya revolution' },
+  { code: 'PIA', number: 81, firstName: 'Oscar', lastName: 'Piastri', teamId: 'mclaren', nationality: 'Australian', countryCode: 'au', tagline: 'McLaren · Woking · Rising star from down under' },
+  { code: 'RUS', number: 63, firstName: 'George', lastName: 'Russell', teamId: 'mercedes', nationality: 'British', countryCode: 'gb', tagline: 'Mercedes · Brackley · Mr. Saturday' },
+  { code: 'ANT', number: 12, firstName: 'Andrea Kimi', lastName: 'Antonelli', teamId: 'mercedes', nationality: 'Italian', countryCode: 'it', tagline: 'Mercedes · Brackley · Bologna\'s prodigy' },
+  { code: 'ALO', number: 14, firstName: 'Fernando', lastName: 'Alonso', teamId: 'astonmartin', nationality: 'Spanish', countryCode: 'es', tagline: 'Aston Martin · Silverstone · El Plan eternal' },
+  { code: 'STR', number: 18, firstName: 'Lance', lastName: 'Stroll', teamId: 'astonmartin', nationality: 'Canadian', countryCode: 'ca', tagline: 'Aston Martin · Silverstone · Green machine' },
+  { code: 'GAS', number: 10, firstName: 'Pierre', lastName: 'Gasly', teamId: 'alpine', nationality: 'French', countryCode: 'fr', tagline: 'Alpine · Enstone · Tricolore warrior' },
+  { code: 'COL', number: 43, firstName: 'Franco', lastName: 'Colapinto', teamId: 'alpine', nationality: 'Argentine', countryCode: 'ar', tagline: 'Alpine · Enstone · Argentina\'s charger' },
+  { code: 'ALB', number: 23, firstName: 'Alexander', lastName: 'Albon', teamId: 'williams', nationality: 'Thai', countryCode: 'th', tagline: 'Williams · Grove · Thai-British force' },
+  { code: 'SAI', number: 55, firstName: 'Carlos', lastName: 'Sainz', teamId: 'williams', nationality: 'Spanish', countryCode: 'es', tagline: 'Williams · Grove · Smooth operator' },
+  { code: 'OCO', number: 31, firstName: 'Esteban', lastName: 'Ocon', teamId: 'haas', nationality: 'French', countryCode: 'fr', tagline: 'Haas · Kannapolis · Fighting spirit' },
+  { code: 'CAM', number: 51, firstName: 'Rafael', lastName: 'Câmara', teamId: 'haas', nationality: 'Brazilian', countryCode: 'br', tagline: 'Haas F1 Team · Brazil' },
+  { code: 'BEA', number: 87, firstName: 'Oliver', lastName: 'Bearman', teamId: 'haas', nationality: 'British', countryCode: 'gb', tagline: 'Haas · Kannapolis · Essex express' },
+  { code: 'HUL', number: 27, firstName: 'Nico', lastName: 'Hülkenberg', teamId: 'audi', nationality: 'German', countryCode: 'de', tagline: 'Audi · Hinwil · The Hulk endures' },
+  { code: 'BOR', number: 5, firstName: 'Gabriel', lastName: 'Bortoleto', teamId: 'audi', nationality: 'Brazilian', countryCode: 'br', tagline: 'Audi · Hinwil · Senna\'s nation reborn' },
+  { code: 'LAW', number: 30, firstName: 'Liam', lastName: 'Lawson', teamId: 'racingbulls', nationality: 'New Zealander', countryCode: 'nz', tagline: 'Racing Bulls · Faenza · Kiwi charger' },
+  { code: 'LIN', number: 41, firstName: 'Arvid', lastName: 'Lindblad', teamId: 'racingbulls', nationality: 'British', countryCode: 'gb', tagline: 'Racing Bulls · Faenza · Swedish-British talent' },
+  { code: 'PER', number: 11, firstName: 'Sergio', lastName: 'Pérez', teamId: 'cadillac', nationality: 'Mexican', countryCode: 'mx', tagline: 'Cadillac · Banbury · Mexico\'s hero returns' },
+  { code: 'BOT', number: 77, firstName: 'Valtteri', lastName: 'Bottas', teamId: 'cadillac', nationality: 'Finnish', countryCode: 'fi', tagline: 'Cadillac · Banbury · To whom it may concern' },
 ]
 
 // Keep former favorites in the catalog for existing browser profiles.

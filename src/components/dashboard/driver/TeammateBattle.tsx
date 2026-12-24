@@ -37,7 +37,7 @@ export default function TeammateBattle() {
 
   const renderMetric = (label: string, value: HeadToHead | null | undefined) => (
     <div className="p-4 border border-white/10 rounded-xl">
-      <p className="font-cb text-sm text-ink-muted">{label}</p>
+      <p className="text-sm text-ink-muted">{label}</p>
       <div className="flex justify-between items-baseline my-2 text-2xl font-bold tabular-nums"><span className="text-accent">{value?.compared ? value.first : '—'}</span><span className="text-ink-muted text-sm">{value ? `${value.compared} shared ${value.compared === 1 ? 'round' : 'rounds'}` : 'Data unavailable'}</span><span style={{ color: teamText(rival.colour) }}>{value?.compared ? value.second : '—'}</span></div>
       <div className="h-2 rounded-full bg-white/10 overflow-hidden flex" aria-hidden="true">
         {value && value.compared > 0 && <><div className="bg-accent" style={{ width: `${value.first / value.compared * 100}%` }} /><div className="bg-white/20" style={{ width: `${value.ties / value.compared * 100}%` }} /><div style={{ backgroundColor: rival.colour, width: `${value.second / value.compared * 100}%` }} /></>}

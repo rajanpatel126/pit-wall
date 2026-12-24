@@ -1,5 +1,6 @@
 'use client'
 
+import CountryFlag from '@/components/ui/CountryFlag'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
@@ -64,9 +65,9 @@ export default function DashboardPage() {
   const driverPill =
     driver && team ? (
       <div className="flex items-center gap-2 px-2.5 py-1 sm:px-3.5 sm:py-2 rounded-full bg-accent/[0.09] border border-accent/[0.21] whitespace-nowrap">
-        <span className="text-base text-white">{driver.flag}</span>
-        <span className="text-accent font-cb text-sm font-bold">{driver.code}</span>
-        <span className="text-ink-muted font-cb text-sm">{team.shortName}</span>
+        <CountryFlag code={driver.countryCode} label={driver.nationality} className="w-5" />
+        <span className="text-accent text-sm font-bold">{driver.code}</span>
+        <span className="text-ink-muted text-sm">{team.shortName}</span>
       </div>
     ) : null
 

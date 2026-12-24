@@ -46,8 +46,8 @@ export default function Countdown({ targetDate, compact }: CountdownProps) {
     ? 'text-[clamp(1.25rem,4vw,1.875rem)] font-mono leading-none text-ink-muted'
     : 'text-[clamp(1.75rem,6vw,4.5rem)] font-mono leading-none text-ink-muted'
   const lbl = compact
-    ? 'text-[9px] uppercase tracking-widest mt-1 text-ink-muted font-cb'
-    : 'text-xs uppercase tracking-widest mt-2 text-ink-muted font-cb'
+    ? 'text-[9px] uppercase tracking-widest mt-1 text-ink-muted'
+    : 'text-xs uppercase tracking-widest mt-2 text-ink-muted'
 
   return (
     <div className={`flex max-w-full items-start ${compact ? 'gap-1' : 'gap-1.5 md:gap-3'}`}>

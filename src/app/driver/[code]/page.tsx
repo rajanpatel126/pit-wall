@@ -1,5 +1,6 @@
 'use client'
 
+import CountryFlag from '@/components/ui/CountryFlag'
 import { teamText } from '@/lib/theme'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Suspense } from 'react'
@@ -99,7 +100,7 @@ function DriverDetailContent() {
           <div className="flex flex-col md:flex-row md:items-end gap-6">
             <div className="flex items-start gap-6">
               <span
-                className="font-kind leading-none flex-none text-[clamp(5rem,12vw,9rem)]"
+                className="leading-none flex-none text-[clamp(5rem,12vw,9rem)]"
                 style={{ color: teamText(accentColour), textShadow: `0 0 60px ${accentColour}44` }}
               >
                 {number ?? '—'}
@@ -111,12 +112,12 @@ function DriverDetailContent() {
                 >
                   {code}
                 </span>
-                <h1 className="text-5xl md:text-7xl font-bold leading-none font-kind text-white">
+                <h1 className="text-5xl md:text-7xl font-bold leading-none text-white">
                   {driver.firstName}{' '}
                   <span style={{ color: teamText(accentColour) }}>{driver.lastName}</span>
                 </h1>
                 <p className="mt-3 text-sm tracking-widest uppercase text-ink-muted">
-                  {data?.constructorName ?? team.name} · {driver.flag} {driver.nationality}
+                  {data?.constructorName ?? team.name} · <CountryFlag code={driver.countryCode} className="w-5" /> {driver.nationality}
                 </p>
               </div>
             </div>
@@ -133,7 +134,7 @@ function DriverDetailContent() {
           ].map(({ label, value, sub }) => (
             <div key={label} className="glass rounded-xl p-5 border-t-2" style={{ borderTopColor: accentColour }}>
               <div className="text-xs uppercase tracking-widest text-ink-muted mb-1">{label}</div>
-              <div className="text-3xl font-bold font-kind" style={{ color: teamText(accentColour) }}>{value}</div>
+              <div className="text-3xl font-bold" style={{ color: teamText(accentColour) }}>{value}</div>
               <div className="text-xs text-ink-muted mt-0.5">{sub}</div>
             </div>
           ))}
@@ -189,7 +190,7 @@ function DriverDetailContent() {
                       <span className="text-sm font-medium text-white">{r.gp}</span>
                     </div>
                     <div
-                      className="text-base font-bold font-kind tabular-nums w-12 text-right"
+                      className="text-base font-bold tabular-nums w-12 text-right"
                       style={{ color: posColour(r.pos) }}
                     >
                       {r.dnf ? (r.statusLabel ?? 'NC') : r.pos !== null ? `P${r.pos}` : '—'}

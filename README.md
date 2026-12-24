@@ -42,7 +42,7 @@ Install the headless browser for the end-to-end suite with `npx playwright insta
 | `src/components/ui/`, `src/components/motion/` | Shared UI and animation components |
 | `src/lib/` | Driver/team metadata, profile store and utilities |
 | `src/types/` | External API types |
-| `public/fonts/` | Local brand fonts |
+| `public/flags/` | Bundled country flags for calendar and driver views |
 
 The stack is Next.js 16, React 19, TypeScript, Tailwind CSS 4, SWR, Zustand, Framer Motion and shadcn/ui.
 
@@ -66,7 +66,9 @@ Calendar export supports `.ics` downloads and a subscription URL that can be add
 
 Race replay matches the selected race to its historical OpenF1 race session (2023 onward), loads position updates and available race-control messages, and provides playback, scrubbing, adjustable speed and a timing tower. Race-control messages accumulate in a scrollable, newest-first history up to the selected replay time. Restarting clears the history and seeking backward removes later messages. Timing data is requested only when a user loads a replay.
 
-**Show track map** adds an overhead view inspired by [Tom Shaw's F1 Race Replay](https://github.com/IAmTomShaw/f1-race-replay). The circuit is traced from a complete OpenF1 lap, and the cars follow approximate recorded location samples. Locations load in bounded windows only while the map is open. Cars disappear during telemetry gaps, and races without a usable trace can still be replayed in the timing tower.
+**Show track map** adds an overhead view inspired by [Tom Shaw's F1 Race Replay](https://github.com/IAmTomShaw/f1-race-replay). The circuit is traced from a complete OpenF1 lap, and the cars follow approximate recorded location samples. The replay preloads upcoming track segments and waits at a segment boundary if the next one is still loading. Cars disappear during telemetry gaps, and replay can continue in the timing tower if locations are unavailable. Confirmed retirements use published timestamps when available and otherwise use an estimate from the car's last recorded timing.
+
+The UI uses Geist for interface text and Geist Mono for timing. Calendar and driver flags use local images, so they render consistently across browser emoji fonts.
 
 Live race centre is optional. Copy `.env.example` to `.env.local` and set `OPENF1_LIVE_ENABLED=true`, `OPENF1_USERNAME` and `OPENF1_PASSWORD` only with an OpenF1 subscription that permits the intended use and distribution. The server exchanges credentials for a short-lived token, keeps it out of the client bundle and refreshes a shared timing snapshot approximately every 30 seconds while the centre is open. With no credentials configured, the app displays the unavailable live-feed state. See [OpenF1 authentication](https://openf1.org/auth.html).
 

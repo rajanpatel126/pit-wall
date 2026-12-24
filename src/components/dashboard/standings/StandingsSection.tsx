@@ -56,7 +56,7 @@ export default function StandingsSection() {
           <div className="px-7 py-5 border-b border-white/[0.06] shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />
-              <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary font-cb">
+              <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary">
                 {season} Drivers&apos; Championship{upcoming ? ' · Final' : ''}
               </h2>
             </div>
@@ -106,10 +106,10 @@ export default function StandingsSection() {
                         </div>
 
                         <div className="text-right">
-                          <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-ink-secondary'}`}>
+                          <div className={`text-lg font-bold tabular-nums ${myDriver ? 'text-accent' : 'text-ink-secondary'}`}>
                             {d.points}
                           </div>
-                          <div className="text-xs text-ink-muted font-cb">pts</div>
+                          <div className="text-xs text-ink-muted">pts</div>
                         </div>
                       </Link>
                     </RevealItem>
@@ -127,7 +127,7 @@ export default function StandingsSection() {
           <div className="px-7 py-5 border-b border-white/[0.06]">
             <div className="flex items-center gap-2.5">
               <div className="w-1 h-5 rounded-full bg-accent" />
-              <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary font-cb">
+              <h2 className="text-base font-bold tracking-wider uppercase text-ink-secondary">
                 {season} Constructors&apos; Championship{upcoming ? ' · Final' : ''}
               </h2>
             </div>
@@ -155,7 +155,7 @@ export default function StandingsSection() {
                   <RevealItem key={c.Constructor?.constructorId} className="px-7 py-4">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-bold w-5 tabular-nums text-ink-muted font-cb">
+                        <span className="text-sm font-bold w-5 tabular-nums text-ink-muted">
                           {c.positionText || c.position}
                         </span>
                         <div className="w-1 h-5 rounded-full" style={{ background: colour }} />
@@ -163,7 +163,7 @@ export default function StandingsSection() {
                           {c.Constructor?.name}
                         </span>
                       </div>
-                      <span className="text-lg font-bold tabular-nums font-kind" style={{ color: teamText(colour) }}>
+                      <span className="text-lg font-bold tabular-nums" style={{ color: teamText(colour) }}>
                         {c.points}
                       </span>
                     </div>

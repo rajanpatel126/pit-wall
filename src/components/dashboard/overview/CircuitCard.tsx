@@ -134,7 +134,7 @@ export default function CircuitCard({ race }: CircuitCardProps) {
 
   return (
     <div className="rounded-xl p-5 md:p-6 h-full bg-white/[0.03] border border-white/[0.07]">
-      <div className="text-xs uppercase tracking-widest mb-3 text-ink-muted font-cb">
+      <div className="text-xs uppercase tracking-widest mb-3 text-ink-muted">
         {race?.Circuit?.circuitName ?? 'Circuit'}
       </div>
 
@@ -187,7 +187,7 @@ export default function CircuitCard({ race }: CircuitCardProps) {
       {/* graceful fallback while loading / when no geometry mapped */}
       {!path && !failed && (
         <div className="w-full h-24 mb-4 rounded-lg flex items-center justify-center bg-white/[0.03]">
-          <span className="text-[10px] text-ink-muted font-cb">
+          <span className="text-[10px] text-ink-muted">
             mapping circuit…
           </span>
         </div>
@@ -196,10 +196,10 @@ export default function CircuitCard({ race }: CircuitCardProps) {
       <div className="space-y-2">
         {rows.map(({ label, value }) => (
           <div key={label} className="flex justify-between items-start gap-2">
-            <span className="text-xs uppercase tracking-wider flex-none text-ink-muted font-cb">
+            <span className="text-xs uppercase tracking-wider flex-none text-ink-muted">
               {label}
             </span>
-            <span className="text-sm text-right font-medium tnum text-ink-secondary font-cb">
+            <span className="text-sm text-right font-medium tnum text-ink-secondary">
               {value}
             </span>
           </div>

@@ -28,7 +28,7 @@ export default function RaceWins({ season, constructors, drivers }: {
   return (
     <section className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent" aria-labelledby="race-wins-title">
       <div className="px-7 py-5 border-b border-white/[0.06]">
-        <h2 id="race-wins-title" className="text-base font-bold tracking-wider uppercase text-ink-secondary font-cb">
+        <h2 id="race-wins-title" className="text-base font-bold tracking-wider uppercase text-ink-secondary">
           Grand Prix wins by {beforeConstructors ? 'driver' : 'constructor'}
         </h2>
         <p className="mt-1 text-xs text-ink-muted">{season} · Published championship win totals</p>

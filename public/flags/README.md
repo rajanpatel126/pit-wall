@@ -1,0 +1,1 @@
+These 4:3 flags are 96 × 72 lossless WebP conversions of [flag-icons v7.9.0](https://github.com/lipis/flag-icons/tree/0b7f5e045459dcbe10dcfa81cd8d4a03d47f3499/flags/4x3), distributed under the included MIT license. Only countries used by the calendar archive and driver roster are bundled.

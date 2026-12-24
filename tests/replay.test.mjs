@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { positionsAt, formatElapsed } from '../src/lib/replay.ts'
+import { positionsAt, formatElapsed, timingTowerAt } from '../src/lib/replay.ts'
 import { matchRaceSession } from '../src/lib/openf1-session.ts'
 import { carLocationAt, projectTrack } from '../src/lib/replay-track.ts'
 
@@ -17,6 +17,14 @@ test('race matching rejects sprint and ambiguous sessions', () => {
   assert.equal(matchRaceSession(race, [{ ...session, session_name: 'Sprint' }, session]).session_key, 123)
   assert.equal(matchRaceSession(race, [session, { ...session, session_key: 124 }]), null)
   assert.equal(matchRaceSession(race, [{ ...session, date_start: '2026-12-05T13:00:00Z' }]), null)
+})
+
+test('confirmed retirements leave the numbered positions and rewind correctly', () => {
+  const outcome = { status: 'DNF', time: 10, estimated: true }
+  const data = { events: [{ time: 0, driver: 11, position: 1 }, { time: 0, driver: 44, position: 2 }, { time: 12, driver: 11, position: 2 }], drivers: [{ number: 11, outcome }, { number: 44 }] }
+  assert.equal(timingTowerAt(data, 9)[0].position, 1)
+  assert.deepEqual(timingTowerAt(data, 12), [{ driver: 44, position: 2, outcome: undefined }, { driver: 11, position: null, outcome }])
+  assert.equal(timingTowerAt(data, 5)[0].position, 1)
 })
 
 test('replay map interpolates nearby samples and omits unavailable positions', () => {

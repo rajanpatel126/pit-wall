@@ -7,34 +7,36 @@ import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
 import { useStatisticsSeason } from '@/lib/use-season'
 import { raceDayPassed } from '@/lib/race-time'
-import { formatElapsed, positionsAt, type ReplayData } from '@/lib/replay'
+import { formatElapsed, timingTowerAt, type ReplayData } from '@/lib/replay'
 import type { ScheduleResponse } from '@/types/jolpica'
-import ReplayTrack from './ReplayTrack'
+import ReplayTrack, { useReplayTrack } from './ReplayTrack'
 
 function ReplayPlayer({ data }: { data: ReplayData }) {
   const [elapsed, setElapsed] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(20)
   const ended = elapsed >= data.duration
-  const positions = useMemo(() => positionsAt(data.events, elapsed), [data.events, elapsed])
+  const positions = useMemo(() => timingTowerAt(data, elapsed), [data, elapsed])
+  const trackFeed = useReplayTrack(data, elapsed, playing && !ended, speed)
+  const { bufferUntil, buffering, open: mapOpen } = trackFeed
   const notices = elapsed > 0 ? data.notices.filter(item => item.time <= elapsed).reverse() : []
 
   useEffect(() => {
-    if (!playing || ended) return
+    if (!playing || ended || buffering) return
     let previousTick = performance.now()
     const timer = setInterval(() => {
       const now = performance.now()
-      const delta = (now - previousTick) / 1000
+      const delta = Math.min(now - previousTick, 250) / 1000
       previousTick = now
-      setElapsed(previous => Math.min(data.duration, previous + speed * delta))
-    }, 100)
+      setElapsed(previous => Math.max(previous, Math.min(bufferUntil, previous + speed * delta)))
+    }, mapOpen ? 33 : 100)
     return () => clearInterval(timer)
-  }, [playing, ended, speed, data.duration])
+  }, [playing, ended, speed, bufferUntil, buffering, mapOpen])
 
   return (
     <div className="mt-6 space-y-4">
       <div className="rounded-xl border border-white/10 bg-canvas p-4">
-        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-ink-muted">Historical OpenF1 position updates</p></div><p className="font-mono text-white tabular-nums text-sm">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p></div>
+        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-ink-muted" role="status">{buffering ? 'Buffering circuit locations…' : 'Historical OpenF1 position updates'}</p></div><p className="font-mono text-white tabular-nums text-sm">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p></div>
         <input type="range" min={0} max={data.duration} step={1} value={Math.floor(elapsed)} onChange={event => setElapsed(Number(event.target.value))} aria-label="Replay timeline" className="w-full mt-4 accent-accent cursor-pointer" />
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <button type="button" onClick={() => { if (ended) { setElapsed(0); setPlaying(true) } else setPlaying(value => !value) }} className="inline-flex gap-2 items-center px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent">{playing && !ended ? <><Pause size={16} />Pause</> : <><Play size={16} />{ended ? 'Replay' : 'Play'}</>}</button>
@@ -42,12 +44,12 @@ function ReplayPlayer({ data }: { data: ReplayData }) {
           <label htmlFor="replay-speed" className="text-sm text-ink-muted">Speed</label><select id="replay-speed" value={speed} onChange={event => setSpeed(Number(event.target.value))} className="bg-surface border border-white/15 rounded-lg px-2 py-2 text-white">{[1, 5, 20, 60, 120].map(value => <option key={value} value={value}>{value}×</option>)}</select>
         </div>
       </div>
-      <ReplayTrack data={data} elapsed={elapsed} />
+      <ReplayTrack data={data} feed={trackFeed} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><h3 id="replay-tower-title" className="p-3 border-b border-white/10 text-ink-muted text-xs uppercase tracking-widest font-cb">Timing tower</h3><ol className="divide-y divide-white/10">{positions.map(row => {
+        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><h3 id="replay-tower-title" className="p-3 border-b border-white/10 text-ink-muted text-xs uppercase tracking-widest">Timing tower</h3><ol className="divide-y divide-white/10">{positions.map(row => {
           const driver = data.drivers.find(item => item.number === row.driver)
-          return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className="w-8 text-right font-mono text-ink-muted">P{row.position}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-ink-secondary truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
-        })}</ol>{positions.length === 0 && <p className="p-4 text-ink-muted">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-ink-muted">The tower displays the latest recorded position for each car at the chosen time. Updates may arrive at different timestamps.</p></section>
+          return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className={`w-9 shrink-0 text-right font-mono ${row.outcome ? 'font-bold text-brand' : 'text-ink-muted'}`} title={row.outcome?.estimated ? 'Retirement time estimated from published timing' : undefined}>{row.outcome?.status ?? `P${row.position}`}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-ink-secondary truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
+        })}</ol>{positions.length === 0 && <p className="p-4 text-ink-muted">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-ink-muted">The tower shows the latest recorded positions. Confirmed retirements use an estimated time when no retirement timestamp was published.</p></section>
         <div className="relative min-w-0 lg:min-h-48">
           <section aria-labelledby="replay-control-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col lg:absolute lg:inset-0">
             <div className="flex flex-wrap justify-between items-center gap-2 p-4 border-b border-white/10 shrink-0">

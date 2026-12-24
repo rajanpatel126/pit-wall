@@ -24,7 +24,7 @@ export default function Ticker() {
   if (drivers.length === 0) {
     return (
       <div className="h-8 flex items-center px-4 bg-surface border-b border-white/[0.06]">
-        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-ink-muted font-cb">
+        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-ink-muted">
           <span className="w-1 h-1 rounded-full bg-accent" />
           Standings · F1 {season}
         </div>
@@ -40,7 +40,7 @@ export default function Ticker() {
       {/* Live badge */}
       <div className="flex-none flex items-center gap-1.5 px-3 z-10 border-r border-white/[0.08] bg-surface">
         <div className="w-1.5 h-1.5 rounded-full bg-accent" />
-        <span className="text-[10px] font-bold tracking-widest uppercase text-accent font-cb">
+        <span className="text-[10px] font-bold tracking-widest uppercase text-accent">
           {season} {upcoming ? 'Final standings' : 'Standings'}
         </span>
       </div>
@@ -57,13 +57,13 @@ export default function Ticker() {
                 className="flex flex-none items-center gap-2 px-4 border-r border-white/[0.06]"
                 aria-hidden={!still && i >= drivers.length ? true : undefined}
               >
-                <span className="text-[10px] font-bold w-4 text-right text-ink-muted font-cb">
+                <span className="text-[10px] font-bold w-4 text-right text-ink-muted">
                   {/^\d+$/.test(d.positionText) ? `P${d.position}` : d.positionText || `P${d.position}`}
                 </span>
-                <span className="text-[10px] font-bold tracking-wider font-cb" style={{ color: teamText(teamColour) }}>
+                <span className="text-[10px] font-bold tracking-wider" style={{ color: teamText(teamColour) }}>
                   {d.Driver?.code}
                 </span>
-                <span className="text-[10px] text-ink-muted font-cb">
+                <span className="text-[10px] text-ink-muted">
                   {d.points} pts
                 </span>
               </div>

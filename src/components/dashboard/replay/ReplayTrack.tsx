@@ -13,15 +13,37 @@ const width = 720
 const height = 390
 const settings = { revalidateOnFocus: false, revalidateIfStale: false, errorRetryCount: 0 }
 
-export default function ReplayTrack({ data, elapsed }: { data: ReplayData; elapsed: number }) {
+export function useReplayTrack(data: ReplayData, elapsed: number, playing: boolean, speed: number) {
   const [open, setOpen] = useState(false)
-  const [focus, setFocus] = useState('')
   const base = seasonUrl(`/api/replay/track?round=${encodeURIComponent(data.round)}`, data.season)
-  const cursor = Date.parse(data.start) + elapsed * 1000
+  const start = Date.parse(data.start)
+  const cursor = start + elapsed * 1000
   const from = Math.floor(cursor / (trackWindowSeconds * 1000)) * trackWindowSeconds
-  const { data: outline, isLoading, error, mutate } = useSWR(open ? `${base}&mode=outline` : null, fetchJson<ReplayOutline>, settings)
-  const hasOutline = Boolean(outline?.points.length)
-  const { data: locations, isLoading: loadingCars, error: carError, mutate: retryCars } = useSWR(open && hasOutline && Number.isFinite(from) ? `${base}&mode=locations&from=${from}` : null, fetchJson<ReplayLocations>, settings)
+  const outline = useSWR(open ? `${base}&mode=outline` : null, fetchJson<ReplayOutline>, settings)
+  const canLoadCars = open && Boolean(outline.data?.points.length) && Number.isFinite(from)
+  const locationKey = `${base}&mode=locations&from=`
+  const locations = useSWR(canLoadCars ? `${locationKey}${from}` : null, fetchJson<ReplayLocations>, settings)
+  const nextFrom = from + trackWindowSeconds
+  const boundary = (nextFrom * 1000 - start) / 1000
+  const prefetch = canLoadCars && playing && boundary <= data.duration
+  const next = useSWR(prefetch ? `${locationKey}${nextFrom}` : null, fetchJson<ReplayLocations>, settings)
+  const prefetchFar = prefetch && speed >= 60 && Boolean(next.data) && boundary + trackWindowSeconds <= data.duration
+  useSWR(prefetchFar ? `${locationKey}${nextFrom + trackWindowSeconds}` : null, fetchJson<ReplayLocations>, settings)
+
+  let bufferUntil = data.duration
+  if (open && playing) {
+    if ((!outline.data && !outline.error) || (canLoadCars && !locations.data && !locations.error)) bufferUntil = elapsed
+    else if (prefetch && !next.data && !next.error) bufferUntil = Math.max(elapsed, boundary - 0.01)
+  }
+  const buffering = playing && elapsed < data.duration && bufferUntil - elapsed < 0.001
+  return { open, setOpen, outline, locations, from, cursor, bufferUntil, buffering }
+}
+
+export default function ReplayTrack({ data, feed }: { data: ReplayData; feed: ReturnType<typeof useReplayTrack> }) {
+  const [focus, setFocus] = useState('')
+  const { open, setOpen, from, cursor, buffering } = feed
+  const { data: outline, isLoading, error, mutate } = feed.outline
+  const { data: locations, isLoading: loadingCars, error: carError, mutate: retryCars } = feed.locations
   const track = useMemo(() => {
     if (!outline?.points.length) return null
     const project = projectTrack(outline.points, width, height)
@@ -47,7 +69,7 @@ export default function ReplayTrack({ data, elapsed }: { data: ReplayData; elaps
       <div id="replay-map-panel" hidden={!open}>
         {isLoading && <p role="status" className="px-5 pb-5 text-sm text-ink-muted">Loading the recorded circuit trace…</p>}
         {error && <p role="status" className="px-5 pb-5 text-sm text-ink-muted">Circuit telemetry is temporarily unavailable. <button type="button" onClick={() => void mutate()} className="font-semibold text-brand underline">Retry map</button></p>}
-        {outline && !hasOutline && <p className="px-5 pb-5 text-sm text-ink-muted">No complete location trace was published for this race.</p>}
+        {outline && !track && <p className="px-5 pb-5 text-sm text-ink-muted">No complete location trace was published for this race.</p>}
         {track && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-canvas px-4 py-2.5 sm:px-5">
@@ -57,7 +79,7 @@ export default function ReplayTrack({ data, elapsed }: { data: ReplayData; elaps
                   {data.drivers.map(driver => <option key={driver.number} value={driver.number}>{driver.code} · {driver.name}</option>)}
                 </select>
               </label>
-              <p className="text-xs text-ink-muted">{carError ? <><span>Locations unavailable.</span> <button type="button" onClick={() => void retryCars()} className="text-brand underline">Retry locations</button></> : loadingCars ? 'Loading recorded locations…' : `${markers.length} ${markers.length === 1 ? 'car' : 'cars'} with a recent sample`}</p>
+              <p className="text-xs text-ink-muted">{carError ? <><span>Locations unavailable.</span> <button type="button" onClick={() => void retryCars()} className="text-brand underline">Retry locations</button></> : buffering ? 'Buffering the next track segment…' : loadingCars ? 'Loading recorded locations…' : `${markers.length} ${markers.length === 1 ? 'car' : 'cars'} with a recent sample`}</p>
             </div>
             <div className="relative overflow-hidden bg-canvas p-2 sm:p-4" style={{ backgroundImage: 'radial-gradient(var(--chart-grid) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>
               <svg viewBox={`0 0 ${width} ${height}`} className="mx-auto block w-full max-h-[29rem]" role="img" aria-label={`${data.raceName} circuit replay map`}>

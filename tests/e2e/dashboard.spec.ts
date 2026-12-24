@@ -266,8 +266,8 @@ test('weekend briefing supports both themes and replay positions follow the time
   await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Map Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
   await page.route('**/api/replay?*', route => route.fulfill({ json: {
     season: 2026, round: '23', raceName: 'Replay map fixture', start: '2026-12-06T13:00:00Z', duration: 60,
-    drivers: [{ number: 1, code: 'ANT', name: 'Andrea Kimi Antonelli', colour: '#27f4d2' }],
-    events: [{ time: 0, driver: 1, position: 1 }], notices: [],
+    drivers: [{ number: 1, code: 'ANT', name: 'Andrea Kimi Antonelli', colour: '#27f4d2' }, { number: 11, code: 'PER', name: 'Sergio Pérez', colour: '#c9a24b', outcome: { status: 'DNF', time: 18 } }],
+    events: [{ time: 0, driver: 1, position: 1 }, { time: 0, driver: 11, position: 2 }], notices: [],
   } }))
   await page.route('**/api/replay/track?*', route => {
     const params = new URL(route.request().url()).searchParams
@@ -279,6 +279,8 @@ test('weekend briefing supports both themes and replay positions follow the time
   await page.setViewportSize({ width: 320, height: 700 })
   const brief = page.getByRole('region', { name: 'Weekend briefing' })
   await expect(brief.getByRole('heading', { name: 'Bahrain Grand Prix', exact: true })).toBeVisible()
+  const bahrainFlag = page.locator('#calendar').getByRole('img', { name: 'Bahrain', exact: true })
+  await expect(bahrainFlag).toHaveAttribute('src', '/flags/bh.webp')
   const sessionHeading = brief.getByRole('heading', { name: 'Weekend sessions', exact: true })
   const headingContrast = () => sessionHeading.evaluate(heading => {
     const luminance = (colour: string) => {
@@ -309,12 +311,60 @@ test('weekend briefing supports both themes and replay positions follow the time
   await expect(marker).toHaveCount(0)
   await page.getByRole('slider', { name: 'Replay timeline' }).fill('20')
   await expect(marker).toHaveCount(1)
+  const retiredDriver = page.getByRole('region', { name: 'Timing tower' }).getByRole('listitem').filter({ hasText: 'Sergio Pérez' })
+  await expect(retiredDriver).toContainText('DNF')
+  await page.getByRole('slider', { name: 'Replay timeline' }).fill('10')
+  await expect(retiredDriver).toContainText('P2')
   await expectNoPageOverflow(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: 'Switch to dark theme' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(map).toBeVisible()
   await expectNoPageOverflow(page)
+})
+
+test('fast replay keeps the cursor at the last buffered track segment', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  const start = Date.parse('2026-12-06T13:00:00Z') / 1000
+  const nextWindow = `${start + 120}`
+  let release!: () => void
+  const hold = new Promise<void>(resolve => { release = resolve })
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Fast Replay', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
+  await page.route('**/api/replay?*', route => route.fulfill({ json: {
+    season: 2026, round: '23', raceName: 'Fast replay fixture', start: '2026-12-06T13:00:00Z', duration: 240,
+    drivers: [{ number: 1, code: 'ANT', name: 'Andrea Kimi Antonelli', colour: '#27f4d2' }],
+    events: [{ time: 0, driver: 1, position: 1 }], notices: [],
+  } }))
+  await page.route('**/api/replay/track?*', async route => {
+    const params = new URL(route.request().url()).searchParams
+    if (params.get('mode') === 'outline') return route.fulfill({ json: { points: [[0, 0], [800, 0], [800, 600], [0, 600], [0, 0]] } })
+    if (params.get('from') === nextWindow) await hold
+    return route.fulfill({ json: { from: Number(params.get('from')), cars: { '1': Array.from({ length: 241 }, (_, i) => [i * 500, 300 + i, 200]) } } })
+  })
+  await page.goto('/dashboard')
+  await page.getByRole('button', { name: 'Load race replay' }).click()
+  await page.getByRole('button', { name: 'Show track map' }).click()
+  const map = page.getByRole('img', { name: 'Fast replay fixture circuit replay map' })
+  const marker = map.locator('[data-driver="ANT"] circle')
+  const timeline = page.getByRole('slider', { name: 'Replay timeline' })
+  await expect(marker).toHaveCount(1)
+  await timeline.fill('110')
+  await page.getByLabel('Speed', { exact: true }).selectOption('120')
+  const incoming = page.waitForResponse(response => new URL(response.url()).searchParams.get('from') === nextWindow)
+  try {
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await page.clock.runFor(400)
+    await expect(timeline).toHaveValue('119')
+    await expect(page.getByText('Buffering circuit locations…', { exact: true })).toBeVisible()
+    await expect(marker).toHaveCount(1)
+  } finally {
+    release()
+  }
+  await incoming
+  await expect(page.getByText('Buffering circuit locations…', { exact: true })).toHaveCount(0)
+  await page.clock.runFor(200)
+  expect(Number(await timeline.inputValue())).toBeGreaterThanOrEqual(120)
+  await expect(marker).toHaveCount(1)
 })
 
 test('maximum-length profile names remain visible on a 320px viewport', async ({ page, request }) => {

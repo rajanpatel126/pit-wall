@@ -1,5 +1,6 @@
 'use client'
 
+import CountryFlag from '@/components/ui/CountryFlag'
 import { motion } from 'framer-motion'
 import { Flag, Trophy, Clock, CalendarDays, Pencil } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
@@ -38,14 +39,14 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
           <div className="w-1.5 h-1.5 rounded-full" style={{ background: accentColour }} />
           <span
             className="text-[10px] tracking-[0.3em] uppercase"
-            style={{ color: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-costa-brisa-sans)' }}
+            style={{ color: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-sans)' }}
           >
             Formula 1
           </span>
         </div>
         <h1
           className="text-2xl text-white leading-tight"
-          style={{ fontFamily: 'var(--font-kind-avenue)' }}
+          style={{ fontFamily: 'var(--font-sans)' }}
         >
           Pit Wall
         </h1>
@@ -66,7 +67,7 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
                 background: isActive ? `${accentColour}18` : 'transparent',
                 color: isActive ? accentColour : 'rgba(255,255,255,0.5)',
                 borderLeft: isActive ? `2px solid ${accentColour}` : '2px solid transparent',
-                fontFamily: 'var(--font-costa-brisa-sans)',
+                fontFamily: 'var(--font-sans)',
               }}
             >
               <Icon size={16} />
@@ -87,11 +88,11 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
             }}
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg">{driver.flag}</span>
+              <CountryFlag code={driver.countryCode} className="w-5" />
               <div>
                 <div
                   className="text-[10px] font-bold tracking-widest"
-                  style={{ color: accentColour, fontFamily: 'var(--font-costa-brisa-sans)' }}
+                  style={{ color: accentColour, fontFamily: 'var(--font-sans)' }}
                 >
                   {driver.code}
                 </div>
@@ -102,7 +103,7 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
             </div>
             <div
               className="text-[10px] uppercase tracking-wider"
-              style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'var(--font-costa-brisa-sans)' }}
+              style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'var(--font-sans)' }}
             >
               {team.shortName}
             </div>
@@ -113,13 +114,13 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
           <div>
             <div
               className="text-xs"
-              style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'var(--font-costa-brisa-sans)' }}
+              style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'var(--font-sans)' }}
             >
               Your wall
             </div>
             <div
               className="text-base"
-              style={{ fontFamily: 'var(--font-costa-brisa-script)', color: accentColour }}
+              style={{ fontFamily: 'var(--font-sans)', color: accentColour }}
             >
               {userName}
             </div>

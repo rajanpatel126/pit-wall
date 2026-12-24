@@ -72,12 +72,12 @@ export default function WeekendHub({ schedule }: Props) {
     <section id="weekend-hub" aria-labelledby="weekend-heading" className="glass rounded-2xl overflow-hidden border-t-2 border-t-accent scroll-mt-12">
       <header className="flex flex-wrap items-start justify-between gap-4 px-5 md:px-8 pt-6 pb-5 border-b border-white/10">
         <div className="min-w-0">
-          <p className="font-cb text-xs uppercase tracking-widest text-ink-muted">Round {race.round} / {races.length} · {season}</p>
+          <p className="text-xs uppercase tracking-widest text-ink-muted">Round {race.round} / {races.length} · {season}</p>
           <h2 id="weekend-heading" className="mt-2 text-2xl md:text-4xl font-bold text-white">Race weekend</h2>
-          <p className="mt-1 font-cb text-ink-muted">{race.raceName} · {race.Circuit.circuitName}</p>
+          <p className="mt-1 text-ink-muted">{race.raceName} · {race.Circuit.circuitName}</p>
         </div>
         <div className="flex flex-col gap-2 w-full sm:w-auto sm:max-w-xs">
-          <label htmlFor="weekend-round" className="text-xs font-cb text-ink-muted">Choose a Grand Prix</label>
+          <label htmlFor="weekend-round" className="text-xs text-ink-muted">Choose a Grand Prix</label>
           <select id="weekend-round" value={race.round} onChange={event => setSelection({ season, round: event.target.value })} className="min-w-0 w-full rounded-lg border border-white/20 bg-surface px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-accent">
             {races.map(item => <option key={item.round} value={item.round}>Round {item.round} — {item.raceName}</option>)}
           </select>
@@ -87,7 +87,7 @@ export default function WeekendHub({ schedule }: Props) {
 
       <div className="grid gap-px bg-white/10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="bg-canvas p-5 md:p-8 space-y-6">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-cb text-ink-muted">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5"><CalendarDays size={14} aria-hidden="true" />{firstDay && firstDay !== raceDate ? `${formatRaceDate(firstDay)} – ` : ''}{formatRaceDate(raceDate)}</span>
             {sprint && <span className="rounded-full border border-accent/50 px-3 py-1.5 text-accent">Sprint weekend</span>}
           </div>
@@ -135,7 +135,7 @@ export default function WeekendHub({ schedule }: Props) {
             {sessions.map(session => (
               <li key={session.id} className={`flex flex-wrap items-center justify-between gap-3 py-4 ${nextSession?.id === session.id ? 'border-l-2 border-accent pl-3' : ''}`}>
                 <div className="min-w-0"><p className="font-semibold text-white">{session.label}</p><p className="text-sm text-ink-muted mt-1">{session.start ? formatTime(session.start) : session.date ? `${formatRaceDate(session.date)} · Time TBC` : 'Start time to be confirmed'}</p></div>
-                <span className={`text-xs font-cb ${nextSession?.id === session.id ? 'text-accent font-bold' : 'text-ink-muted'}`}>{nextSession?.id === session.id ? 'Next session' : sessionStatus(session, now)}</span>
+                <span className={`text-xs ${nextSession?.id === session.id ? 'text-accent font-bold' : 'text-ink-muted'}`}>{nextSession?.id === session.id ? 'Next session' : sessionStatus(session, now)}</span>
               </li>
             ))}
           </ol>
