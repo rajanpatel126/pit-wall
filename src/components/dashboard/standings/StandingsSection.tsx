@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
+import Link from 'next/link'
 import { usePitWallStore } from '@/lib/store'
 import { constructorColour, isProfileDriver } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
@@ -78,35 +79,38 @@ export default function StandingsSection() {
                   const myDriver = isProfileDriver(d.Driver, driverCode)
                   const colour = getTeamColour(d.Constructors?.at(-1)?.constructorId)
 
+                  const linkCode = d.Driver?.profileCode ?? d.Driver?.code
                   return (
-                    <RevealItem
-                      key={d.Driver?.driverId}
-                      className={`flex items-center gap-3.5 px-7 py-3.5 border-l-2 ${
-                        myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
-                      }`}
-                    >
-                      <PositionBadge pos={d.positionText || d.position} />
+                    <RevealItem key={d.Driver?.driverId}>
+                      <Link
+                        href={`/driver/${linkCode}?season=${season}`}
+                        className={`flex items-center gap-3.5 px-7 py-3.5 border-l-2 hover:bg-white/[0.03] transition-colors ${
+                          myDriver ? 'bg-accent/[0.07] border-l-accent' : 'border-l-transparent'
+                        }`}
+                      >
+                        <PositionBadge pos={d.positionText || d.position} />
 
-                      <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
+                        <div className="w-1 h-7 rounded-full flex-none" style={{ background: colour }} />
 
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-sm font-bold tracking-tight ${myDriver ? 'text-accent' : 'text-white'}`}>
-                          {d.Driver?.givenName?.[0]}. {d.Driver?.familyName}
-                          {myDriver && (
-                            <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>
-                          )}
+                        <div className="flex-1 min-w-0">
+                          <div className={`text-sm font-bold tracking-tight ${myDriver ? 'text-accent' : 'text-white'}`}>
+                            {d.Driver?.givenName?.[0]}. {d.Driver?.familyName}
+                            {myDriver && (
+                              <span className="ml-1.5 text-[10px] uppercase tracking-wider text-accent">★</span>
+                            )}
+                          </div>
+                          <div className="text-xs text-white/40">
+                            {d.Constructors?.at(-1)?.name}
+                          </div>
                         </div>
-                        <div className="text-xs text-white/40">
-                          {d.Constructors?.at(-1)?.name}
-                        </div>
-                      </div>
 
-                      <div className="text-right">
-                        <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-white/85'}`}>
-                          {d.points}
+                        <div className="text-right">
+                          <div className={`text-lg font-bold tabular-nums font-kind ${myDriver ? 'text-accent' : 'text-white/85'}`}>
+                            {d.points}
+                          </div>
+                          <div className="text-xs text-white/25 font-cb">pts</div>
                         </div>
-                        <div className="text-xs text-white/25 font-cb">pts</div>
-                      </div>
+                      </Link>
                     </RevealItem>
                   )
                 })}

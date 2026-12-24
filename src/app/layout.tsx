@@ -7,21 +7,9 @@ import DataProvider from '@/components/DataProvider'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
-const kindAvenue = localFont({
-  src: '../../public/fonts/KindAvenue.ttf',
-  variable: '--font-kind-avenue',
-  display: 'swap',
-})
-
-const costaBrisaScript = localFont({
-  src: '../../public/fonts/CostaBrisaScript.ttf',
-  variable: '--font-costa-brisa-script',
-  display: 'swap',
-})
-
-const costaBrisaSans = localFont({
-  src: '../../public/fonts/CostaBrisaSans.ttf',
-  variable: '--font-costa-brisa-sans',
+const blendSerif = localFont({
+  src: '../../public/fonts/BlendSerif.otf',
+  variable: '--font-blend-serif',
   display: 'swap',
 })
 
@@ -34,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={cn("h-full", kindAvenue.variable, costaBrisaScript.variable, costaBrisaSans.variable, "font-sans", geist.variable)}
+      className={cn("h-full", blendSerif.variable, "font-sans", geist.variable)}
     >
       <body className="min-h-full antialiased" suppressHydrationWarning><DataProvider>{children}</DataProvider></body>
     </html>

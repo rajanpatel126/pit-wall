@@ -2,6 +2,7 @@
 
 import useSWR from 'swr'
 import { useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
 
@@ -141,6 +142,11 @@ export default function CalendarSection() {
                     {formatRaceDate(r.localDate ?? r.date)}
                   </div>
                   <a href="#weekend-hub" onClick={() => setSelection({ season, round: r.round })} className="mt-3 text-xs text-white/75 hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">View weekend<span className="sr-only"> for {r.raceName}</span></a>
+                  {isPast && (
+                    <Link href={`/race/${r.round}?season=${season}`} className="mt-1.5 text-xs text-accent/70 hover:text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent">
+                      Race details →
+                    </Link>
+                  )}
 
                   {isNext && (
                     <div

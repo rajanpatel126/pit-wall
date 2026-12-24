@@ -124,18 +124,6 @@ body::after {
   box-shadow: 0 0 12px var(--accent-glow);
 }
 
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-.ticker-track {
-  animation: ticker 40s linear infinite;
-}
-
-.ticker-track:hover {
-  animation-play-state: paused;
-}
 
 @keyframes drive {
   from { offset-distance: 0%; }
@@ -154,10 +142,10 @@ body::after {
   --color-base: var(--base);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
-  /* Brand fonts as utilities: font-kind / font-script / font-cb */
-  --font-kind: var(--font-kind-avenue);
-  --font-script: var(--font-costa-brisa-script);
-  --font-cb: var(--font-costa-brisa-sans);
+  /* Brand fonts: font-kind / font-script → Blend Serif, font-cb → Geist */
+  --font-kind: var(--font-blend-serif);
+  --font-script: var(--font-blend-serif);
+  --font-cb: var(--font-sans);
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

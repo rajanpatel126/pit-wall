@@ -28,8 +28,10 @@ export async function GET(request: Request) {
       archived ? Promise.resolve(null) : upstreamJson<JolpicaResponse>(`${JOLPICA_BASE}/drivers/${driverId}/qualifying/1.json?limit=1`, 86400),
       getSeasonRaceResults(season),
     ])
+    const full = params.get('full') === 'true'
     const races = results.status === 'fulfilled' ? results.value.filter(race => race.Results.some(result => result.Driver.driverId === driverId)) : []
-    const form = races.slice(-5).map(race => {
+    const formRaces = full ? races : races.slice(-5)
+    const form = formRaces.map(race => {
       const entries = race.Results.filter(result => result.Driver.driverId === driverId)
       const result = entries.find(entry => /^\d+$/.test(entry.positionText)) ?? entries[0]
       const finished = /^[0-9]+$/.test(result?.positionText ?? '')

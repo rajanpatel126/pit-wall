@@ -1,6 +1,7 @@
 'use client'
 
 import useSWR from 'swr'
+import Link from 'next/link'
 import { usePitWallStore } from '@/lib/store'
 import { DRIVERS, TEAMS, driverNumberForSeason } from '@/lib/teams'
 import { Reveal, RevealItem } from '@/components/motion/reveal'
@@ -87,9 +88,15 @@ export default function DriverSpotlight() {
 
       {/* Spotlight card */}
       <RevealItem
-        className="glass rounded-2xl p-8 md:p-10 border-t-2 border-t-accent"
+        className="glass rounded-2xl p-8 md:p-10 border-t-2 border-t-accent relative"
         style={{ boxShadow: `0 0 50px ${accentColour}1f` }}
       >
+        <Link
+          href={`/driver/${driverCode}?season=${selectedSeason}`}
+          className="absolute top-5 right-5 text-xs text-white/35 hover:text-accent transition-colors underline underline-offset-4"
+        >
+          Full season →
+        </Link>
         <div className="flex flex-col xl:flex-row gap-8">
           {/* ── Left: identity + form ── */}
           <div className="flex-1 min-w-0">

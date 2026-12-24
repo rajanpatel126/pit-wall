@@ -40,3 +40,21 @@ Read `README.md` for setup and `CONTRIBUTING.md` for the shared development work
 3. For interactive or API changes, run `npm run test:e2e` after building and smoke-test the relevant route and profile lifecycle. The browser suite uses a separate server with prediction storage and paid live access disabled. For data changes, verify response shapes and failure/empty cases. Add focused regression tests when useful and feasible.
 4. Update setup, architecture or configuration documentation when the change makes it inaccurate. Keep guidance grounded in the current code.
 5. Summarize what changed, verification performed and remaining issues. Keep commits, pushes and pull requests within the authorization given by the developer.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
