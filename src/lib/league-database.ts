@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import type { DbParameter, DbQuery, LeagueDatabase } from './league-store'
 
 let database: LeagueDatabase | null = null
-let localDatabaseRequest: Promise<LeagueDatabase> | null = null
+// Keep one embedded database connection across Next.js development module reloads.
+const localState = globalThis as typeof globalThis & { pitWallLocalLeagueDatabase?: Promise<LeagueDatabase> }
 
 export function localLeagueMode(hostname: string): boolean {
   return !process.env.DATABASE_URL && process.env.PREDICTION_LOCAL_DB === 'true' && process.env.VERCEL !== '1' && ['localhost', '127.0.0.1', '[::1]'].includes(hostname)
@@ -33,8 +34,8 @@ async function embeddedDatabase(): Promise<LeagueDatabase> {
 export async function leagueDatabase(hostname: string): Promise<LeagueDatabase | null> {
   if (!process.env.DATABASE_URL) {
     if (!localLeagueMode(hostname)) return null
-    if (!localDatabaseRequest) localDatabaseRequest = embeddedDatabase().catch(error => { localDatabaseRequest = null; throw error })
-    return localDatabaseRequest
+    if (!localState.pitWallLocalLeagueDatabase) localState.pitWallLocalLeagueDatabase = embeddedDatabase().catch(error => { delete localState.pitWallLocalLeagueDatabase; throw error })
+    return localState.pitWallLocalLeagueDatabase
   }
   if (database) return database
   const url = new URL(process.env.DATABASE_URL)

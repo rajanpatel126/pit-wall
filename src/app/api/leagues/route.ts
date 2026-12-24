@@ -52,7 +52,7 @@ async function eligibleDrivers(season: number): Promise<LeagueDriver[]> {
 
 async function officialPodiums(season: number): Promise<Map<number, Podium>> {
   const races = await getSeasonRaceResults(season)
-  const rounds = races.map(race => [Number(race.round), [1, 2, 3].map(position => race.Results.find(result => Number(result.position) === position)?.Driver.code)] as const)
+  const rounds = races.map(race => [Number(race.round), [1, 2, 3].map(position => race.Results.find(result => Number(result.position) === position && /^\d+$/.test(result.positionText))?.Driver.code)] as const)
   const result = new Map<number, Podium>()
   for (const [round, podium] of rounds) if (validPodium(podium)) result.set(round, podium)
   return result
@@ -75,7 +75,11 @@ export async function GET(request: NextRequest) {
     const stored = await readLeague(db, hash, leagueId)
     const { picks, members } = stored
     const now = Date.now()
-    const hasCompletedPrediction = picks.some(pick => schedule.races.some(race => Number(race.round) === pick.round && race.date < new Date(now).toISOString().slice(0, 10)))
+    const hasCompletedPrediction = picks.some(pick => schedule.races.some(race => {
+      if (Number(race.round) !== pick.round) return false
+      const start = sessionStart(race.date, race.time)
+      return start ? Date.parse(start) <= now : race.date < new Date(now).toISOString().slice(0, 10)
+    }))
     let scoringAvailable = true
     let podiums = new Map<number, Podium>()
     if (hasCompletedPrediction) {

@@ -81,6 +81,8 @@ export async function createLeague(db: LeagueDatabase, token: string | undefined
     await tx.query('SELECT token_hash FROM pw_sessions WHERE token_hash = $1 FOR UPDATE', [session.hash])
     const owned = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_leagues WHERE owner_hash = $1', [session.hash])
     if (Number(owned[0].count) >= 5) throw new LeagueError('League creation limit reached', 429)
+    const memberships = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members WHERE session_hash = $1', [session.hash])
+    if (Number(memberships[0].count) >= 20) throw new LeagueError('League membership limit reached', 429)
     const id = randomUUID(), memberId = randomUUID(), invite = randomBytes(16).toString('base64url')
     await tx.query('INSERT INTO pw_leagues (id, name, season, owner_hash, invite_hash) VALUES ($1, $2, $3, $4, $5)', [id, name, season, session.hash, hashSecret(invite)])
     await tx.query('INSERT INTO pw_members (id, league_id, session_hash, display_name) VALUES ($1, $2, $3, $4)', [memberId, id, session.hash, displayName])

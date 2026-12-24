@@ -52,5 +52,12 @@ test('PostgreSQL schema enforces invitations, membership, concealed picks, and d
     await assert.rejects(joinLeague(db, undefined, created.invite, 'Charlie'), /Invalid invitation/)
     const newcomer = await joinLeague(db, undefined, rotated, 'Charlie')
     assert.equal(newcomer.leagueId, created.leagueId)
+    // Creating a league consumes the same membership quota as joining one.
+    for (let i = 1; i < 20; i++) {
+      const extra = await createLeague(db, undefined, `League ${i}`, `Owner ${i}`, 2027)
+      await joinLeague(db, joined.token, extra.invite, 'Bob')
+    }
+    assert.equal((await listLeagues(db, memberHash)).length, 20)
+    await assert.rejects(createLeague(db, joined.token, 'Over limit', 'Bob', 2027), /membership limit/)
   } finally { await pg.close() }
 })
