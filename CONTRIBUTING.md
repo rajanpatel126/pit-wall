@@ -30,6 +30,8 @@ Stage the intended files, commit with a descriptive message, and push the task b
 
 GitHub Actions checks dependencies for high and critical advisories, runs lint and regression tests, and builds the production app on pull requests to `master` and pushes to `master`, `feature/`, `fix/` and `chore/` branches. Run these checks locally before opening a pull request.
 
+Vercel's private-repository deployment check requires the commit author to have access to the connected Vercel project. A private Hobby project permits its team owner's commits; a shared private project uses the supported Pro team collaboration workflow. Both maintainers should retain their own Git author identities and link their Git provider accounts. A blocked Vercel deployment can therefore occur even when GitHub CI succeeds. See [Vercel's Git deployment documentation](https://vercel.com/docs/git#deploying-private-git-repositories) for current access requirements.
+
 ## Working with AI
 
 - Tell your agent the intended outcome, constraints and acceptance criteria. Ask it to read `AGENTS.md` and the existing implementation first.
