@@ -1,6 +1,17 @@
 export const themeKey = 'pit-wall-theme'
 
-export const themeBootstrap = `try{document.documentElement.dataset.theme=localStorage.getItem(${JSON.stringify(themeKey)})==='light'?'light':'dark'}catch{}`
+export type ThemePreference = 'system' | 'light' | 'dark'
+
+export const themeBootstrap = `{
+  let saved
+  try { saved = localStorage.getItem(${JSON.stringify(themeKey)}) } catch {}
+  const preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+  const root = document.documentElement
+  root.dataset.themePreference = preference
+  root.dataset.theme = preference === 'system'
+    ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+    : preference
+}`
 
 /** Adjust text and fine chart marks while preserving team colors on swatches. */
 export function teamText(colour: string): string {

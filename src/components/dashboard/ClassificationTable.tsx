@@ -16,17 +16,18 @@ interface Props<T> {
   results: T[]
   columns: Column<T>[]
   points?: (result: T) => string | null
+  fitSummary?: boolean
 }
 
 export default function ClassificationTable<T extends JolpicaResult | JolpicaQualifyingResult>({
-  race, sessionLabel, results, columns, points,
+  race, sessionLabel, results, columns, points, fitSummary,
 }: Props<T>) {
   const driverCode = usePitWallStore(state => state.driverCode)
   const label = `${race.raceName} ${sessionLabel.toLowerCase()} classification`
   return (
-    <div className="@container mx-auto w-full max-w-[44rem]">
+    <div className={`@container mx-auto w-full max-w-[44rem] ${fitSummary ? 'lg:min-h-0 lg:flex-1' : ''}`}>
       <div role="region" tabIndex={0} aria-label={label}
-        className="max-h-[min(65svh,42rem)] overflow-auto rounded-xl bg-surface focus-visible:outline-2 focus-visible:outline-accent">
+        className={`max-h-[min(65svh,42rem)] overflow-auto rounded-xl bg-surface focus-visible:outline-2 focus-visible:outline-accent ${fitSummary ? 'lg:h-full lg:max-h-none' : ''}`}>
         <table className="w-full table-fixed text-left text-sm tabular-nums">
           <caption className="sr-only">{race.season} {label}, {results.length} {results.length === 1 ? 'entry' : 'entries'}</caption>
           <thead className="sticky top-0 z-10 bg-surface-raised text-xs text-ink-secondary">

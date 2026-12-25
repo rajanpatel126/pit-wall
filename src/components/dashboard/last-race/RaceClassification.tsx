@@ -7,9 +7,9 @@ const columns = [
   { label: 'Time / status', value: (result: JolpicaResult) => result.Time?.time ?? result.status, alignLeft: true },
 ]
 
-export default function RaceClassification({ race, sessionLabel = 'Race' }: { race: JolpicaRaceResult; sessionLabel?: string }) {
+export default function RaceClassification({ race, sessionLabel = 'Race', fitSummary }: { race: JolpicaRaceResult; sessionLabel?: string; fitSummary?: boolean }) {
   return (
     <ClassificationTable race={race} sessionLabel={sessionLabel} results={race.Results}
-      columns={columns} points={result => result.points} />
+      columns={columns} points={result => result.points} fitSummary={fitSummary} />
   )
 }

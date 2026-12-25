@@ -228,13 +228,15 @@ export default function LastRaceSection() {
         )}
         {/* Full classification — every driver */}
         {results.length > 0 && (
-          <RevealItem className="glass mx-auto w-full max-w-[44rem] min-w-0 self-start rounded-2xl border-t-2 border-t-accent overflow-hidden">
-            <div className="px-4 py-3 border-b border-border">
-              <div className="text-sm uppercase tracking-widest text-ink-muted">
-                Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
+          <RevealItem className={`mx-auto w-full max-w-[44rem] min-w-0 ${hasSummary ? 'lg:relative lg:min-h-96' : ''}`}>
+            <div className={`glass flex flex-col overflow-hidden rounded-2xl border-t-2 border-t-accent ${hasSummary ? 'lg:absolute lg:inset-0' : ''}`}>
+              <div className="shrink-0 px-4 py-3 border-b border-border">
+                <div className="text-sm uppercase tracking-widest text-ink-muted">
+                  Full Classification · {results.length} {results.length === 1 ? 'entry' : 'entries'}
+                </div>
               </div>
+              <RaceClassification race={race} fitSummary={hasSummary} />
             </div>
-            <RaceClassification race={race} />
           </RevealItem>
         )}
       </div>

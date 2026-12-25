@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { cn } from "@/lib/utils";
 import DataProvider from '@/components/DataProvider'
 import { themeBootstrap } from '@/lib/theme'
+import { ThemeSync } from '@/components/ui/ThemeToggle'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
@@ -22,7 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={cn('h-full font-sans', geist.variable, geistMono.variable)}
     >
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
-      <body className="min-h-full antialiased" suppressHydrationWarning><DataProvider>{children}</DataProvider></body>
+      <body className="min-h-full antialiased" suppressHydrationWarning>
+        <ThemeSync />
+        <DataProvider>{children}</DataProvider>
+      </body>
     </html>
   )
 }

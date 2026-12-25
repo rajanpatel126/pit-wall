@@ -32,6 +32,60 @@ async function expectNoPageOverflow(page: Page) {
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 2)
 }
 
+test('system color mode follows device changes and respects saved overrides', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  const mode = page.getByRole('combobox', { name: 'Color mode' })
+  const root = page.locator('html')
+  await expect(mode).toHaveValue('system')
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await mode.selectOption('light')
+  await page.reload()
+  await expect(mode).toHaveValue('light')
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await mode.selectOption('system')
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await page.goto('/driver/VER?season=2026')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(root).toHaveAttribute('data-theme', 'light')
+})
+
+test('last race classification follows the summary height and scrolls to the final result', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  const result = await (await request.get('/api/race-results?season=2026&round=23')).json()
+  const stints = result.race.Results.slice(0, 3).map((row: { number: string }) => ({
+    driver_number: Number(row.number), stint_number: 1, lap_start: 1, lap_end: 58, compound: 'SOFT',
+  }))
+  await page.route('**/api/last-race?season=2026', route => route.fulfill({ json: {
+    ...result, stints, weather: { air_temperature: 25, track_temperature: 29, humidity: 70, rainfall: 0 },
+  } }))
+  await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({
+    state: { userName: 'Test', driverCode: 'VER', teamId: 'redbull', onboardingComplete: true }, version: 0,
+  })))
+  await page.goto('/dashboard')
+  const lastRace = page.locator('#last-race')
+  const table = lastRace.getByRole('region', { name: /race classification$/ })
+  const strategy = lastRace.getByText(/Tyre Strategy/).locator('..')
+  await expect(table.locator('tbody tr')).toHaveCount(22)
+  for (const width of [1280, 1707]) {
+    await page.setViewportSize({ width, height: Math.round(width * 0.625) })
+    await strategy.scrollIntoViewIfNeeded()
+    await expect.poll(async () => {
+      const left = (await strategy.boundingBox())!
+      const right = (await table.boundingBox())!
+      return Math.abs(left.y + left.height - right.y - right.height)
+    }).toBeLessThanOrEqual(2)
+    await table.evaluate(el => {
+      el.scrollIntoView({ block: 'end', behavior: 'instant' })
+      el.scrollTop = el.scrollHeight
+    })
+    await expect(table.locator('tbody tr').last()).toBeInViewport()
+    await expectNoPageOverflow(page)
+  }
+})
+
 test('onboarding, archived weekends, season rollover and responsive profile lifecycle', async ({ page, request }) => {
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
@@ -345,12 +399,12 @@ test('weekend briefing supports both themes and replay positions follow the time
     return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
   })
   expect(await headingContrast()).toBeGreaterThanOrEqual(4.5)
-  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await page.getByRole('combobox', { name: 'Color mode' }).selectOption('light')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   expect(await headingContrast()).toBeGreaterThanOrEqual(4.5)
   await expectNoPageOverflow(page)
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Color mode' })).toHaveValue('light')
   await page.getByRole('button', { name: 'Load race replay' }).click()
   await page.getByRole('button', { name: 'Show track map' }).click()
   const map = page.getByRole('img', { name: 'Replay map fixture circuit replay map' })
@@ -369,7 +423,7 @@ test('weekend briefing supports both themes and replay positions follow the time
   await expect(retiredDriver).toContainText('P2')
   await expectNoPageOverflow(page)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await page.getByRole('combobox', { name: 'Color mode' }).selectOption('dark')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(map).toBeVisible()
   await expectNoPageOverflow(page)
@@ -427,7 +481,7 @@ test('championship chart keeps distinct, readable team colors in light mode', as
   await progression.getByRole('button', { name: 'Explore points history' }).click()
   const legend = progression.getByRole('group', { name: 'Toggle drivers in the chart' })
   await expect(legend.getByRole('button')).toHaveCount(8)
-  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await page.getByRole('combobox', { name: 'Color mode' }).selectOption('light')
   const colors = await progression.evaluate(section => {
     const rgb = (value: string) => value.match(/\d+/g)!.slice(0, 3).map(Number)
     const luminance = (channels: number[]) => channels.reduce((sum, channel, index) => {
@@ -452,7 +506,7 @@ test('championship chart keeps distinct, readable team colors in light mode', as
   await antonelli.click()
   await expect(antonelli).toHaveAttribute('aria-pressed', 'false')
   await expect(progression.locator('polyline')).toHaveCount(7)
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await page.getByRole('combobox', { name: 'Color mode' }).selectOption('dark')
   await antonelli.click()
   await expect(progression.locator('polyline')).toHaveCount(8)
   await expectNoPageOverflow(page)
@@ -510,7 +564,7 @@ test('public race decision works without a profile and reveals the recorded timi
   await expect(page.getByText('Who crossed first?')).toHaveCount(0)
   await page.getByRole('button', { name: 'Stay out' }).click()
   await expect(page.getByText('Your call: Stay out')).toBeVisible()
-  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await page.getByRole('combobox', { name: 'Color mode' }).selectOption('light')
   await page.setViewportSize({ width: 1280, height: 800 })
   await expectNoPageOverflow(page)
   await page.reload()
