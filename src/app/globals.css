@@ -119,9 +119,9 @@ body::after {
   background-size: 180px 180px;
 }
 
-/* Keep the fixed grain out of the sticky header's compositing layers. */
+/* Avoid compositing a full-screen SVG filter over the scrolling dashboard. */
 body:has(.dashboard-shell)::after {
-  z-index: 39;
+  display: none;
 }
 
 .tnum {

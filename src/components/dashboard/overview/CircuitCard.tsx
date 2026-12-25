@@ -57,14 +57,14 @@ export default function CircuitCard({ race, compact = false }: CircuitCardProps)
                 strokeWidth={exact ? 7 : 3.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                initial={{ pathLength: reduce ? 1 : 0 }}
+                initial={{ pathLength: reduce || compact ? 1 : 0 }}
                 whileInView={{ pathLength: 1 }}
                 viewport={{ once: true, amount: 0.5 }}
-                transition={{ duration: reduce ? 0 : 3.4, ease: 'easeInOut' }}
-                style={{ filter: `drop-shadow(0 0 6px ${accentColour}88)` }}
+                transition={{ duration: reduce || compact ? 0 : 3.4, ease: 'easeInOut' }}
+                style={compact ? undefined : { filter: `drop-shadow(0 0 6px ${accentColour}88)` }}
               />
               {/* parade of cars — one per team, varied lap times so they overtake */}
-              {!exact && !reduce && PARADE.map(({ colour, duration }, i) => (
+              {!compact && !exact && !reduce && PARADE.map(({ colour, duration }, i) => (
                 <circle
                   key={i}
                   r={2.6}
