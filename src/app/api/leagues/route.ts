@@ -72,13 +72,6 @@ async function officialPodiums(season: number): Promise<Map<number, Podium>> {
 }
 
 export async function GET(request: NextRequest) {
-  if (request.nextUrl.searchParams.get('diagnostic') === '4f91') {
-    const url = process.env.DATABASE_URL
-    return json({
-      databaseUrl: url === undefined ? 'missing' : url.trim() ? 'present' : 'empty',
-      deploymentId: process.env.VERCEL_DEPLOYMENT_ID ?? null,
-    })
-  }
   try {
     const db = await leagueDatabase(request.nextUrl.hostname)
     if (!db) return json({ configured: false, leagues: [] })
