@@ -239,6 +239,17 @@ test('standings ticker pauses in place and resumes from that position', async ({
   const before = await position()
   expect(before.offset).toBeLessThan(-1)
 
+  // The pointer can stay over the sticky ticker during trackpad scrolling.
+  await page.locator('[aria-label="Driver standings ticker"]').hover()
+  for (const delta of [600, -600]) {
+    const start = await position()
+    const scrollY = await page.evaluate(() => window.scrollY)
+    await page.mouse.wheel(0, delta)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(scrollY)
+    await expect(track).toHaveCSS('animation-play-state', 'running')
+    await expect.poll(async () => (await position()).time).toBeGreaterThan(start.time)
+  }
+
   await pause.click()
   await expect(track).toHaveCSS('animation-play-state', 'paused')
   const paused = await position()

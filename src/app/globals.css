@@ -197,10 +197,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   animation: ticker 40s linear infinite;
 }
 
-.ticker-track:hover {
-  animation-play-state: paused;
-}
-
 @keyframes drive {
   from { offset-distance: 0%; }
   to { offset-distance: 100%; }
