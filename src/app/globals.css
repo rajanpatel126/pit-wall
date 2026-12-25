@@ -119,6 +119,11 @@ body::after {
   background-size: 180px 180px;
 }
 
+/* Keep the fixed grain out of the sticky header's compositing layers. */
+body:has(.dashboard-shell)::after {
+  z-index: 39;
+}
+
 .tnum {
   font-variant-numeric: tabular-nums;
 }
@@ -194,6 +199,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .ticker-track {
+  will-change: transform;
   animation: ticker 40s linear infinite;
 }
 

@@ -102,20 +102,46 @@ export default function DashboardPage() {
     const controls = controlsRef.current
     if (!mounted || !onboardingComplete || !controls) return
     const root = document.documentElement
-    const updateHeight = () => root.style.setProperty('--dashboard-header-height', `${controls.offsetHeight}px`)
+    const sections = NAV_LINKS.map(({ href }) => ({
+      href, element: document.getElementById(href.slice(1)), top: Infinity,
+    }))
+    let headerHeight = 0
+    let previousSection = ''
+    let showTop = false
     const updateScroll = () => {
-      setShowBackToTop(window.scrollY > 300)
-      const line = controls.getBoundingClientRect().bottom + 48
-      const currentLink = NAV_LINKS.findLast(link => {
-        const target = document.getElementById(link.href.slice(1))
-        return target && target.getBoundingClientRect().top <= line
-      })
-      setActiveSection(currentLink?.href ?? '')
+      const scrollY = window.scrollY
+      const line = scrollY + headerHeight + 48
+      const currentSection = sections.findLast(section => section.top <= line)?.href ?? ''
+      if (previousSection !== currentSection) {
+        previousSection = currentSection
+        setActiveSection(currentSection)
+      }
+      if (showTop !== (scrollY > 300)) {
+        showTop = scrollY > 300
+        setShowBackToTop(showTop)
+      }
     }
-    const observer = new ResizeObserver(updateHeight)
+    // Measure only when the layout changes, including lazy-loaded panels.
+    const measure = () => {
+      const height = controls.offsetHeight
+      const scrollY = window.scrollY
+      for (const section of sections) {
+        if (section.element) section.top = section.element.getBoundingClientRect().top + scrollY
+      }
+      if (height !== headerHeight) {
+        headerHeight = height
+        root.style.setProperty('--dashboard-header-height', `${height}px`)
+      }
+      updateScroll()
+    }
+    const observer = new ResizeObserver(measure)
     observer.observe(controls)
-    updateHeight()
-    updateScroll()
+    const main = document.getElementById('dashboard-main')
+    if (main) observer.observe(main)
+    for (const section of sections) {
+      if (section.element) observer.observe(section.element)
+    }
+    measure()
     window.addEventListener('scroll', updateScroll, { passive: true })
     return () => {
       observer.disconnect()

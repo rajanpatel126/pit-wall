@@ -50,7 +50,7 @@ export function Reveal({
 }
 
 /**
- * A single item inside <Reveal>. Rises + fades + un-blurs into place.
+ * A single item inside <Reveal>. Rises and fades into place.
  * Must not set its own initial/animate — the parent orchestrates it.
  */
 export function RevealItem({
@@ -69,11 +69,10 @@ export function RevealItem({
         show: { opacity: 1, transition: { duration: 0.3 } },
       }
     : {
-        hidden: { opacity: 0, y: 24, filter: 'blur(8px)' },
+        hidden: { opacity: 0, y: 24 },
         show: {
           opacity: 1,
           y: 0,
-          filter: 'blur(0px)',
           transition: { duration: 0.6, ease: EASE },
         },
       }
