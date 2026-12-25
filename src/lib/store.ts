@@ -9,7 +9,7 @@ interface PitWallState {
   accentColour: string
   onboardingComplete: boolean
   setUserName: (name: string) => void
-  setDriver: (code: string, teamId: string) => void
+  setDriver: (code: string, teamId: string, name?: string) => void
   completeOnboarding: () => void
   reset: () => void
 }
@@ -25,9 +25,12 @@ export const usePitWallStore = create<PitWallState>()(
 
       setUserName: (name) => set({ userName: name.trim().slice(0, 24) }),
 
-      setDriver: (code, teamId) => {
+      setDriver: (code, teamId, name) => {
         if (!DRIVERS.some(driver => driver.code === code && driver.teamId === teamId)) return
+        const userName = name?.trim().slice(0, 24)
+        if (name !== undefined && !userName) return
         set({
+          ...(userName ? { userName } : {}),
           driverCode: code,
           teamId,
           accentColour: getAccentColour(teamId),

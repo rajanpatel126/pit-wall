@@ -53,7 +53,7 @@ const NAV_LINKS = [
 export default function DashboardPage() {
   const router = useRouter()
   const { season, current, automatic, selected, select, statisticsSeason, upcoming } = useSeason()
-  const { onboardingComplete, accentColour, userName, driverCode, teamId, reset } = usePitWallStore()
+  const { onboardingComplete, accentColour, userName, driverCode, teamId } = usePitWallStore()
   const mounted = useHydrated()
   const controlsRef = useRef<HTMLElement>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
@@ -73,7 +73,7 @@ export default function DashboardPage() {
 
   const editButton = (
     <button
-      onClick={reset}
+      onClick={() => router.push('/profile')}
       className="flex-none min-h-9 text-ink-muted hover:text-white transition-colors text-xs font-semibold bg-transparent cursor-pointer whitespace-nowrap"
     >
       / edit profile

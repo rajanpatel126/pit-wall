@@ -1,6 +1,7 @@
 'use client'
 
 import CountryFlag from '@/components/ui/CountryFlag'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Flag, Trophy, Clock, CalendarDays, Pencil } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
@@ -21,7 +22,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
-  const { userName, driverCode, teamId, accentColour, reset } = usePitWallStore()
+  const { userName, driverCode, teamId, accentColour } = usePitWallStore()
   const team = TEAMS[teamId]
   const driver = DRIVERS.find(d => d.code === driverCode)
 
@@ -125,14 +126,14 @@ export default function Sidebar({ activeSection, onNavigate }: SidebarProps) {
               {userName}
             </div>
           </div>
-          <button
-            onClick={reset}
+          <Link
+            href="/profile"
             className="p-1.5 rounded-md transition-colors"
             style={{ color: 'rgba(255,255,255,0.25)' }}
             title="Edit profile"
           >
             <Pencil size={13} />
-          </button>
+          </Link>
         </div>
       </div>
     </aside>

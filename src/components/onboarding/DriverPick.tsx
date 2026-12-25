@@ -4,28 +4,33 @@ import CountryFlag from '@/components/ui/CountryFlag'
 import { teamText } from '@/lib/theme'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useState } from 'react'
+import Link from 'next/link'
 import { Check } from 'lucide-react'
-import { selectableDrivers, TEAMS } from '@/lib/teams'
+import { DRIVERS, selectableDrivers, TEAMS } from '@/lib/teams'
 import { useSeason } from '@/lib/use-season'
 
 interface DriverPickProps {
-  onComplete: (driverCode: string, teamId: string) => void
+  profile?: { userName: string; driverCode: string }
+  onComplete: (driverCode: string, teamId: string, name?: string) => void
 }
 
-export default function DriverPick({ onComplete }: DriverPickProps) {
+export default function DriverPick({ onComplete, profile }: DriverPickProps) {
   const reduce = useReducedMotion()
   const { automatic } = useSeason()
   const drivers = selectableDrivers(automatic)
   const [hovered, setHovered] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(profile?.driverCode ?? null)
+  const [name, setName] = useState(profile?.userName ?? '')
+  const [editingName, setEditingName] = useState(false)
   const selectedDriver = drivers.find(driver => driver.code === selected)
+    ?? DRIVERS.find(driver => driver.code === selected && selected === profile?.driverCode)
+  const canConfirm = Boolean(selectedDriver && (!profile || name.trim()))
 
-  const hoveredDriver = drivers.find(d => d.code === (hovered ?? selected))
+  const hoveredDriver = hovered ? drivers.find(d => d.code === hovered) : selectedDriver
   const hoveredTeam = hoveredDriver ? TEAMS[hoveredDriver.teamId] : null
 
   const handleConfirm = () => {
-    if (!selected) return
-    if (selectedDriver) onComplete(selectedDriver.code, selectedDriver.teamId)
+    if (canConfirm && selectedDriver) onComplete(selectedDriver.code, selectedDriver.teamId, profile ? name : undefined)
   }
 
   return (
@@ -37,17 +42,40 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
       transition={{ duration: 0.4 }}
     >
       {/* Header */}
-      <div className="flex-none pt-10 pb-6 px-6 md:px-12 text-center">
+      <div className={profile ? 'flex-none px-4 pt-5 pb-4 text-center' : 'flex-none pt-10 pb-6 px-6 md:px-12 text-center'}>
         <p className="text-xs tracking-[0.3em] uppercase mb-4 text-ink-muted">
-          02 / 02 · The Driver
+          {profile ? 'Edit profile' : '02 / 02 · The Driver'}
         </p>
-        <h2 className="text-5xl md:text-6xl font-bold text-white leading-tight">
+        <h2 className="text-3xl sm:text-5xl md:text-6xl font-bold text-white leading-tight">
           Pick your{' '}
           <em className="not-italic text-brand">driver</em>
         </h2>
-        <p className="mt-3 text-sm text-ink-muted">
-          Your favorite driver is highlighted in standings and race results.
-        </p>
+        {profile ? (
+          <div className="mx-auto mt-3 flex max-w-sm items-center justify-center gap-3 text-sm">
+            {editingName ? (
+              <>
+                <label htmlFor="edit-name" className="sr-only">Your name</label>
+                <input id="edit-name" type="text" value={name} maxLength={24} required
+                  onChange={event => setName(event.target.value)}
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2"
+                  aria-invalid={!name.trim()} />
+                <button type="button" className="dashboard-link" onClick={() => {
+                  setName(profile.userName)
+                  setEditingName(false)
+                }}>Undo</button>
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 wrap-anywhere text-ink-secondary">{name}</span>
+                <button type="button" className="dashboard-link shrink-0" onClick={() => setEditingName(true)}>Change name</button>
+              </>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-ink-muted">
+            Your favorite driver is highlighted in standings and race results.
+          </p>
+        )}
       </div>
 
       {/* Driver posters */}
@@ -131,7 +159,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
                     <div className="text-xs text-ink-muted leading-none mb-1">
                       {driver.firstName}
                     </div>
-                    <div className="text-2xl font-bold text-white leading-[0.95]">
+                    <div className="text-lg sm:text-2xl font-bold text-white leading-tight wrap-anywhere">
                       {driver.lastName}
                     </div>
                     <div
@@ -149,7 +177,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
       </div>
 
       {/* Hover preview bar */}
-      <div className="flex-none h-12 flex items-center px-6 md:px-12 border-t border-white/[0.06]">
+      <div className="flex-none min-h-12 flex items-center px-6 md:px-12 border-t border-border">
         <AnimatePresence mode="wait">
           {hoveredDriver && hoveredTeam ? (
             <motion.p
@@ -165,7 +193,7 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
               <strong className="text-white">
                 {hoveredDriver.firstName} {hoveredDriver.lastName}
               </strong>
-              &nbsp;·&nbsp;{hoveredDriver.tagline}
+              <span className="hidden sm:inline">&nbsp;·&nbsp;{hoveredDriver.tagline}</span>
             </motion.p>
           ) : (
             <motion.p
@@ -182,14 +210,15 @@ export default function DriverPick({ onComplete }: DriverPickProps) {
       </div>
 
       {/* Confirm button */}
-      <div className="flex-none px-6 md:px-12 pb-8 pt-3">
+      <div className="mx-auto flex w-full max-w-lg flex-none items-center gap-4 px-6 pb-6 pt-3">
+        {profile && <Link href="/dashboard" className="dashboard-link">Cancel</Link>}
         <motion.button
           onClick={handleConfirm}
-          disabled={!selectedDriver}
+          disabled={!canConfirm}
           className="w-full max-w-md mx-auto flex items-center justify-center gap-3 py-4 rounded-lg text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:cursor-not-allowed bg-brand text-brand-ink disabled:bg-surface-raised disabled:text-ink-muted"
           whileTap={selected ? { scale: 0.98 } : {}}
         >
-          Confirm driver ›
+          {profile ? 'Save changes' : 'Confirm driver ›'}
         </motion.button>
       </div>
     </motion.div>
