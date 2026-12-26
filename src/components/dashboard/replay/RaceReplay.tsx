@@ -11,8 +11,8 @@ import { formatElapsed, timingTowerAt, type ReplayData } from '@/lib/replay'
 import type { ScheduleResponse } from '@/types/jolpica'
 import ReplayTrack, { useReplayTrack } from './ReplayTrack'
 
-function ReplayPlayer({ data }: { data: ReplayData }) {
-  const [elapsed, setElapsed] = useState(0)
+export function ReplayPlayer({ data, cue }: { data: ReplayData; cue?: { lap: number; elapsed: number } }) {
+  const [elapsed, setElapsed] = useState(cue?.elapsed ?? 0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(20)
   const ended = elapsed >= data.duration
@@ -41,6 +41,7 @@ function ReplayPlayer({ data }: { data: ReplayData }) {
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <button type="button" onClick={() => { if (ended) { setElapsed(0); setPlaying(true) } else setPlaying(value => !value) }} className="inline-flex gap-2 items-center px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent">{playing && !ended ? <><Pause size={16} />Pause</> : <><Play size={16} />{ended ? 'Replay' : 'Play'}</>}</button>
           <button type="button" onClick={() => { setPlaying(false); setElapsed(0) }} className="inline-flex gap-2 items-center px-3 py-2 rounded-lg border border-white/15 text-white"><RotateCcw size={15} />Restart</button>
+          {cue && <button type="button" onClick={() => { setPlaying(false); setElapsed(cue.elapsed) }} className="min-h-10 rounded-lg border border-border px-3 text-sm font-semibold">Jump to lap {cue.lap}</button>}
           <label htmlFor="replay-speed" className="text-sm text-ink-muted">Speed</label><select id="replay-speed" value={speed} onChange={event => setSpeed(Number(event.target.value))} className="bg-surface border border-white/15 rounded-lg px-2 py-2 text-white">{[1, 5, 20, 60, 120].map(value => <option key={value} value={value}>{value}×</option>)}</select>
         </div>
       </div>

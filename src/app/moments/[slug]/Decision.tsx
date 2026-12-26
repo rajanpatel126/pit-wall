@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import CallPanel from './CallPanel'
+import MomentReplay from './MomentReplay'
 import { challengeFromHash } from '@/lib/call-client'
 import { useHydrated } from '@/lib/use-hydrated'
 import { recordMoment } from './MomentMetrics'
 import { ArrowRight, RotateCcw, Share2 } from 'lucide-react'
 import { constructorColour } from '@/lib/teams'
 import { teamText } from '@/lib/theme'
-import type { RaceMoment } from '@/lib/race-moments'
+import { moments, type RaceMoment } from '@/lib/race-moments'
+import Link from 'next/link'
 import { archiveAttribution } from '@/lib/history-source'
 
 function seconds(ms: number) {
@@ -43,7 +45,7 @@ function GapChart({ moment }: { moment: RaceMoment }) {
       </div>
       <div className="mt-3 rounded-xl bg-canvas p-4 tabular-nums">
         <p className="font-semibold">Lap {selected.lap} · {selected.gapMs < 0 ? lead.name : rival.name} ahead by {seconds(selected.gapMs)}</p>
-        <p className="text-sm text-ink-muted">{selected.lap === rival.stopLap ? rival.name + ' pits this lap' : selected.lap === lead.stopLap ? lead.name + ' pits this lap' : selected.lap === after.lap ? 'Comparison lap' : 'Both cars on track'}</p>
+        <p className="text-sm text-ink-muted">{[lead, rival].filter(driver => selected.lap === driver.stopLap).map(driver => driver.name).join(' and ') || 'Recorded lap start'}{selected.lap === lead.stopLap || selected.lap === rival.stopLap ? ' · Pit stop this lap' : ''}</p>
       </div>
       <p className="mt-1 text-sm text-ink-muted">Gap at the start of each lap. Select a lap to inspect the timestamps.</p>
       <div className="mt-4 grid grid-cols-[3rem_1fr_1fr] gap-2 text-xs font-semibold">
@@ -51,7 +53,7 @@ function GapChart({ moment }: { moment: RaceMoment }) {
         <span className="text-right" style={{ color: teamText(constructorColour(lead.constructorId)) }}>{lead.name} ahead</span>
         <span style={{ color: teamText(constructorColour(rival.constructorId)) }}>{rival.name} ahead</span>
       </div>
-      <div className="mt-2 space-y-1">
+      <div className="mt-2 max-h-[28rem] space-y-1 overflow-y-auto" role="region" aria-label="Lap comparison" tabIndex={0}>
         {gaps.map(row => {
           const first = row.gapMs < 0 ? lead : rival
           const gap = seconds(row.gapMs)
@@ -102,6 +104,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
   const [shareMessage, setShareMessage] = useState('')
   const { lead, rival, before, after } = moment
   const url = '/moments/' + moment.slug
+  const next = moments[(moments.findIndex(item => item.slug === moment.slug) + 1) % moments.length]
 
   function reveal(label: string) {
     setChoice(label)
@@ -177,11 +180,12 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
               {[rival, lead].map(driver => (
                 <div key={driver.id} className="rounded-xl bg-canvas p-4">
                   <p className="font-semibold">{driver.name} · {/^[0-9]+$/.test(driver.finish) ? 'P' + driver.finish : driver.finish}</p>
-                  <p className="mt-1 text-sm text-ink-muted">{driver.compound} tyres · {driver.laneSeconds.toFixed(1)} s in pit lane</p>
+                  <p className="mt-1 text-sm text-ink-muted">Lap {driver.stopLap} · {driver.compound} tyres · {driver.laneSeconds.toFixed(1)} s in pit lane</p>
                 </div>
               ))}
             </div>
           </section>
+          <MomentReplay moment={moment} />
           <GapChart moment={moment} />
           {choice && <CallPanel key={choice} moment={moment} choice={choice} />}
           <section className="grid gap-3 sm:grid-cols-2" aria-label="Two perspectives">
@@ -189,6 +193,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
             <div className="glass rounded-2xl p-5"><h2 className="font-bold text-brand">The Reality Check</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.reality}</p></div>
           </section>
           <p className="text-sm text-ink-muted">The timing shows what happened. It cannot tell us what a different call would have done.</p>
+          <Link href={'/moments/' + next.slug} className="dashboard-link">Next decision · {next.circuit} {next.season} <ArrowRight size={16} aria-hidden="true" /></Link>
         </>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-3">

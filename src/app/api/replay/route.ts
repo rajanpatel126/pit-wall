@@ -85,7 +85,7 @@ export async function GET(request: Request) {
     const notices: ReplayNotice[] = Array.isArray(controlResult) ? controlResult.filter(item => item && typeof item.message === 'string' && Number.isFinite(Date.parse(item.date))).map(item => ({
       time: (Date.parse(item.date) - start) / 1000, message: item.message.slice(0, 300), category: typeof item.category === 'string' ? item.category.slice(0, 30) : 'Race control',
     })).filter(item => item.time >= 0 && item.time <= duration).sort((a, b) => a.time - b.time) : []
-    const data: ReplayData = { season, round, raceName: race.raceName, start: new Date(start).toISOString(), duration, drivers, events: positions.map(item => ({ time: (Date.parse(item.date) - start) / 1000, driver: item.driver_number, position: item.position })), notices }
+    const data: ReplayData = { sessionKey: key, season, round, raceName: race.raceName, start: new Date(start).toISOString(), duration, drivers, events: positions.map(item => ({ time: (Date.parse(item.date) - start) / 1000, driver: item.driver_number, position: item.position })), notices }
     return publicData(data)
   } catch {
     return NextResponse.json({ error: 'Historical timing temporarily unavailable' }, { status: 502 })

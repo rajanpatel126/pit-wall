@@ -14,11 +14,15 @@ export default function MomentsPage() {
   const hydrated = useHydrated()
   const failed = hydrated && new URLSearchParams(window.location.search).get('login') === 'failed'
   const [week] = useState(() => Math.floor(Date.now() / 604800000))
+  const [season, setSeason] = useState('all')
+  const [unanswered, setUnanswered] = useState(false)
+  const seasons = [...new Set(moments.map(item => item.season))].sort((a, b) => b - a)
   const calls = moments.map(item => {
     const saved = data?.history.find(entry => entry.slug === item.slug)
     return { item, choice: saved?.choice ?? (data?.signedIn || !hydrated ? undefined : localCall(item.slug)), time: saved?.answered_at, challenge: saved?.challenge }
   })
   const answered = calls.filter(call => call.choice !== undefined)
+  const visible = calls.filter(call => (season === 'all' || String(call.item.season) === season) && (!unanswered || call.choice === undefined))
   const weekly = moments[hydrated ? week % moments.length : 0]
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:p-8">
@@ -39,8 +43,22 @@ export default function MomentsPage() {
         <Link className="mt-2 block text-xl font-bold" href={'/moments/' + weekly.slug}>{weekly.question}</Link>
         <p className="mt-1 text-sm text-ink-muted">{weekly.circuit} · {weekly.season} · Lap {weekly.lap}</p>
       </section>
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-2 text-sm">Season
+          <select className="rounded-lg border border-border bg-surface px-3 py-2" value={season} onChange={event => setSeason(event.target.value)}>
+            <option value="all">All seasons</option>
+            {seasons.map(year => <option key={year} value={year}>{year}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={unanswered} onChange={event => setUnanswered(event.target.checked)} className="size-4 accent-brand" />
+          Unanswered only
+        </label>
+        <span role="status" className="text-sm text-ink-muted">{visible.length} {visible.length === 1 ? 'decision' : 'decisions'}</span>
+      </div>
+      {visible.length === 0 && <p className="text-ink-secondary">You’ve answered every question in this selection.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
-        {calls.map(({ item, choice, time, challenge }) => (
+        {visible.map(({ item, choice, time, challenge }) => (
           <article key={item.slug} className="glass space-y-3 rounded-2xl p-5">
             <p className="text-sm text-ink-muted">{item.circuit} · {item.season} · Lap {item.lap}</p>
             <h2 className="text-lg font-semibold">{item.question}</h2>

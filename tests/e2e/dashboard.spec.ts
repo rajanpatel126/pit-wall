@@ -584,6 +584,19 @@ test('maximum-length profile names remain visible on a 320px viewport', async ({
 
 test('public race decision works without a profile and reveals the recorded timing', async ({ page, request }) => {
   const path = '/moments/silverstone-2024-lap-38'
+  let replays = 0
+  await page.route('**/api/replay?*', route => {
+    replays++
+    const url = new URL(route.request().url())
+    expect(url.searchParams.get('round')).toBe('12')
+    expect(url.searchParams.get('season')).toBe('2024')
+    return route.fulfill({ json: {
+      sessionKey: 9558, season: 2024, round: '12', raceName: 'British Grand Prix',
+      start: '2024-07-07T15:00:00Z', duration: 600,
+      drivers: [{ number: 4, code: 'NOR', name: 'Lando Norris', colour: '#ff8000' }],
+      events: [{ time: 10, driver: 4, position: 1 }], notices: [],
+    } })
+  })
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/')
   await page.getByRole('link', { name: 'Would you box Norris on lap 38?' }).click()
@@ -592,6 +605,17 @@ test('public race decision works without a profile and reveals the recorded timi
   await page.getByRole('button', { name: 'Box now' }).click()
   await expect(page.getByText('Your call: Box now')).toBeVisible()
   await expect(page.getByText(/The gap swung by 4.451 s/)).toBeVisible()
+  expect(replays).toBe(0)
+  await page.getByRole('button', { name: 'Open race replay' }).click()
+  const timeline = page.getByRole('slider', { name: 'Replay timeline' })
+  await expect(timeline).toHaveValue('156')
+  await expect(page.getByRole('button', { name: 'Show track map' })).toBeVisible()
+  await page.getByRole('button', { name: 'Restart' }).click()
+  await expect(timeline).toHaveValue('0')
+  await page.getByRole('button', { name: 'Jump to lap 38' }).click()
+  await expect(timeline).toHaveValue('156')
+  await expectNoPageOverflow(page)
+  await page.getByRole('button', { name: 'Close race replay' }).click()
   await page.getByRole('button', { name: /Lap 40, Norris ahead/ }).click()
   await expect(page.getByText('Norris 15:05:51.295')).toBeVisible()
   await expectNoPageOverflow(page)
@@ -611,6 +635,15 @@ test('public race decision works without a profile and reveals the recorded timi
   expect(image).toBeTruthy()
   const preview = await request.get(new URL(image!, page.url()).pathname)
   expect(preview.headers()['content-type']).toContain('image/png')
+  await page.goto('/moments')
+  await page.getByRole('combobox', { name: 'Season' }).selectOption('2023')
+  await expect(page.getByRole('article')).toHaveCount(6)
+  await page.getByRole('heading', { name: 'Would you undercut Verstappen in Austin?' }).locator('..').getByRole('link').click()
+  await page.getByRole('button', { name: 'Skip to the outcome' }).click()
+  await page.route('**/api/replay?*', route => route.fulfill({ json: { season: 2023, round: '18', sessionKey: 9558 } }))
+  await page.getByRole('button', { name: 'Open race replay' }).click()
+  await expect(page.getByText(/The full replay is unavailable/)).toBeVisible()
+  await expect(page.getByText('Who crossed first?')).toBeVisible()
 })
 
 test('a fragment invitation survives onboarding and requires an explicit join', async ({ page, request }) => {

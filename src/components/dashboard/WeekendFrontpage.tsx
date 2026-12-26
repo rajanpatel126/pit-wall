@@ -39,7 +39,9 @@ export default function WeekendFrontpage({ season }: { season: number }) {
   }, [])
 
   const driverCode = usePitWallStore(state => state.driverCode)
-  const featured = moments.find(item => item.driverCodes.includes(driverCode)) ?? moments[Math.floor(now / 604800000) % moments.length]
+  const relevant = moments.filter(item => item.driverCodes.includes(driverCode))
+  const rotation = relevant.length ? relevant : moments
+  const featured = rotation[Math.floor(now / 604800000) % rotation.length]
   const races = data?.races ?? []
   const next = races.find(race => !raceDayPassed(race, new Date(now)))
   const race = next ?? races.at(-1)

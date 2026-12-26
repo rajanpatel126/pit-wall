@@ -5,13 +5,21 @@ import { gunzipSync } from 'node:zlib'
 import { lapGaps, moments, prepareMoment } from '../src/lib/race-moments.ts'
 
 test('published moments match archived races and car numbers', async () => {
+  const slugs = new Set()
   for (const moment of moments) {
+    assert.ok(!slugs.has(moment.slug))
+    slugs.add(moment.slug)
     const path = new URL('../data/history/' + moment.season + '.json.gz', import.meta.url)
     const season = JSON.parse(gunzipSync(await readFile(path)))
     const event = season.races.find(item => item.race.round === moment.round)
     const story = prepareMoment(moment, event.race, event.Results)
     assert.equal(story.lead.number, moment.lead.number)
     assert.equal(story.rival.number, moment.rival.number)
+    assert.equal(story.round, event.race.round)
+    assert.ok(Number.isFinite(story.crossingMs))
+    assert.deepEqual(moment.driverCodes, [story.lead, story.rival].map(driver => event.Results.find(result => result.Driver.driverId === driver.id).Driver.profileCode))
+    assert.ok(story.after.lap > story.before.lap)
+    assert.ok(story.gaps.every((row, index) => index === 0 || row.lap === story.gaps[index - 1].lap + 1))
     assert.throws(() => prepareMoment(moment, event.race, []), /Driver does not match/)
     assert.throws(() => prepareMoment(moment, { ...event.race, date: '2024-01-01' }, event.Results), /Race does not match/)
   }

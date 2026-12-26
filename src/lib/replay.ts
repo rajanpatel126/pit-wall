@@ -3,7 +3,7 @@ export type ReplayStatus = 'DNF' | 'DNS' | 'DSQ'
 export interface ReplayOutcome { status: ReplayStatus; time: number; estimated?: boolean }
 export interface ReplayDriver { number: number; code: string; name: string; colour: string; outcome?: ReplayOutcome }
 export interface ReplayNotice { time: number; message: string; category: string }
-export interface ReplayData { season: number; round: string; raceName: string; start: string; duration: number; drivers: ReplayDriver[]; events: ReplayEvent[]; notices: ReplayNotice[] }
+export interface ReplayData { sessionKey?: number; season: number; round: string; raceName: string; start: string; duration: number; drivers: ReplayDriver[]; events: ReplayEvent[]; notices: ReplayNotice[] }
 
 export function positionsAt(events: ReplayEvent[], elapsed: number): { driver: number; position: number }[] {
   const positions = new Map<number, number>()
