@@ -619,23 +619,37 @@ test('a fragment invitation survives onboarding and requires an explicit join', 
   const leagueId = '11111111-1111-4111-8111-111111111111'
   const memberId = '22222222-2222-4222-8222-222222222222'
   const summary = { id: leagueId, name: 'Browser league', season: 2027, owner: false, memberId, displayName: 'Invite Tester' }
+  const global = { ...summary, id: '00000000-0000-4000-8000-000000002027', name: 'PIT-League', global: true, displayName: 'Fan 12345678' }
   let joins = 0
   // Isolate the browser invitation flow from any real or local database.
   await page.route('**/api/leagues', async route => {
     if (route.request().method() === 'POST') {
+      if (route.request().postDataJSON().action === 'enroll') {
+        expect(route.request().postDataJSON()).toEqual({ action: 'enroll' })
+        return route.fulfill({ json: { configured: true, leagueId: global.id, leagues: joins ? [summary, global] : [global] } })
+      }
       expect(route.request().postDataJSON()).toMatchObject({ action: 'join', invite: code, displayName: 'Invite Tester' })
       joins++
       await route.fulfill({ json: { leagueId } })
     } else await route.fulfill({ json: { configured: true, leagues: joins ? [summary] : [] } })
   })
-  await page.route('**/api/leagues?league=*', route => route.fulfill({ json: { configured: true, detail: { league: summary, members: [{ id: memberId, displayName: 'Invite Tester' }], rounds: [], drivers: [], picks: [], leaderboard: [], scoringAvailable: true } } }))
+  await page.route('**/api/leagues?league=*', route => {
+    const league = route.request().url().endsWith(global.id) ? global : summary
+    const member = { id: memberId, displayName: league.displayName }
+    return route.fulfill({ json: { configured: true, detail: { league, members: [member], rounds: [], drivers: [], picks: [], leaderboard: [{ ...member, points: 0, scoredPicks: 0 }], scoringAvailable: true } } })
+  })
   await page.goto(`/#invite=${code}`)
   await onboard(page, 'Invite Tester')
   await expect(page.getByLabel('Invitation code')).toHaveValue(code)
+  await expect(page.getByRole('heading', { name: 'PIT-League' })).toBeVisible()
+  await expect(page.getByText('Your score · 0 pts')).toBeVisible()
+  await expect(page.getByText('League settings')).toHaveCount(0)
   await expect(page).toHaveURL(/\/dashboard#predictions$/)
   expect(joins).toBe(0)
   await page.getByRole('button', { name: 'Join league' }).click()
   await expect(page.getByRole('heading', { name: 'Browser league' })).toBeVisible()
+  await page.getByText('League settings').click()
+  await expect(page.getByRole('button', { name: 'Leave league' })).toBeDisabled()
   expect(joins).toBe(1)
 
   await page.goto(`/#invite=${code}`)

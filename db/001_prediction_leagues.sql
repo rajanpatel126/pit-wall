@@ -52,3 +52,38 @@ CREATE TABLE IF NOT EXISTS pw_rate_limits (
   PRIMARY KEY (bucket, window_start)
 );
 CREATE INDEX IF NOT EXISTS pw_rate_window_idx ON pw_rate_limits(window_start);
+
+-- Runtime roles only get this checked operation, never table-wide DELETE.
+CREATE OR REPLACE FUNCTION public.pw_remove_membership(target uuid, caller text, operation text, confirmation text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  league_owner text;
+BEGIN
+  SELECT l.owner_hash INTO league_owner
+  FROM public.pw_leagues l
+  JOIN public.pw_members m ON m.league_id = l.id
+  JOIN public.pw_sessions s ON s.token_hash = m.session_hash
+  WHERE l.id = target AND m.session_hash = caller AND s.expires_at > clock_timestamp()
+    AND l.owner_hash <> repeat('0', 64) AND l.name = confirmation
+  FOR UPDATE OF l;
+  IF NOT FOUND THEN RETURN false; END IF;
+  IF operation = 'delete' AND league_owner = caller THEN
+    DELETE FROM public.pw_leagues WHERE id = target AND owner_hash = caller;
+  ELSIF operation = 'leave' AND league_owner <> caller THEN
+    DELETE FROM public.pw_members WHERE league_id = target AND session_hash = caller;
+  ELSE
+    RETURN false;
+  END IF;
+  RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.pw_remove_membership(uuid, text, text, text) FROM PUBLIC;
+DO $$
+BEGIN
+  IF current_database() = 'production' AND EXISTS (SELECT FROM pg_roles WHERE rolname = 'pw_production_app') THEN
+    GRANT EXECUTE ON FUNCTION public.pw_remove_membership(uuid, text, text, text) TO pw_production_app;
+  ELSIF current_database() = 'local-dev' AND EXISTS (SELECT FROM pg_roles WHERE rolname = 'pw_local_app') THEN
+    GRANT EXECUTE ON FUNCTION public.pw_remove_membership(uuid, text, text, text) TO pw_local_app;
+  END IF;
+END;
+$$;

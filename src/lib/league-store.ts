@@ -67,8 +67,39 @@ async function sessionForWrite(db: DbQuery, token: string | undefined): Promise<
   return { hash, token: fresh }
 }
 
+// Reserved system identity has no browser token. Each season has one shared board.
+const systemOwner = '0'.repeat(64)
+const globalName = 'PIT-League'
+export function globalLeagueId(season: number): string {
+  return `00000000-0000-4000-8000-${String(season).padStart(12, '0')}`
+}
+
+export async function enrollGlobal(db: LeagueDatabase, token: string | undefined, season: number) {
+  const id = globalLeagueId(season)
+  return db.transaction(async tx => {
+    const session = await sessionForWrite(tx, token)
+    const existing = await tx.query<{ id: string }>('SELECT id FROM pw_members WHERE league_id = $1 AND session_hash = $2', [id, session.hash])
+    if (!existing.length) {
+      await tx.query("INSERT INTO pw_sessions (token_hash, expires_at) VALUES ($1, 'infinity') ON CONFLICT DO NOTHING", [systemOwner])
+      await tx.query('INSERT INTO pw_leagues (id, name, season, owner_hash, invite_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING', [id, globalName, season, systemOwner, hashSecret(randomUUID())])
+      const memberId = randomUUID()
+      await tx.query(`INSERT INTO pw_members (id, league_id, session_hash, display_name)
+        SELECT $1, id, $2, $3 FROM pw_leagues WHERE id = $4 AND owner_hash = $5 AND season = $6
+        ON CONFLICT (league_id, session_hash) DO NOTHING`, [memberId, session.hash, `Fan ${memberId.slice(0, 8)}`, id, systemOwner, season])
+    }
+    const membership = await getMembership(tx, session.hash, id)
+    if (!membership.global) throw new LeagueError('PIT-League unavailable', 503)
+    return { leagueId: id, token: session.token, hash: session.hash }
+  })
+}
+
+export async function removeMembership(db: DbQuery, hash: string, id: string, action: 'delete' | 'leave', confirmation: string) {
+  const result = await db.query<{ removed: boolean }>('SELECT public.pw_remove_membership($1, $2, $3, $4) AS removed', [id, hash, action, confirmation])
+  if (!result[0]?.removed) throw new LeagueError('Check the league name and your permissions.', 403)
+}
+
 interface LeagueRow { id: string; name: string; season: number; owner: boolean; member_id: string; display_name: string }
-function summary(row: LeagueRow): LeagueSummary { return { id: row.id, name: row.name, season: row.season, owner: row.owner, memberId: row.member_id, displayName: row.display_name } }
+function summary(row: LeagueRow): LeagueSummary { return { id: row.id, name: row.name, season: row.season, owner: row.owner, memberId: row.member_id, displayName: row.display_name, global: row.id === globalLeagueId(row.season) } }
 
 const memberSelection = 'SELECT l.id, l.name, l.season, (l.owner_hash = m.session_hash) AS owner, m.id AS member_id, m.display_name FROM pw_leagues l JOIN pw_members m ON m.league_id = l.id JOIN pw_sessions s ON s.token_hash = m.session_hash WHERE m.session_hash = $1 AND s.expires_at > now()'
 
@@ -83,12 +114,13 @@ export async function getMembership(db: DbQuery, hash: string, leagueId: string)
 }
 
 export async function createLeague(db: LeagueDatabase, token: string | undefined, name: string, displayName: string, season: number) {
+  if (name.toLowerCase() === globalName.toLowerCase()) throw new LeagueError('PIT-League is reserved for the global leaderboard.', 400)
   return db.transaction(async tx => {
     const session = await sessionForWrite(tx, token)
     await tx.query('SELECT token_hash FROM pw_sessions WHERE token_hash = $1 FOR UPDATE', [session.hash])
     const owned = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_leagues WHERE owner_hash = $1', [session.hash])
     if (Number(owned[0].count) >= 5) throw new LeagueError('League creation limit reached', 429)
-    const memberships = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members WHERE session_hash = $1', [session.hash])
+    const memberships = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members m JOIN pw_leagues l ON l.id = m.league_id WHERE m.session_hash = $1 AND l.owner_hash <> $2', [session.hash, systemOwner])
     if (Number(memberships[0].count) >= 20) throw new LeagueError('League membership limit reached', 429)
     const id = randomUUID(), memberId = randomUUID(), invite = randomBytes(16).toString('base64url')
     await tx.query('INSERT INTO pw_leagues (id, name, season, owner_hash, invite_hash) VALUES ($1, $2, $3, $4, $5)', [id, name, season, session.hash, hashSecret(invite)])
@@ -100,7 +132,7 @@ export async function createLeague(db: LeagueDatabase, token: string | undefined
 export async function joinLeague(db: LeagueDatabase, token: string | undefined, invite: string, displayName: string) {
   if (!invitePattern.test(invite)) throw new LeagueError('Invalid invitation', 404)
   return db.transaction(async tx => {
-    const leagues = await tx.query<{ id: string }>('SELECT id FROM pw_leagues WHERE invite_hash = $1 FOR UPDATE', [hashSecret(invite)])
+    const leagues = await tx.query<{ id: string }>('SELECT id FROM pw_leagues WHERE invite_hash = $1 AND owner_hash <> $2 FOR UPDATE', [hashSecret(invite), systemOwner])
     const league = leagues[0]
     if (!league) throw new LeagueError('Invalid invitation', 404)
     const session = await sessionForWrite(tx, token)
@@ -109,7 +141,7 @@ export async function joinLeague(db: LeagueDatabase, token: string | undefined, 
     const members = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members WHERE league_id = $1', [league.id])
     if (Number(members[0].count) >= 50) throw new LeagueError('League is full', 409)
     await tx.query('SELECT token_hash FROM pw_sessions WHERE token_hash = $1 FOR UPDATE', [session.hash])
-    const memberships = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members WHERE session_hash = $1', [session.hash])
+    const memberships = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members m JOIN pw_leagues l ON l.id = m.league_id WHERE m.session_hash = $1 AND l.owner_hash <> $2', [session.hash, systemOwner])
     if (Number(memberships[0].count) >= 20) throw new LeagueError('League membership limit reached', 429)
     await tx.query('INSERT INTO pw_members (id, league_id, session_hash, display_name) VALUES ($1, $2, $3, $4)', [randomUUID(), league.id, session.hash, displayName])
     return { leagueId: league.id, token: session.token }
@@ -128,8 +160,8 @@ export async function savePrediction(db: LeagueDatabase, hash: string, leagueId:
   const saved = await db.transaction(async tx => {
     const member = await getMembership(tx, hash, leagueId)
     await tx.query('INSERT INTO pw_rounds (league_id, round, lock_at) VALUES ($1, $2, $3) ON CONFLICT (league_id, round) DO UPDATE SET lock_at = LEAST(pw_rounds.lock_at, EXCLUDED.lock_at)', [leagueId, round, deadline])
-    const rows = await tx.query<{ round: number }>(`INSERT INTO pw_predictions (league_id, member_id, round, first_code, second_code, third_code)
-      SELECT $1, $2, $3, $4, $5, $6 WHERE EXISTS (SELECT 1 FROM pw_rounds WHERE league_id = $1 AND round = $3 AND lock_at > clock_timestamp())
+    const rows = await tx.query<{ round: number }>(`INSERT INTO pw_predictions (league_id, member_id, round, first_code, second_code, third_code, updated_at)
+      SELECT $1, $2, $3, $4, $5, $6, clock_timestamp() WHERE EXISTS (SELECT 1 FROM pw_rounds WHERE league_id = $1 AND round = $3 AND lock_at > clock_timestamp())
       ON CONFLICT (league_id, member_id, round) DO UPDATE SET first_code = EXCLUDED.first_code, second_code = EXCLUDED.second_code, third_code = EXCLUDED.third_code, updated_at = clock_timestamp()
       WHERE EXISTS (SELECT 1 FROM pw_rounds WHERE league_id = $1 AND round = $3 AND lock_at > clock_timestamp()) RETURNING round`, [leagueId, member.memberId, round, ...podium])
     return rows.length > 0
@@ -141,8 +173,18 @@ export async function readLeague(db: DbQuery, hash: string, leagueId: string) {
   const league = await getMembership(db, hash, leagueId)
   const members = await db.query<{ id: string; display_name: string }>('SELECT id, display_name FROM pw_members WHERE league_id = $1 ORDER BY joined_at', [leagueId])
   const locks = await db.query<{ round: number; lock_at: Date | string }>('SELECT round, lock_at FROM pw_rounds WHERE league_id = $1', [leagueId])
-  const rawPicks = await db.query<{ member_id: string; round: number; first_code: string; second_code: string; third_code: string }>(`SELECT p.member_id, p.round, p.first_code, p.second_code, p.third_code FROM pw_predictions p JOIN pw_rounds r ON r.league_id = p.league_id AND r.round = p.round WHERE p.league_id = $1 AND (p.member_id = $2 OR r.lock_at <= clock_timestamp())`, [leagueId, league.memberId])
+  const rawPicks = await db.query<{ member_id: string; round: number; first_code: string; second_code: string; third_code: string }>(`SELECT p.member_id, p.round, p.first_code, p.second_code, p.third_code
+    FROM pw_predictions p JOIN pw_rounds r ON r.league_id = p.league_id AND r.round = p.round
+    WHERE p.league_id = $1 AND p.updated_at < r.lock_at AND (p.member_id = $2 OR r.lock_at <= clock_timestamp())`, [leagueId, league.memberId])
   const picks: LeaguePick[] = rawPicks.map(row => ({ memberId: row.member_id, round: row.round, podium: [row.first_code, row.second_code, row.third_code] }))
-  const safeMembers: LeagueMember[] = members.map(member => ({ id: member.id, displayName: member.display_name }))
+  const names = new Map<string, number>()
+  for (const member of members) {
+    const key = member.display_name.toLowerCase()
+    names.set(key, (names.get(key) ?? 0) + 1)
+  }
+  const safeMembers: LeagueMember[] = members.map(member => ({
+    id: member.id,
+    displayName: names.get(member.display_name.toLowerCase()) === 1 ? member.display_name : `${member.display_name} · ${member.id.slice(0, 8)}`,
+  }))
   return { league, members: safeMembers, locks, picks }
 }

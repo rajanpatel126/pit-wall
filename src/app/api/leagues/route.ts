@@ -3,7 +3,8 @@ import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 import { leagueDatabase, localLeagueMode } from '@/lib/league-database'
 import { cleanName, createLeague, getMembership, hashSecret, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, validSession, type DbQuery } from '@/lib/league-store'
-import { currentSeason, parseSeason } from '@/lib/season'
+import { enrollGlobal, removeMembership } from '@/lib/league-store'
+import { currentSeason, parseSeason, seasonFinished } from '@/lib/season'
 import { getSchedule } from '@/lib/schedule'
 import { sessionStart } from '@/lib/race-time'
 import { selectableDrivers } from '@/lib/teams'
@@ -44,6 +45,14 @@ function deadline(race: JolpicaRace): string {
   const value = sessionStart(race.date, race.time) ?? `${race.weekendStart ?? race.date}T00:00:00Z`
   if (!Number.isFinite(Date.parse(value))) throw new LeagueError('Race deadline unavailable', 409)
   return new Date(value).toISOString()
+}
+
+async function competitionSeason() {
+  const year = currentSeason()
+  const today = new Date().toISOString().slice(0, 10)
+  if (!seasonFinished((await getSchedule(year)).races, today)) return year
+  const next = await getSchedule(year + 1)
+  return next.races.length ? year + 1 : year
 }
 
 async function eligibleDrivers(season: number): Promise<LeagueDriver[]> {
@@ -106,10 +115,16 @@ export async function GET(request: NextRequest) {
       if (!Number.isFinite(lockTime)) throw new Error('Invalid deadline')
       return { round, name: race.raceName, date: race.date, deadline: new Date(lockTime).toISOString(), locked: lockTime <= now, hasResult: podiums.has(round) }
     })
-    const leaderboard = members.map(member => {
-      const scored = picks.filter(pick => pick.memberId === member.id && podiums.has(pick.round) && rounds.some(round => round.round === pick.round && round.locked))
-      return { ...member, points: scored.reduce((sum, pick) => sum + scorePodium(pick.podium, podiums.get(pick.round)!), 0), scoredPicks: scored.length }
-    }).sort((a, b) => b.points - a.points || b.scoredPicks - a.scoredPicks || a.displayName.localeCompare(b.displayName))
+    const lockedRounds = new Set(rounds.filter(round => round.locked).map(round => round.round))
+    const totals = new Map(members.map(member => [member.id, { ...member, points: 0, scoredPicks: 0 }]))
+    for (const pick of picks) {
+      const entry = totals.get(pick.memberId)
+      const result = podiums.get(pick.round)
+      if (!entry || !result || !lockedRounds.has(pick.round)) continue
+      entry.points += scorePodium(pick.podium, result)
+      entry.scoredPicks++
+    }
+    const leaderboard = [...totals.values()].sort((a, b) => b.points - a.points || b.scoredPicks - a.scoredPicks || a.displayName.localeCompare(b.displayName))
     const detail: LeagueDetail = { league, members, rounds, drivers, picks: picks.filter(pick => pick.memberId === league.memberId || rounds.some(round => round.round === pick.round && round.locked)), leaderboard, scoringAvailable }
     return withSession(request, db, { configured: true, detail }, token)
   } catch (error) { return fail(error) }
@@ -130,8 +145,14 @@ export async function POST(request: NextRequest) {
     try { value = JSON.parse(await readBoundedText(request, 8192)) } catch { return json({ error: 'Invalid request body' }, 400) }
     if (!value || typeof value !== 'object' || Array.isArray(value)) return json({ error: 'Invalid request body' }, 400)
     const body = value as Record<string, unknown>
-    await limitMutation(db, mutationBucket(request), 40)
     const token = request.cookies.get(COOKIE)?.value
+    if (body.action === 'enroll') {
+      if (!await validSession(db, token)) await limitMutation(db, hashSecret('enroll:' + mutationBucket(request)), 120)
+      const result = await enrollGlobal(db, token, await competitionSeason())
+      const leagues = (await listLeagues(db, result.hash)).filter(league => !league.global || league.id === result.leagueId)
+      return withSession(request, db, { configured: true, local: localLeagueMode(request.nextUrl.hostname), leagueId: result.leagueId, leagues }, result.token ?? token)
+    }
+    await limitMutation(db, mutationBucket(request), 40)
     if (body.action === 'create') {
       const season = typeof body.season === 'number' ? parseSeason(String(body.season)) : null
       if (season === null || season < currentSeason()) return json({ error: 'Choose the current or upcoming season' }, 400)
@@ -146,6 +167,10 @@ export async function POST(request: NextRequest) {
     }
     const hash = await validSession(db, token)
     if (!hash || !validLeagueId(body.leagueId)) return json({ error: 'League not found' }, 404)
+    if (body.action === 'delete' || body.action === 'leave') {
+      await removeMembership(db, hash, body.leagueId, body.action, cleanName(body.confirmation, 60))
+      return withSession(request, db, { removed: true }, token)
+    }
     if (body.action === 'invite') return withSession(request, db, { invite: await rotateInvite(db, hash, body.leagueId) }, token)
     if (body.action === 'predict') {
       if (typeof body.round !== 'number' || !Number.isInteger(body.round) || !validPodium(body.podium)) return json({ error: 'Choose three different drivers and a valid race' }, 400)

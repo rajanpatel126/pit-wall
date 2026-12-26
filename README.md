@@ -86,7 +86,13 @@ The UI uses Geist for interface text and Geist Mono for timing. Calendar and dri
 
 Live race centre is optional. Copy `.env.example` to `.env.local` and set `OPENF1_LIVE_ENABLED=true`, `OPENF1_USERNAME` and `OPENF1_PASSWORD` only with an OpenF1 subscription that permits the intended use and distribution. The server exchanges credentials for a short-lived token, keeps it out of the client bundle and refreshes a shared timing snapshot approximately every 30 seconds while the centre is open. With no credentials configured, the app displays the unavailable live-feed state. See [OpenF1 authentication](https://openf1.org/auth.html).
 
-## Private prediction leagues
+## Prediction leagues
+
+After onboarding, the dashboard automatically enrolls each browser session in PIT-League for the active or upcoming season. The global leaderboard starts each member at zero and uses a generated public alias. Profile names stay local. Private leagues use the chosen display name and distinguish duplicate names with a short member ID. A new browser or an expired session creates a new membership.
+
+The server locks predictions at the published Grand Prix start. Only picks saved before the effective deadline count. Scores are calculated from official results when the leaderboard loads. The global league has no user owner. In private leagues, owners can delete the league and members can leave through League settings. Both actions require the exact league name. Deletion also invalidates invitations and removes all predictions. Leaving removes only the departing member's predictions.
+
+Run the migration again on existing databases before enabling league management. It installs the checked removal function and grants execution to the corresponding PIT-WALL runtime role. For other hosted setups, grant only EXECUTE on `public.pw_remove_membership(uuid, text, text, text)` to the app role.
 
 Hosted prediction leagues use PostgreSQL. Run `npm run db:migrate` with a direct owner connection in the process environment before deploying. The additive migration creates six `pw_` tables. Use a separate, restricted role with a pooled URL for the server-side `DATABASE_URL`. Hosted connections verify TLS certificates.
 

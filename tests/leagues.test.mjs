@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
+import { enrollGlobal, removeMembership } from '../src/lib/league-store.ts'
 import { cleanName, createLeague, getMembership, hashSecret, joinLeague, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, validPodium, validSession } from '../src/lib/league-store.ts'
 
 test('podium scoring and validation are deterministic', () => {
@@ -18,6 +19,31 @@ test('PostgreSQL schema enforces invitations, membership, concealed picks, and d
     await pg.exec(await readFile(new URL('../db/001_prediction_leagues.sql', import.meta.url), 'utf8'))
     const wrap = client => ({ query: async (statement, params = []) => (await client.query(statement, params)).rows })
     const db = { ...wrap(pg), transaction: work => pg.transaction(tx => work(wrap(tx))) }
+    const first = await enrollGlobal(db, undefined, 2027)
+    const second = await enrollGlobal(db, undefined, 2027)
+    assert.equal(first.leagueId, second.leagueId)
+    const again = await enrollGlobal(db, first.token, 2027)
+    assert.equal(again.hash, first.hash)
+    const board = await readLeague(db, first.hash, first.leagueId)
+    assert.equal(board.league.name, 'PIT-League')
+    assert.equal(board.league.owner, false)
+    assert.equal(board.members.length, 2)
+    assert.notEqual(board.members[0].displayName, board.members[1].displayName)
+    assert.equal(board.picks.length, 0)
+    await assert.rejects(removeMembership(db, first.hash, first.leagueId, 'leave', 'PIT-League'), /permissions/)
+    await assert.rejects(removeMembership(db, first.hash, first.leagueId, 'delete', 'PIT-League'), /permissions/)
+    await assert.rejects(createLeague(db, first.token, 'pit-league', 'Alice', 2027), /reserved/)
+    const privateLeague = await createLeague(db, first.token, 'Friends', 'Alex', 2027)
+    await joinLeague(db, second.token, privateLeague.invite, 'Alex')
+    const duplicateNames = await readLeague(db, first.hash, privateLeague.leagueId)
+    assert.notEqual(duplicateNames.members[0].displayName, duplicateNames.members[1].displayName)
+    await assert.rejects(removeMembership(db, second.hash, privateLeague.leagueId, 'delete', 'Friends'), /permissions/)
+    await assert.rejects(removeMembership(db, first.hash, privateLeague.leagueId, 'delete', 'Wrong'), /permissions/)
+    await assert.rejects(removeMembership(db, first.hash, privateLeague.leagueId, 'leave', 'Friends'), /permissions/)
+    await removeMembership(db, second.hash, privateLeague.leagueId, 'leave', 'Friends')
+    await removeMembership(db, first.hash, privateLeague.leagueId, 'delete', 'Friends')
+    await assert.rejects(joinLeague(db, second.token, privateLeague.invite, 'Alex'), /Invalid invitation/)
+    assert.equal((await listLeagues(db, first.hash)).length, 1)
     const bucket = hashSecret('test-rate-bucket')
     await limitMutation(db, bucket, 2)
     await limitMutation(db, bucket, 2)
@@ -41,11 +67,15 @@ test('PostgreSQL schema enforces invitations, membership, concealed picks, and d
     await savePrediction(db, memberHash, created.leagueId, 1, future, ['NOR', 'VER', 'ANT'])
     assert.equal((await readLeague(db, ownerHash, created.leagueId)).picks.length, 1)
     assert.equal((await readLeague(db, memberHash, created.leagueId)).picks.length, 1)
+    await db.query("UPDATE pw_predictions SET updated_at = now() - interval '2 minutes' WHERE league_id = $1 AND member_id = $2", [created.leagueId, (await getMembership(db, memberHash, created.leagueId)).memberId])
     await assert.rejects(savePrediction(db, ownerHash, created.leagueId, 1, future, ['VER', 'VER', 'NOR']), /Invalid prediction/)
 
     const past = new Date(Date.now() - 60_000).toISOString()
     await assert.rejects(savePrediction(db, ownerHash, created.leagueId, 1, past, ['HAM', 'LEC', 'RUS']), /locked/)
-    assert.equal((await readLeague(db, memberHash, created.leagueId)).picks.length, 2)
+    // A corrected start time invalidates predictions submitted after the new deadline.
+    const eligible = (await readLeague(db, ownerHash, created.leagueId)).picks
+    assert.equal(eligible.length, 1)
+    assert.deepEqual(eligible[0].podium, ['NOR', 'VER', 'ANT'])
     await assert.rejects(savePrediction(db, ownerHash, created.leagueId, 1, future, ['HAM', 'LEC', 'RUS']), /locked/)
 
     const rotated = await rotateInvite(db, ownerHash, created.leagueId)

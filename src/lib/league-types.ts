@@ -1,6 +1,6 @@
 export type Podium = [string, string, string]
 
-export interface LeagueSummary { id: string; name: string; season: number; owner: boolean; memberId: string; displayName: string }
+export interface LeagueSummary { id: string; name: string; season: number; owner: boolean; memberId: string; displayName: string; global: boolean }
 export interface LeagueMember { id: string; displayName: string }
 export interface LeaguePick { memberId: string; round: number; podium: Podium }
 export interface LeagueRound { round: number; name: string; date: string; deadline: string; locked: boolean; hasResult: boolean }
