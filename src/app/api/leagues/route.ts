@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createHmac } from 'node:crypto'
-import { isIP } from 'node:net'
+import { fanSession, sameOrigin } from '@/lib/fan-session'
+import { publicNickname } from '@/lib/nickname'
+import { mutationBucket } from '@/lib/league-store'
 import { leagueDatabase, localLeagueMode } from '@/lib/league-database'
-import { cleanName, createLeague, getMembership, hashSecret, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, validSession, type DbQuery } from '@/lib/league-store'
+import { cleanName, createLeague, getMembership, hashSecret, joinLeague, LeagueError, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, SESSION_AGE_SECONDS, tightenDeadlines, validLeagueId, validPodium, type DbQuery } from '@/lib/league-store'
 import { enrollGlobal, removeMembership } from '@/lib/league-store'
 import { currentSeason, parseSeason, seasonFinished } from '@/lib/season'
 import { getSchedule } from '@/lib/schedule'
@@ -25,12 +26,6 @@ function fail(error: unknown) {
   return json({ error: 'Prediction leagues temporarily unavailable' }, 503)
 }
 
-function mutationBucket(request: NextRequest): string {
-  // Vercel overwrites this header at its edge; do not trust forwarded IPs on other hosts.
-  const ip = process.env.VERCEL === '1' ? request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() : undefined
-  return ip && isIP(ip) && process.env.DATABASE_URL ? createHmac('sha256', process.env.DATABASE_URL).update(ip).digest('hex') : hashSecret('shared-local-bucket')
-}
-
 async function withSession(request: NextRequest, db: DbQuery, body: object, token?: string) {
   const response = json(body)
   if (token) {
@@ -47,12 +42,13 @@ function deadline(race: JolpicaRace): string {
   return new Date(value).toISOString()
 }
 
-async function competitionSeason() {
+async function competitionSchedule() {
   const year = currentSeason()
   const today = new Date().toISOString().slice(0, 10)
-  if (!seasonFinished((await getSchedule(year)).races, today)) return year
+  const current = await getSchedule(year)
+  if (!seasonFinished(current.races, today)) return current
   const next = await getSchedule(year + 1)
-  return next.races.length ? year + 1 : year
+  return next.races.length ? next : current
 }
 
 async function eligibleDrivers(season: number): Promise<LeagueDriver[]> {
@@ -84,8 +80,7 @@ export async function GET(request: NextRequest) {
   try {
     const db = await leagueDatabase(request.nextUrl.hostname)
     if (!db) return json({ configured: false, leagues: [] })
-    const token = request.cookies.get(COOKIE)?.value
-    const hash = await validSession(db, token)
+    const { token, hash } = await fanSession(db, request)
     const leagueId = request.nextUrl.searchParams.get('league')
     if (!leagueId) return withSession(request, db, { configured: true, local: localLeagueMode(request.nextUrl.hostname), leagues: hash ? await listLeagues(db, hash) : [] }, hash ? token : undefined)
     if (!validLeagueId(leagueId)) return json({ error: 'Invalid league' }, 400)
@@ -131,12 +126,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  // Next.js normalizes loopback IPs to localhost. Match the actual local Host exactly.
-  const host = request.headers.get('host') ?? ''
-  const localHost = process.env.VERCEL !== '1' && request.nextUrl.hostname === 'localhost' &&
-    /^(?:127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)
-  const origin = localHost ? request.nextUrl.protocol + '//' + host : request.nextUrl.origin
-  if (request.headers.get('origin') !== origin) return json({ error: 'Invalid request origin' }, 403)
+  if (!sameOrigin(request)) return json({ error: 'Invalid request origin' }, 403)
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'Expected JSON' }, 415)
   try {
     const db = await leagueDatabase(request.nextUrl.hostname)
@@ -145,10 +135,17 @@ export async function POST(request: NextRequest) {
     try { value = JSON.parse(await readBoundedText(request, 8192)) } catch { return json({ error: 'Invalid request body' }, 400) }
     if (!value || typeof value !== 'object' || Array.isArray(value)) return json({ error: 'Invalid request body' }, 400)
     const body = value as Record<string, unknown>
-    const token = request.cookies.get(COOKIE)?.value
+    const { token, hash, accountHash } = await fanSession(db, request)
     if (body.action === 'enroll') {
-      if (!await validSession(db, token)) await limitMutation(db, hashSecret('enroll:' + mutationBucket(request)), 120)
-      const result = await enrollGlobal(db, token, await competitionSeason())
+      if (!hash) await limitMutation(db, hashSecret('enroll:' + mutationBucket(request)), 120)
+      const schedule = await competitionSchedule()
+      const result = await enrollGlobal(db, token, schedule.season, accountHash)
+      const today = new Date().toISOString().slice(0, 10)
+      const weekend = schedule.races.find(race => (race.weekendStart ?? race.FirstPractice?.date ?? race.date) <= today && today <= race.date)
+      if (weekend) {
+        await db.query('INSERT INTO pw_weekend_visits (session_hash, season, round) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+          [result.hash, schedule.season, Number(weekend.round)]).catch(() => {})
+      }
       const leagues = (await listLeagues(db, result.hash)).filter(league => !league.global || league.id === result.leagueId)
       return withSession(request, db, { configured: true, local: localLeagueMode(request.nextUrl.hostname), leagueId: result.leagueId, leagues }, result.token ?? token)
     }
@@ -157,16 +154,29 @@ export async function POST(request: NextRequest) {
       const season = typeof body.season === 'number' ? parseSeason(String(body.season)) : null
       if (season === null || season < currentSeason()) return json({ error: 'Choose the current or upcoming season' }, 400)
       const name = cleanName(body.name, 60), displayName = cleanName(body.displayName, 40)
-      const result = await createLeague(db, token, name, displayName, season)
+      const result = await createLeague(db, token, name, displayName, season, accountHash)
       return withSession(request, db, { leagueId: result.leagueId, invite: result.invite }, result.token ?? token)
     }
     if (body.action === 'join') {
       if (typeof body.invite !== 'string') return json({ error: 'Invitation required' }, 400)
-      const result = await joinLeague(db, token, body.invite.trim(), cleanName(body.displayName, 40))
+      const result = await joinLeague(db, token, body.invite.trim(), cleanName(body.displayName, 40), accountHash)
       return withSession(request, db, { leagueId: result.leagueId }, result.token ?? token)
     }
-    const hash = await validSession(db, token)
     if (!hash || !validLeagueId(body.leagueId)) return json({ error: 'League not found' }, 404)
+    if (body.action === 'nickname' || body.action === 'report') {
+      const league = await getMembership(db, hash, body.leagueId)
+      if (!league.global) return json({ error: 'PIT-League only' }, 403)
+      if (body.action === 'nickname') {
+        const name = publicNickname(body.name)
+        await limitMutation(db, hashSecret('nickname:' + hash), 3)
+        await db.query('UPDATE pw_members SET display_name = $1 WHERE league_id = $2 AND session_hash = $3', [name, league.id, hash])
+      } else {
+        if (!validLeagueId(body.memberId) || body.memberId === league.memberId) return json({ error: 'Invalid member' }, 400)
+        await db.query(`INSERT INTO pw_name_reports (reporter, target, nickname)
+          SELECT $1, id, display_name FROM pw_members WHERE league_id = $2 AND id = $3 ON CONFLICT DO NOTHING`, [league.memberId, league.id, body.memberId])
+      }
+      return withSession(request, db, { saved: true }, token)
+    }
     if (body.action === 'delete' || body.action === 'leave') {
       await removeMembership(db, hash, body.leagueId, body.action, cleanName(body.confirmation, 60))
       return withSession(request, db, { removed: true }, token)

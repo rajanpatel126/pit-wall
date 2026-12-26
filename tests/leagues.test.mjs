@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { enrollGlobal, removeMembership } from '../src/lib/league-store.ts'
+import { compareCalls, createChallenge, history, recordCall } from '../src/lib/call-store.ts'
 import { cleanName, createLeague, getMembership, hashSecret, joinLeague, limitMutation, listLeagues, readLeague, renewSession, rotateInvite, savePrediction, scorePodium, validPodium, validSession } from '../src/lib/league-store.ts'
 
 test('podium scoring and validation are deterministic', () => {
@@ -17,17 +18,31 @@ test('PostgreSQL schema enforces invitations, membership, concealed picks, and d
   const pg = new PGlite()
   try {
     await pg.exec(await readFile(new URL('../db/001_prediction_leagues.sql', import.meta.url), 'utf8'))
+    await pg.exec(await readFile(new URL('../db/002_calls.sql', import.meta.url), 'utf8'))
     const wrap = client => ({ query: async (statement, params = []) => (await client.query(statement, params)).rows })
     const db = { ...wrap(pg), transaction: work => pg.transaction(tx => work(wrap(tx))) }
     const first = await enrollGlobal(db, undefined, 2027)
     const second = await enrollGlobal(db, undefined, 2027)
+    const third = await enrollGlobal(db, undefined, 2027)
+    const slug = 'silverstone-2024-lap-38'
+    assert.deepEqual((await recordCall(db, first.hash, slug, 0)).votes, [1, 0])
+    const challenge = await createChallenge(db, first.hash, slug)
+    assert.equal((await compareCalls(db, first.hash, slug, challenge)).other, null)
+    assert.equal(await compareCalls(db, second.hash, slug, challenge), undefined)
+    const answer = await recordCall(db, second.hash, slug, 1, challenge)
+    assert.deepEqual(answer.votes, [1, 1])
+    assert.equal(answer.challenge.other, 0)
+    assert.equal((await recordCall(db, first.hash, slug, 1, challenge)).choice, 0)
+    assert.equal((await compareCalls(db, first.hash, slug, challenge)).other, 1)
+    assert.equal((await recordCall(db, third.hash, slug, 0, challenge)).challenge, undefined)
+    assert.equal((await history(db, third.hash))[0].challenge, null)
     assert.equal(first.leagueId, second.leagueId)
     const again = await enrollGlobal(db, first.token, 2027)
     assert.equal(again.hash, first.hash)
     const board = await readLeague(db, first.hash, first.leagueId)
     assert.equal(board.league.name, 'PIT-League')
     assert.equal(board.league.owner, false)
-    assert.equal(board.members.length, 2)
+    assert.equal(board.members.length, 3)
     assert.notEqual(board.members[0].displayName, board.members[1].displayName)
     assert.equal(board.picks.length, 0)
     await assert.rejects(removeMembership(db, first.hash, first.leagueId, 'leave', 'PIT-League'), /permissions/)

@@ -76,6 +76,49 @@ function LeagueSettings({ league, onRemoved }: { league: LeagueSummary; onRemove
   )
 }
 
+function PublicName({ league, onSaved }: { league: LeagueSummary; onSaved: () => Promise<unknown> }) {
+  const suggested = usePitWallStore(state => state.userName)
+  const [name, setName] = useState(league.displayName.startsWith('Fan ') ? suggested : league.displayName)
+  const [pending, setPending] = useState(false)
+  const [message, setMessage] = useState('')
+  async function save(event: React.FormEvent) {
+    event.preventDefault()
+    setPending(true)
+    try {
+      await sendAction({ action: 'nickname', leagueId: league.id, name })
+      await onSaved()
+      setMessage('Public nickname updated.')
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save nickname.') }
+    finally { setPending(false) }
+  }
+  return (
+    <details className="rounded-xl border border-border p-4">
+      <summary className="cursor-pointer font-semibold">Choose a public nickname</summary>
+      <form onSubmit={save} className="mt-3 space-y-3">
+        <p className="text-sm text-ink-muted">Everyone in PIT-League can see this name. You can keep your generated alias instead.</p>
+        <label className="flex max-w-md flex-col gap-2 text-sm">Public nickname
+          <input value={name} maxLength={24} onChange={event => setName(event.target.value)} className="rounded-lg border border-border bg-surface p-3" />
+        </label>
+        <button disabled={pending || !name.trim()} className="dashboard-link">Save nickname</button>
+        <p role="status" className="text-sm text-ink-secondary">{message}</p>
+      </form>
+    </details>
+  )
+}
+
+function ReportName({ leagueId, memberId }: { leagueId: string; memberId: string }) {
+  const [status, setStatus] = useState('')
+  async function report() {
+    setStatus('Sending…')
+    try {
+      await sendAction({ action: 'report', leagueId, memberId })
+      setStatus('Reported')
+    } catch { setStatus('Try again') }
+  }
+  return <button type="button" disabled={status === 'Reported' || status === 'Sending…'} onClick={report}
+    className="block text-xs text-ink-muted underline underline-offset-2">{status || 'Report name'}</button>
+}
+
 function PickForm({ detail, round, onSaved }: { detail: LeagueDetail; round: LeagueRound; onSaved: () => Promise<unknown> }) {
   const existing = detail.picks.find(pick => pick.memberId === detail.league.memberId && pick.round === round.round)
   const [podium, setPodium] = useState<Podium>(existing?.podium ?? ['', '', ''])
@@ -142,12 +185,13 @@ function LeagueView({ detail, invite, onInvite, onSaved }: { detail: LeagueDetai
     <div className="mt-6 space-y-5">
       <div className="flex flex-wrap justify-between items-start gap-3"><div className="min-w-0"><h3 className="flex items-center gap-2 text-xl font-bold text-white"><Users size={20} aria-hidden="true" className="shrink-0" /><span className="min-w-0 break-words">{league.name}</span></h3><p className="mt-1 text-sm text-ink-muted break-words">{league.global ? 'Global · ' : 'Private · '}{league.season} · {members.length} member{members.length === 1 ? '' : 's'} · {league.displayName}</p></div>{league.owner && <button disabled={rotating} type="button" onClick={newInvite} className="px-3 py-2 rounded-lg border border-white/15 text-sm text-white">{rotating ? 'Generating…' : 'Generate new invite'}</button>}</div>
       {ownScore && <p className="font-semibold text-accent">Your score · {ownScore.points} pts</p>}
+      {league.global && <PublicName league={league} onSaved={onSaved} />}
       {league.global && <p className="text-sm text-ink-muted">You joined automatically. Your public alias is {league.displayName}. Your browser keeps your membership.</p>}
       {league.owner && <p className="text-xs text-ink-muted">Generating a new invite invalidates previous invite codes. Existing members retain access.</p>}
       {invite && <div className="flex flex-wrap items-center gap-3 bg-white/5 border border-white/15 p-3 rounded-lg"><code className="text-sm text-white break-all">{invite}</code><button type="button" onClick={() => void copyInvite('code')} className="flex gap-2 items-center text-sm text-accent"><Copy size={15} aria-hidden="true" />Copy invite</button><button type="button" onClick={() => void copyInvite('link')} className="flex gap-2 items-center text-sm text-accent"><Link2 size={15} aria-hidden="true" />Copy invitation link</button></div>}
       {message && <p role="status" className="text-sm text-ink-muted">{message}</p>}
       {!round ? <p className="text-ink-muted">The season schedule is not available yet.</p> : <><div className="flex flex-col gap-1"><label htmlFor="prediction-round" className="text-sm text-ink-muted">Race</label><select id="prediction-round" value={round.round} onChange={event => setRoundNumber(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{rounds.map(item => <option key={item.round} value={item.round}>Round {item.round} — {item.name}{item.locked ? ' (locked)' : ''}</option>)}</select></div><PickForm key={`${league.id}-${round.round}`} detail={detail} round={round} onSaved={onSaved} /></>}
-      <div className="rounded-xl overflow-hidden border border-white/10"><div className="flex gap-2 items-center p-4 border-b border-white/10"><Trophy size={18} className="text-accent" aria-hidden="true" /><h3 className="font-bold text-white">League leaderboard</h3></div><div className="max-h-96 overflow-auto" tabIndex={0} role="region" aria-label="League standings"><table className="w-full min-w-[320px] text-left text-sm"><thead className="sticky top-0 text-ink-muted bg-surface"><tr><th scope="col" className="p-3">Member</th><th scope="col" className="p-3">Scored races</th><th scope="col" className="p-3">Points</th></tr></thead><tbody className="divide-y divide-white/10">{leaderboard.map(member => <tr key={member.id}><td className="p-3 max-w-56 break-words">{member.displayName}{member.id === league.memberId ? ' (you)' : ''}</td><td className="p-3 tabular-nums">{member.scoredPicks}</td><td className="p-3 font-bold tabular-nums">{member.points}</td></tr>)}</tbody></table></div><p className="text-xs text-ink-muted p-3">Exact podium position = 3 points. Correct driver in another podium position = 1 point. {detail.scoringAvailable ? 'Scores use published official results.' : 'Some race results are temporarily unavailable.'}</p></div>
+      <div className="rounded-xl overflow-hidden border border-white/10"><div className="flex gap-2 items-center p-4 border-b border-white/10"><Trophy size={18} className="text-accent" aria-hidden="true" /><h3 className="font-bold text-white">League leaderboard</h3></div><div className="max-h-96 overflow-auto" tabIndex={0} role="region" aria-label="League standings"><table className="w-full min-w-[320px] text-left text-sm"><thead className="sticky top-0 text-ink-muted bg-surface"><tr><th scope="col" className="p-3">Member</th><th scope="col" className="p-3">Scored races</th><th scope="col" className="p-3">Points</th></tr></thead><tbody className="divide-y divide-white/10">{leaderboard.map(member => <tr key={member.id}><td className="p-3 max-w-56 break-words">{member.displayName}{member.id === league.memberId ? ' (you)' : ''}{league.global && member.id !== league.memberId && <ReportName leagueId={league.id} memberId={member.id} />}</td><td className="p-3 tabular-nums">{member.scoredPicks}</td><td className="p-3 font-bold tabular-nums">{member.points}</td></tr>)}</tbody></table></div><p className="text-xs text-ink-muted p-3">Exact podium position = 3 points. Correct driver in another podium position = 1 point. {detail.scoringAvailable ? 'Scores use published official results.' : 'Some race results are temporarily unavailable.'}</p></div>
       {round && <div className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold text-white">Round predictions</h3>{round.locked ? revealed.length ? <ul className="mt-3 space-y-2">{revealed.map(pick => <li key={pick.memberId} className="text-sm text-ink-secondary flex flex-wrap justify-between gap-2"><span className="min-w-0 break-words">{members.find(member => member.id === pick.memberId)?.displayName}</span><span className="font-mono shrink-0">{pick.podium.join(' · ')}</span></li>)}</ul> : <p className="text-sm text-ink-muted mt-2">Nobody has submitted a prediction.</p> : <p className="text-sm text-ink-muted mt-2">Other members&apos; picks are revealed after the race deadline.</p>}</div>}
     </div>
   )

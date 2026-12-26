@@ -44,7 +44,7 @@ export default async function MomentPage({ params }: Props) {
         <Link href="/" className="flex items-center gap-2 font-black uppercase tracking-tight">
           <Flag size={19} className="text-brand" aria-hidden="true" /> The Pit Wall
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-3"><Link href="/moments" className="dashboard-link">My calls</Link><ThemeToggle /></div>
       </header>
       <Decision moment={story} />
       <MomentMetrics slug={slug} />

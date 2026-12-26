@@ -9,6 +9,8 @@
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
+    "calls:report": "node scripts/call-report.mjs",
+    "newsletter:draft": "node scripts/weekly-note.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
   },
   "dependencies": {
@@ -22,6 +24,7 @@
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.17.0",
     "next": "^16.5.3",
+    "obscenity": "0.4.6",
     "postgres": "^4.3.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",

@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { moments } from '@/lib/race-moments'
+import { usePitWallStore } from '@/lib/store'
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Clock3, Flag, MapPin, Newspaper, Play, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
@@ -15,6 +16,7 @@ import { useWeekendSelection } from '@/lib/use-weekend-selection'
 import type { ScheduleResponse } from '@/types/jolpica'
 import type { NewsResponse } from './paddock/PaddockIntel'
 import Countdown from './overview/Countdown'
+import WeekendCall from './WeekendCall'
 
 const sessionTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 
@@ -36,6 +38,8 @@ export default function WeekendFrontpage({ season }: { season: number }) {
     return () => { window.clearInterval(timer); window.removeEventListener('focus', update) }
   }, [])
 
+  const driverCode = usePitWallStore(state => state.driverCode)
+  const featured = moments.find(item => item.driverCodes.includes(driverCode)) ?? moments[Math.floor(now / 604800000) % moments.length]
   const races = data?.races ?? []
   const next = races.find(race => !raceDayPassed(race, new Date(now)))
   const race = next ?? races.at(-1)
@@ -99,12 +103,14 @@ export default function WeekendFrontpage({ season }: { season: number }) {
           {race && <a href="#weekend-hub" onClick={openWeekend} className="dashboard-link mt-3">Session details <ArrowUpRight size={16} aria-hidden="true" /></a>}
         </aside>
       </div>
+      <WeekendCall races={races} driverCode={driverCode} now={now} />
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Race decisions</h2><Link href="/moments" className="dashboard-link">My calls</Link></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Link href={'/moments/' + moments[0].slug} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
+        <Link href={'/moments/' + featured.slug} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand"><Flag size={18} aria-hidden="true" /></span>
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold">{moments[0].question}</h3>
-            <p className="mt-0.5 text-xs text-ink-muted">{moments[0].circuit} · {moments[0].season}</p>
+            <h3 className="text-sm font-bold">{featured.question}</h3>
+            <p className="mt-0.5 text-xs text-ink-muted">{featured.circuit} · {featured.season}</p>
           </div>
           <ArrowUpRight size={16} className="shrink-0 text-ink-muted group-hover:text-brand" aria-hidden="true" />
         </Link>

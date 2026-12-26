@@ -1,4 +1,5 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { isIP } from 'node:net'
 import type { LeagueSummary, LeagueMember, LeaguePick, Podium } from './league-types'
 
 export type DbParameter = string | number | boolean | null
@@ -16,6 +17,10 @@ const invitePattern = /^[A-Za-z0-9_-]{22}$/
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function hashSecret(value: string): string { return createHash('sha256').update(value).digest('hex') }
+export function mutationBucket(request: Request): string {
+  const ip = process.env.VERCEL === '1' ? request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() : undefined
+  return ip && isIP(ip) && process.env.DATABASE_URL ? createHmac('sha256', process.env.DATABASE_URL).update(ip).digest('hex') : hashSecret('shared-local-bucket')
+}
 export function validLeagueId(value: unknown): value is string { return typeof value === 'string' && uuidPattern.test(value) }
 export function validPodium(value: unknown): value is Podium { return Array.isArray(value) && value.length === 3 && value.every(code => typeof code === 'string' && /^[A-Z]{3}$/.test(code)) && new Set(value).size === 3 }
 
@@ -58,8 +63,8 @@ export async function renewSession(db: DbQuery, hash: string): Promise<boolean> 
   return rows.length > 0
 }
 
-async function sessionForWrite(db: DbQuery, token: string | undefined): Promise<{ hash: string; token?: string }> {
-  const existing = await validSession(db, token)
+export async function sessionForWrite(db: DbQuery, token: string | undefined, accountHash?: string): Promise<{ hash: string; token?: string }> {
+  const existing = accountHash ?? await validSession(db, token)
   if (existing) return { hash: existing }
   const fresh = randomBytes(32).toString('base64url')
   const hash = hashSecret(fresh)
@@ -74,10 +79,10 @@ export function globalLeagueId(season: number): string {
   return `00000000-0000-4000-8000-${String(season).padStart(12, '0')}`
 }
 
-export async function enrollGlobal(db: LeagueDatabase, token: string | undefined, season: number) {
+export async function enrollGlobal(db: LeagueDatabase, token: string | undefined, season: number, accountHash?: string) {
   const id = globalLeagueId(season)
   return db.transaction(async tx => {
-    const session = await sessionForWrite(tx, token)
+    const session = await sessionForWrite(tx, token, accountHash)
     const existing = await tx.query<{ id: string }>('SELECT id FROM pw_members WHERE league_id = $1 AND session_hash = $2', [id, session.hash])
     if (!existing.length) {
       await tx.query("INSERT INTO pw_sessions (token_hash, expires_at) VALUES ($1, 'infinity') ON CONFLICT DO NOTHING", [systemOwner])
@@ -113,10 +118,10 @@ export async function getMembership(db: DbQuery, hash: string, leagueId: string)
   return summary(rows[0])
 }
 
-export async function createLeague(db: LeagueDatabase, token: string | undefined, name: string, displayName: string, season: number) {
+export async function createLeague(db: LeagueDatabase, token: string | undefined, name: string, displayName: string, season: number, accountHash?: string) {
   if (name.toLowerCase() === globalName.toLowerCase()) throw new LeagueError('PIT-League is reserved for the global leaderboard.', 400)
   return db.transaction(async tx => {
-    const session = await sessionForWrite(tx, token)
+    const session = await sessionForWrite(tx, token, accountHash)
     await tx.query('SELECT token_hash FROM pw_sessions WHERE token_hash = $1 FOR UPDATE', [session.hash])
     const owned = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_leagues WHERE owner_hash = $1', [session.hash])
     if (Number(owned[0].count) >= 5) throw new LeagueError('League creation limit reached', 429)
@@ -129,13 +134,13 @@ export async function createLeague(db: LeagueDatabase, token: string | undefined
   })
 }
 
-export async function joinLeague(db: LeagueDatabase, token: string | undefined, invite: string, displayName: string) {
+export async function joinLeague(db: LeagueDatabase, token: string | undefined, invite: string, displayName: string, accountHash?: string) {
   if (!invitePattern.test(invite)) throw new LeagueError('Invalid invitation', 404)
   return db.transaction(async tx => {
     const leagues = await tx.query<{ id: string }>('SELECT id FROM pw_leagues WHERE invite_hash = $1 AND owner_hash <> $2 FOR UPDATE', [hashSecret(invite), systemOwner])
     const league = leagues[0]
     if (!league) throw new LeagueError('Invalid invitation', 404)
-    const session = await sessionForWrite(tx, token)
+    const session = await sessionForWrite(tx, token, accountHash)
     const existing = await tx.query<{ id: string }>('SELECT id FROM pw_members WHERE league_id = $1 AND session_hash = $2', [league.id, session.hash])
     if (existing.length) return { leagueId: league.id, token: session.token }
     const members = await tx.query<{ count: string }>('SELECT count(*) AS count FROM pw_members WHERE league_id = $1', [league.id])

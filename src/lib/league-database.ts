@@ -19,6 +19,7 @@ async function embeddedDatabase(): Promise<LeagueDatabase> {
   const db = new PGlite(directory)
   try {
     await db.exec(await readFile(join(process.cwd(), 'db', '001_prediction_leagues.sql'), 'utf8'))
+    await db.exec(await readFile(join(process.cwd(), 'db', '002_calls.sql'), 'utf8'))
   } catch (error) {
     await db.close()
     throw error

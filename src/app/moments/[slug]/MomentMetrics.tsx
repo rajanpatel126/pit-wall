@@ -6,10 +6,10 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import { useEffect, useRef } from 'react'
 
 const mode = process.env.NEXT_PUBLIC_MOMENT_METRICS
-const channels = ['youtube', 'instagram', 'tiktok', 'x', 'threads', 'linkedin', 'share']
+const channels = ['youtube', 'instagram', 'tiktok', 'x', 'threads', 'linkedin', 'share', 'newsletter']
 const hosts = ['strategist', 'reality', 'joint']
 
-type EventName = 'moment_view' | 'decision_made' | 'outcome_view' | 'evidence_opened' | 'share_completed'
+type EventName = 'moment_view' | 'decision_made' | 'outcome_view' | 'evidence_opened' | 'share_completed' | 'challenge_answered'
 
 export function recordMoment(slug: string, event: EventName, detail?: string) {
   if (mode !== 'events') return

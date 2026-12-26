@@ -12,11 +12,23 @@ See the [Pit Wall playbook](PIT_WALL_PLAYBOOK.md) for the two-host race analysis
 
 The [Silverstone decision](/moments/silverstone-2024-lap-38) is public and requires no profile. The page is prerendered from a reviewed OpenF1 snapshot in `src/lib/race-moments.ts` and validated against the archived race and car numbers at build time. It makes no live telemetry requests. Add new moments only after reviewing the raw lap starts, pit records, stints and commentary. The public link and social preview omit the viewer's choice.
 
+The [Spa decision](/moments/spa-2024-lap-26) uses OpenF1 session 9574. The replay shows recorded lap starts and distinguishes Russell's on-track finish from his official disqualification. [My calls](/moments) lists the two decisions and the latest challenge for each. The weekly feature rotates on Thursdays at 00:00 UTC. The favorite-driver question on the dashboard uses the next scheduled race and the last published result. A weekend call is final and independent of prediction league scoring.
+
+Run the owner migration before deployment. It installs the shared calls, challenges, account sessions, weekend calls and name reports in `db/002_calls.sql`. Without storage, the public reveal and local history work. Shared votes count one first answer per browser or linked account. Only the creator and first other participant can compare. The invite fragment carries the challenge ID alone. Keep the browser cookie or link an account. The dashboard profile stays local.
+
+### Optional Google sign-in and newsletter
+
+Create a Google OAuth **Web application** with authorized redirect URI `https://pit-wall-three.vercel.app/api/auth/google/callback`. Set `PIT_WALL_ORIGIN=https://pit-wall-three.vercel.app`, `GOOGLE_CLIENT_ID` and the secret `GOOGLE_CLIENT_SECRET` in Vercel Production and redeploy. For local testing use a separate client and `http://localhost:3000/api/auth/google/callback`. Only the OpenID subject is used. Signing in for the first time links the current browser's calls and leagues. Returning accounts restore their linked history without merging other guest sessions. Login lasts 30 days. Sign out from My calls. Google sign-in never subscribes a fan to email.
+
+Set `GHOST_SIGNUP_URL` to the HTTPS signup link from the Ghost publication. Ghost handles opt-in, unsubscribe and delivery. Run `npm run newsletter:draft -- silverstone-2024-lap-38` or omit the slug for the weekly choice. Review the generated Markdown and chart, then schedule it in Ghost. The script never sends messages.
+
+Run `npm run calls:report` with the database URL in the process environment for counts of first calls, recorded reveals, challenges, answered challenges, and repeat weekend callers in 2027. The report distinguishes consecutive weekend calls from dashboard visits. A dashboard return counts when the same session opens the dashboard during both consecutive race weekends, using the published weekend start through race day in UTC. The report also counts unresolved nickname reports. Review reports in Neon using the owner role. Reset an inappropriate name by updating only the reported member whose current display name matches the report. The English filter and rate limit reduce abuse but still require human review.
+
 ### Optional launch measurement
 
 Enable [Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart) and [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) in the project before setting `NEXT_PUBLIC_MOMENT_METRICS` and rebuilding. The default is off. Use `basic` for page views and performance, or `events` for the additional [custom events](https://vercel.com/docs/analytics/custom-events) on supported plans. Only public moment pages load these integrations. The URL filter keeps the path and removes query strings and fragments. No browser identifier is added by Pit Wall.
 
-For a creator post use a link such as `/moments/silverstone-2024-lap-38?via=youtube&host=strategist`. Supported channels are `youtube`, `instagram`, `tiktok`, `x`, `threads`, `linkedin` and `share`. Hosts are `strategist`, `reality` and `joint`. Other values are discarded. In events mode, confirm `moment_view`, `decision_made`, `outcome_view`, `evidence_opened` and `share_completed` in the analytics dashboard. A share is counted only after native sharing or copying succeeds. These events describe interactions, not unique fans or cross-weekend retention.
+For a creator post use a link such as `/moments/silverstone-2024-lap-38?via=youtube&host=strategist`. Supported channels are `youtube`, `instagram`, `tiktok`, `x`, `threads`, `linkedin`, `newsletter` and `share`. Hosts are `strategist`, `reality` and `joint`. Other values are discarded. In events mode, confirm `moment_view`, `decision_made`, `outcome_view`, `evidence_opened`, `challenge_answered` and `share_completed` in the analytics dashboard. A share is counted only after native sharing or copying succeeds. These events describe interactions, not unique fans or cross-weekend retention.
 
 ## Getting started
 
@@ -94,7 +106,7 @@ The server locks predictions at the published Grand Prix start. Only picks saved
 
 Run the migration again on existing databases before enabling league management. It installs the checked removal function and grants execution to the corresponding PIT-WALL runtime role. For other hosted setups, grant only EXECUTE on `public.pw_remove_membership(uuid, text, text, text)` to the app role.
 
-Hosted prediction leagues use PostgreSQL. Run `npm run db:migrate` with a direct owner connection in the process environment before deploying. The additive migration creates six `pw_` tables. Use a separate, restricted role with a pooled URL for the server-side `DATABASE_URL`. Hosted connections verify TLS certificates.
+Hosted prediction leagues use PostgreSQL. Run `npm run db:migrate` with a direct owner connection in the process environment before deploying. The additive migrations create the league and call tables. Use a separate, restricted role with a pooled URL for the server-side `DATABASE_URL`. Hosted connections verify TLS certificates.
 
 The Neon project PIT-WALL has one branch, `main`. Select that branch in the Neon console and open its Databases view. The database name is the path in the URL. Each app role can access only its own database.
 

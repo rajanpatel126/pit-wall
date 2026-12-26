@@ -1,6 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import CallPanel from './CallPanel'
+import { challengeFromHash } from '@/lib/call-client'
+import { useHydrated } from '@/lib/use-hydrated'
 import { recordMoment } from './MomentMetrics'
 import { ArrowRight, RotateCcw, Share2 } from 'lucide-react'
 import { constructorColour } from '@/lib/teams'
@@ -14,12 +17,34 @@ function seconds(ms: number) {
 
 function GapChart({ moment }: { moment: RaceMoment }) {
   const { lead, rival, gaps, after } = moment
-  const [selected, setSelected] = useState(after)
+  const frames = gaps.filter(row => row.lap >= moment.lap && row.lap <= after.lap)
+  const [selected, setSelected] = useState(moment.before)
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (!playing) return
+    const next = gaps.find(row => row.lap > selected.lap && row.lap <= after.lap)
+    if (!next) return
+    const timer = setTimeout(() => {
+      setSelected(next)
+      if (next.lap === after.lap) setPlaying(false)
+    }, frames.length > 6 ? 550 : 1050)
+    return () => clearTimeout(timer)
+  }, [playing, selected, gaps, after.lap, frames.length])
   const inspected = useRef(false)
   const maximum = Math.max(1, ...gaps.map(row => Math.abs(row.gapMs)))
   return (
     <section className="glass rounded-2xl p-4 sm:p-6" aria-labelledby="gap-title">
-      <h2 id="gap-title" className="text-xl font-bold">Who crossed first?</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="gap-title" className="text-xl font-bold">Who crossed first?</h2>
+        <button type="button" className="dashboard-link" onClick={() => {
+          if (selected.lap >= after.lap) setSelected(moment.before)
+          setPlaying(!playing)
+        }}>{playing ? 'Pause replay' : selected.lap >= after.lap ? 'Replay decision' : 'Play replay'}</button>
+      </div>
+      <div className="mt-3 rounded-xl bg-canvas p-4 tabular-nums">
+        <p className="font-semibold">Lap {selected.lap} · {selected.gapMs < 0 ? lead.name : rival.name} ahead by {seconds(selected.gapMs)}</p>
+        <p className="text-sm text-ink-muted">{selected.lap === rival.stopLap ? rival.name + ' pits this lap' : selected.lap === lead.stopLap ? lead.name + ' pits this lap' : selected.lap === after.lap ? 'Comparison lap' : 'Both cars on track'}</p>
+      </div>
       <p className="mt-1 text-sm text-ink-muted">Gap at the start of each lap. Select a lap to inspect the timestamps.</p>
       <div className="mt-4 grid grid-cols-[3rem_1fr_1fr] gap-2 text-xs font-semibold">
         <span>Lap</span>
@@ -34,6 +59,7 @@ function GapChart({ moment }: { moment: RaceMoment }) {
             <button key={row.lap} type="button" aria-pressed={row.lap === selected.lap}
               aria-label={'Lap ' + row.lap + ', ' + (row.gapMs === 0 ? 'level' : first.name + ' ahead by ' + gap)}
               onClick={() => {
+                setPlaying(false)
                 setSelected(row)
                 if (!inspected.current) recordMoment(moment.slug, 'evidence_opened', 'lap')
                 inspected.current = true
@@ -69,6 +95,8 @@ function GapChart({ moment }: { moment: RaceMoment }) {
 
 export default function Decision({ moment }: { moment: RaceMoment }) {
   const [choice, setChoice] = useState<string | null>(null)
+  const hydrated = useHydrated()
+  const challenged = hydrated && Boolean(challengeFromHash(window.location.hash))
   const revealed = useRef(false)
   const decided = useRef(false)
   const [shareMessage, setShareMessage] = useState('')
@@ -106,6 +134,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
     <article className="space-y-5">
       <div className="glass rounded-2xl border-t-2 border-t-brand p-5 sm:p-8">
         <p className="text-xs font-bold uppercase tracking-widest text-brand">{moment.season} {moment.raceName} · Lap {moment.lap}</p>
+        {challenged && choice === null && <p className="mt-3 font-semibold text-accent">A friend challenged you. Make your call to compare.</p>}
         <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{moment.question}</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-secondary">{moment.context}</p>
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -113,7 +142,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
             <div key={driver.id} className="rounded-xl border-t-2 bg-canvas p-3 sm:p-4" style={{ borderColor: constructorColour(driver.constructorId) }}>
               <p className="text-xs text-ink-muted">{driver.team} · #{driver.number}</p>
               <p className="mt-1 text-lg font-bold">{driver.name}</p>
-              <p className="text-sm text-ink-secondary">{driver === lead ? 'Leading' : seconds(before.gapMs) + ' behind'}</p>
+              <p className="text-sm text-ink-secondary">{(driver === lead) === (before.gapMs < 0) ? 'Ahead' : seconds(before.gapMs) + ' behind'}</p>
             </div>
           ))}
         </div>
@@ -138,27 +167,28 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
       {choice !== null && (
         <>
           <section className="glass rounded-2xl p-5 sm:p-6" aria-live="polite">
-            <h2 className="text-xl font-bold">{lead.name} stayed out for one more lap</h2>
+            <h2 className="text-xl font-bold">{moment.outcome}</h2>
             <p className="mt-2 leading-relaxed text-ink-secondary">
               {rival.name} stopped on lap {rival.stopLap}. {lead.name} stopped on lap {lead.stopLap}.
-              By the start of lap {after.lap}, {rival.name} was {seconds(after.gapMs)} ahead.
+              At the start of lap {after.lap}, {after.gapMs > 0 ? rival.name : lead.name} was {seconds(after.gapMs)} ahead.
               The gap swung by {seconds(after.gapMs - before.gapMs)} from the start of lap {before.lap}.
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[rival, lead].map(driver => (
                 <div key={driver.id} className="rounded-xl bg-canvas p-4">
-                  <p className="font-semibold">{driver.name} · P{driver.finish}</p>
+                  <p className="font-semibold">{driver.name} · {/^[0-9]+$/.test(driver.finish) ? 'P' + driver.finish : driver.finish}</p>
                   <p className="mt-1 text-sm text-ink-muted">{driver.compound} tyres · {driver.laneSeconds.toFixed(1)} s in pit lane</p>
                 </div>
               ))}
             </div>
           </section>
           <GapChart moment={moment} />
+          {choice && <CallPanel key={choice} moment={moment} choice={choice} />}
           <section className="grid gap-3 sm:grid-cols-2" aria-label="Two perspectives">
             <div className="glass rounded-2xl p-5"><h2 className="font-bold text-accent">The Strategist</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.strategy}</p></div>
             <div className="glass rounded-2xl p-5"><h2 className="font-bold text-brand">The Reality Check</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.reality}</p></div>
           </section>
-          <p className="text-sm text-ink-muted">The timing shows what happened. It cannot tell us what an earlier stop would have done.</p>
+          <p className="text-sm text-ink-muted">The timing shows what happened. It cannot tell us what a different call would have done.</p>
         </>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-3">

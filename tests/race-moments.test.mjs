@@ -26,3 +26,14 @@ test('Silverstone compares same-lap starts and separates the pit cycle', () => {
   assert.throws(() => lapGaps({ ...moment, samples: [moment.samples[0], moment.samples[0]] }), /Invalid lap timing/)
   assert.throws(() => lapGaps({ ...moment, samples: [[38, 'unknown', '15:02:38.413']] }), /Invalid lap timing/)
 })
+
+test('Spa preserves the recorded lead change and official classification', async () => {
+  const moment = moments.find(item => item.slug === 'spa-2024-lap-26')
+  const season = JSON.parse(gunzipSync(await readFile(new URL('../data/history/2024.json.gz', import.meta.url))))
+  const event = season.races.find(item => item.race.round === moment.round)
+  const story = prepareMoment(moment, event.race, event.Results)
+  assert.equal(story.before.gapMs, 9310)
+  assert.equal(story.after.gapMs, -585)
+  assert.equal(story.lead.finish, 'DSQ')
+  assert.equal(story.rival.finish, '1')
+})
