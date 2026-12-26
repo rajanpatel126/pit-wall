@@ -3,10 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
-import useSWR from 'swr'
-import { chronologicalMoments, moments } from '@/lib/race-moments'
-import { localCall, type CallHistory } from '@/lib/call-client'
-import { fetchJson } from '@/lib/api-client'
+import { moments } from '@/lib/race-moments'
+import { useWeeklyCalls } from '@/lib/use-weekly-calls'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 
 function MomentLabel({ item }: { item: (typeof moments)[number] }) {
@@ -19,20 +17,14 @@ function MomentLabel({ item }: { item: (typeof moments)[number] }) {
 }
 
 export default function MomentsPage() {
-  const { data, error } = useSWR('/api/calls', fetchJson<CallHistory>, { errorRetryCount: 1 })
+  const { data, error, calls, weekly } = useWeeklyCalls()
   const hydrated = useHydrated()
   const failed = hydrated && new URLSearchParams(window.location.search).get('login') === 'failed'
-  const [week] = useState(() => Math.floor(Date.now() / 604800000))
   const [season, setSeason] = useState('all')
   const [unanswered, setUnanswered] = useState(false)
   const seasons = [...new Set(moments.map(item => item.season))].sort((a, b) => b - a)
-  const calls = chronologicalMoments.map(item => {
-    const saved = data?.history.find(entry => entry.slug === item.slug)
-    return { item, choice: saved?.choice ?? (data?.signedIn || !hydrated ? undefined : localCall(item.slug)), time: saved?.answered_at, challenge: saved?.challenge }
-  })
   const answered = calls.filter(call => call.choice !== undefined)
   const visible = calls.filter(call => (season === 'all' || String(call.item.season) === season) && (!unanswered || call.choice === undefined))
-  const weekly = moments[hydrated ? week % moments.length : 0]
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:p-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -48,9 +40,16 @@ export default function MomentsPage() {
       {failed && <p role="alert">Sign-in was interrupted. Try again.</p>}
       {error && <p role="status">Shared history is unavailable. Showing calls from this browser.</p>}
       <section className="glass rounded-2xl border-t-2 border-t-brand p-5">
-        <h2 className="font-semibold text-brand">This week’s classic</h2>
-        <Link className="mt-2 block text-xl font-bold" href={'/moments/' + weekly.slug}>{weekly.question}</Link>
-        <div className="mt-1"><MomentLabel item={weekly} /></div>
+        <h2 className="font-semibold text-brand">Weekly challenge</h2>
+        {weekly ? <>
+          <Link className="mt-2 block text-xl font-bold" href={'/moments/' + weekly.item.slug + '?via=weekly'}>{weekly.item.question}</Link>
+          <div className="mt-1"><MomentLabel item={weekly.item} /></div>
+          {weekly.choice !== undefined && <div className="mt-3 text-sm text-ink-secondary">
+            <p>Your first call · {weekly.item.choices[weekly.choice]}</p>
+            <p>On track · {weekly.item.choices[weekly.item.actual]}</p>
+            <Link className="dashboard-link mt-2" href={'/moments/' + weekly.item.slug + '?via=weekly'}>Review and challenge a friend</Link>
+          </div>}
+        </> : <p className="mt-2 text-sm text-ink-muted">Loading your challenge…</p>}
       </section>
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">Season

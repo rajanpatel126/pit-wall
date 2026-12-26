@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import CallPanel from './CallPanel'
 import MomentReplay from './MomentReplay'
-import { challengeFromHash } from '@/lib/call-client'
+import { challengeFromHash, localCall } from '@/lib/call-client'
 import { useHydrated } from '@/lib/use-hydrated'
+import { savedCall, useCallHistory } from '@/lib/use-weekly-calls'
 import { recordMoment } from './MomentMetrics'
 import { ArrowRight, RotateCcw, Share2 } from 'lucide-react'
 import { constructorColour } from '@/lib/teams'
@@ -96,9 +98,28 @@ function GapChart({ moment }: { moment: RaceMoment }) {
 }
 
 export default function Decision({ moment }: { moment: RaceMoment }) {
-  const [choice, setChoice] = useState<string | null>(null)
+  return (
+    <Suspense fallback={<DecisionContent moment={moment} weekly={false} />}>
+      <DecisionRoute moment={moment} />
+    </Suspense>
+  )
+}
+
+function DecisionRoute({ moment }: { moment: RaceMoment }) {
+  const params = useSearchParams()
+  return <DecisionContent moment={moment} weekly={params.get('via') === 'weekly'} />
+}
+
+function DecisionContent({ moment, weekly }: { moment: RaceMoment; weekly: boolean }) {
+  const [attempt, setChoice] = useState<string | null>()
   const hydrated = useHydrated()
   const challenged = hydrated && Boolean(challengeFromHash(window.location.hash))
+  const checkHistory = weekly && hydrated && !challenged
+  const { data, error } = useCallHistory(checkHistory)
+  const saved = checkHistory && (data || error) ? savedCall(moment.slug, data, localCall(moment.slug)) : undefined
+  const first = attempt === undefined ? saved?.choice : undefined
+  const review = first !== undefined
+  const choice = first !== undefined ? moment.choices[first] : attempt ?? null
   const revealed = useRef(false)
   const decided = useRef(false)
   const [shareMessage, setShareMessage] = useState('')
@@ -150,7 +171,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
           ))}
         </div>
         <p className="mt-2 text-xs text-ink-muted">At the start of lap {before.lap}</p>
-        {choice === null ? (
+        {checkHistory && !data && !error ? <p className="mt-6 text-ink-muted">Checking your first call…</p> : choice === null ? (
           <div className="mt-6 grid grid-cols-2 gap-3">
             {moment.choices.map((label, index) => (
               <button key={label} type="button" onClick={() => reveal(label)}
@@ -187,7 +208,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
           </section>
           <MomentReplay moment={moment} />
           <GapChart moment={moment} />
-          {choice && <CallPanel key={choice} moment={moment} choice={choice} />}
+          {choice && <CallPanel key={review ? 'review' : choice} moment={moment} choice={choice} review={review} />}
           <section className="grid gap-3 sm:grid-cols-2" aria-label="Two perspectives">
             <div className="glass rounded-2xl p-5"><h2 className="font-bold text-accent">The Strategist</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.strategy}</p></div>
             <div className="glass rounded-2xl p-5"><h2 className="font-bold text-brand">The Reality Check</h2><p className="mt-2 text-sm leading-relaxed text-ink-secondary">{moment.reality}</p></div>

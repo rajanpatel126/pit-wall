@@ -2,10 +2,10 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { moments } from '@/lib/race-moments'
+import { useWeeklyCalls } from '@/lib/use-weekly-calls'
 import { usePitWallStore } from '@/lib/store'
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Clock3, Flag, MapPin, Newspaper, Play, Trophy } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { fetchJson } from '@/lib/api-client'
 import { circuitPhoto } from '@/lib/circuit-photos'
@@ -26,6 +26,22 @@ const shortcuts = [
   { title: 'Paddock intel', detail: 'Catch up between race weekends', href: '#paddock', icon: Newspaper },
 ]
 
+const WeeklyChallenge = memo(function WeeklyChallenge() {
+  const { weekly } = useWeeklyCalls()
+  if (!weekly) return <div className="glass rounded-2xl p-4 text-sm text-ink-muted">Loading your weekly challenge…</div>
+  return (
+    <Link href={'/moments/' + weekly.item.slug + '?via=weekly'} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand"><Flag size={18} aria-hidden="true" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="mb-1 text-xs font-semibold text-brand">Weekly challenge · RD {weekly.item.round} {weekly.item.circuit} · {weekly.item.season}</p>
+        <h3 className="text-sm font-bold">{weekly.item.question}</h3>
+        {weekly.choice !== undefined && <p className="mt-1 text-xs text-ink-muted">On track · {weekly.item.choices[weekly.item.actual]}<br />Review and challenge a friend</p>}
+      </div>
+      <ArrowUpRight size={16} className="shrink-0 text-ink-muted group-hover:text-brand" aria-hidden="true" />
+    </Link>
+  )
+})
+
 export default function WeekendFrontpage({ season }: { season: number }) {
   const { data, isLoading, error } = useSWR(seasonUrl('/api/schedule', season), fetchJson<ScheduleResponse>, { refreshInterval: 600_000 })
   const { data: news } = useSWR('/api/intel', fetchJson<NewsResponse>, { refreshInterval: 600_000 })
@@ -39,9 +55,6 @@ export default function WeekendFrontpage({ season }: { season: number }) {
   }, [])
 
   const driverCode = usePitWallStore(state => state.driverCode)
-  const relevant = moments.filter(item => item.driverCodes.includes(driverCode))
-  const rotation = relevant.length ? relevant : moments
-  const featured = rotation[Math.floor(now / 604800000) % rotation.length]
   const races = data?.races ?? []
   const next = races.find(race => !raceDayPassed(race, new Date(now)))
   const race = next ?? races.at(-1)
@@ -108,14 +121,7 @@ export default function WeekendFrontpage({ season }: { season: number }) {
       <WeekendCall races={races} driverCode={driverCode} now={now} />
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Race decisions</h2><Link href="/moments" className="dashboard-link">My calls</Link></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Link href={'/moments/' + featured.slug} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand"><Flag size={18} aria-hidden="true" /></span>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold">{featured.question}</h3>
-            <p className="mt-0.5 text-xs text-ink-muted">{featured.circuit} · {featured.season}</p>
-          </div>
-          <ArrowUpRight size={16} className="shrink-0 text-ink-muted group-hover:text-brand" aria-hidden="true" />
-        </Link>
+        <WeeklyChallenge />
         {shortcuts.map(({ title, detail, href, icon: Icon }) => (
           <a key={href} href={href} className="group glass flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-surface-raised">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand"><Icon size={18} aria-hidden="true" /></span>

@@ -3,6 +3,23 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { chronologicalMoments, lapGaps, moments, prepareMoment } from '../src/lib/race-moments.ts'
+import { weeklyCall, weekMs } from '../src/lib/weekly-call.ts'
+
+test('weekly calls favor unanswered driver decisions, then other races, then replay', () => {
+  const calls = chronologicalMoments.map(item => ({ item }))
+  const week = Math.floor(Date.parse('2026-12-23T23:59:59Z') / weekMs)
+  assert.equal(Math.floor(Date.parse('2026-12-24T00:00:00Z') / weekMs), week + 1)
+  const first = weeklyCall(calls, 'ANT', week)
+  assert.ok(first.item.driverCodes.includes('ANT'))
+  assert.notEqual(weeklyCall(calls, 'ANT', week + 1), first)
+  first.choice = 0
+  assert.equal(weeklyCall(calls, 'ANT', week, first.item.slug), first)
+  assert.notEqual(weeklyCall(calls, 'ANT', week + 1), first)
+  for (const call of calls) if (call.item.driverCodes.includes('ANT')) call.choice = 1
+  assert.equal(weeklyCall(calls, 'ANT', week).choice, undefined)
+  for (const call of calls) call.choice = 0
+  assert.ok(weeklyCall(calls, 'ANT', week).item.driverCodes.includes('ANT'))
+})
 
 test('published moments match archived races and car numbers', async () => {
   const slugs = new Set()

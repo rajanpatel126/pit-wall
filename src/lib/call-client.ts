@@ -16,13 +16,22 @@ export async function callAction<T = CallSummary>(body: object): Promise<T> {
   return response.json()
 }
 
+const temporaryCalls = new Map<string, number>()
+
 export function localCall(slug: string, choice?: number) {
   const key = 'pit-wall-call:' + slug
+  if (temporaryCalls.has(slug)) return temporaryCalls.get(slug)
   try {
-    if (choice !== undefined && localStorage.getItem(key) === null) localStorage.setItem(key, String(choice))
     const stored = localStorage.getItem(key)
-    return stored === '0' || stored === '1' ? Number(stored) : undefined
-  } catch { return undefined }
+    if (stored === '0' || stored === '1') return Number(stored)
+    if (choice !== undefined) {
+      localStorage.setItem(key, String(choice))
+      return choice
+    }
+  } catch {
+    if (choice !== undefined && !temporaryCalls.has(slug)) temporaryCalls.set(slug, choice)
+  }
+  return temporaryCalls.get(slug)
 }
 
 export function challengeFromHash(hash: string) {

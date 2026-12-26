@@ -597,6 +597,96 @@ test('maximum-length profile names remain visible on a 320px viewport', async ({
   await expectNoPageOverflow(page)
 })
 
+test('weekly challenge follows the driver and keeps the first answer through Thursday', async ({ page, request }) => {
+  await prepareDashboard(page, request)
+  await page.goto('/')
+  await onboard(page)
+  const dashboard = page.getByRole('link', { name: /Weekly challenge/ })
+  const path = await dashboard.getAttribute('href')
+  expect(path).toContain('?via=weekly')
+  await page.getByRole('link', { name: 'My calls', exact: true }).first().click()
+  const feature = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Weekly challenge' }) })
+  await expect(feature.getByRole('link')).toHaveAttribute('href', path!)
+  await feature.getByRole('link').click()
+  await expect(page.getByText(/Antonelli/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Skip to the outcome' }).locator('..').getByRole('button').first().click()
+  await expect(page.getByText(/Your call:/)).toBeVisible()
+  await page.getByRole('link', { name: 'My calls', exact: true }).first().click()
+  await expect(feature.getByText(/Your first call/)).toBeVisible()
+  await page.reload()
+  await expect(feature.getByRole('link').first()).toHaveAttribute('href', path!)
+  await feature.getByRole('link', { name: 'Review and challenge a friend' }).click()
+  await expect(page.getByText(/Your call:/)).toBeVisible()
+  await expect(page.getByText('Who crossed first?')).toBeVisible()
+  await page.goto('/moments')
+  await page.clock.setFixedTime(new Date('2026-12-24T00:00:00Z'))
+  await page.reload()
+  await expect(feature.getByRole('link')).not.toHaveAttribute('href', path!)
+  await expect(feature.getByText(/Your first call/)).toHaveCount(0)
+  await expectNoPageOverflow(page)
+  await page.evaluate(() => {
+    const profile = JSON.parse(localStorage.getItem('pit-wall-profile')!)
+    localStorage.setItem('pit-wall-profile', JSON.stringify({
+      ...profile, state: { ...profile.state, driverCode: 'NOR', teamId: 'mclaren' },
+    }))
+  })
+  await page.reload()
+  await feature.getByRole('link').click()
+  await expect(page.getByText('Norris', { exact: true })).toBeVisible()
+})
+
+test('weekly challenge works without storage and falls back when history is down', async ({ page }) => {
+  await page.route('**/api/calls', route => route.fulfill({ status: 503, json: {} }))
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked') } })
+  })
+  await page.goto('/moments')
+  await expect(page.getByText(/Shared history is unavailable/)).toBeVisible()
+  const weekly = page.locator('section a').first()
+  await expect(weekly).toHaveAttribute('href', /via=weekly/)
+  await weekly.click()
+  await page.getByRole('button', { name: 'Skip to the outcome' }).locator('..').getByRole('button').first().click()
+  await expect(page.getByText(/Your call:/)).toBeVisible()
+  await expect(page.getByText(/Shared votes are unavailable/)).toBeVisible()
+  await page.getByRole('link', { name: 'My calls', exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: 'Weekly challenge' }).locator('..')).toContainText('Your first call')
+})
+
+test('weekly review uses account history without voting again and allows a challenge', async ({ page }) => {
+  const slug = 'silverstone-2024-lap-38'
+  const challenge = '12345678-1234-1234-1234-123456789abc'
+  let votes = 0
+  await page.route('**/api/calls', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: {
+      signedIn: true, google: true, history: [{ slug, choice: 0, answered_at: '2026-12-23T10:00:00Z', challenge: null }],
+    } })
+    const action = route.request().postDataJSON().action
+    if (action === 'answer') {
+      votes++
+      expect(route.request().postDataJSON().challenge).toBe(challenge)
+      return route.fulfill({ json: { choice: 1, votes: [1, 1], challenge: { id: challenge, mine: false, other: 0 } } })
+    }
+    return route.fulfill({ json: { id: challenge } })
+  })
+  await page.addInitScript(() => localStorage.setItem('pit-wall-call:silverstone-2024-lap-38', '1'))
+  await page.goto('/moments/' + slug + '?via=weekly')
+  await expect(page.getByText('Your call: Box now')).toBeVisible()
+  await page.getByRole('button', { name: 'Challenge a friend' }).click()
+  await expect(page.getByLabel('Challenge link')).toHaveValue(new RegExp('via=share#challenge=' + challenge))
+  expect(votes).toBe(0)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Copy challenge' }).click()
+  await expect(page.getByText('Challenge link copied.')).toBeVisible()
+  const invite = await page.evaluate(() => navigator.clipboard.readText())
+  await page.goto('/moments')
+  await page.goto(invite)
+  await expect(page.getByText(/A friend challenged you/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Box now' })).toBeVisible()
+  await page.getByRole('button', { name: 'Stay out' }).click()
+  await expect(page.getByText('You split the call')).toBeVisible()
+  expect(votes).toBe(1)
+})
+
 test('public race decision works without a profile and reveals the recorded timing', async ({ page, request }) => {
   const path = '/moments/silverstone-2024-lap-38'
   let replays = 0

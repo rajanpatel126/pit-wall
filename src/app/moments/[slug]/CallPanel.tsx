@@ -4,39 +4,41 @@ import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { Copy, Share2 } from 'lucide-react'
-import { callAction, challengeFromHash, localCall, type CallHistory } from '@/lib/call-client'
+import { callAction, challengeFromHash, localCall } from '@/lib/call-client'
+import { useCallHistory } from '@/lib/use-weekly-calls'
 import type { CallSummary } from '@/lib/call-store'
-import { fetchJson } from '@/lib/api-client'
 import type { RaceMoment } from '@/lib/race-moments'
 import { recordMoment } from './MomentMetrics'
 
-export default function CallPanel({ moment, choice }: { moment: RaceMoment; choice: string }) {
+export default function CallPanel({ moment, choice, review }: { moment: RaceMoment; choice: string; review: boolean }) {
   const { slug, choices } = moment
-  const [result, setResult] = useState<CallSummary>()
+  const index = choices.indexOf(choice)
+  const [result, setResult] = useState<CallSummary | undefined>(() => review ? { choice: index, votes: [] } : undefined)
   const [error, setError] = useState(false)
   const [link, setLink] = useState(() => challengeFromHash(window.location.hash) ? window.location.href : '')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const sent = useRef(false)
-  const { data: account } = useSWR('/api/calls', fetchJson<CallHistory>, { errorRetryCount: 1 })
-  const index = choices.indexOf(choice)
+  const { data: account, mutate } = useCallHistory()
+  const previous = review ? account?.history.find(entry => entry.slug === slug) : undefined
 
   useEffect(() => {
-    if (sent.current) return
+    if (review || sent.current) return
     sent.current = true
     const challenge = challengeFromHash(window.location.hash)
-    const saved = localCall(slug, index)
+    const saved = account?.signedIn ? undefined : localCall(slug, index)
     const answer = () => callAction({ action: 'answer', slug, choice: index, challenge })
     const submit = async () => navigator.locks ? await navigator.locks.request('pit-wall-enrollment', answer) : await answer()
     void submit().then(response => {
       setResult(response)
+      void mutate()
       if (response.challenge && !response.challenge.mine) recordMoment(slug, 'challenge_answered')
       void callAction({ action: 'reveal', slug }).catch(() => {})
     }).catch(() => {
       setError(true)
       if (saved !== undefined) setResult({ choice: saved, votes: [] })
     })
-  }, [slug, index])
+  }, [slug, index, review, mutate, account?.signedIn])
 
   async function challengeFriend() {
     setBusy(true)
@@ -46,6 +48,7 @@ export default function CallPanel({ moment, choice }: { moment: RaceMoment; choi
       window.history.replaceState(window.history.state, '', url)
       setLink(url.href)
       setResult(previous => previous && { ...previous, challenge: { id, mine: true, other: null } })
+      void mutate()
       setMessage('Send this link to one friend. Their first call will appear here.')
     } catch { setMessage('Could not create a challenge. Try again.') }
     finally { setBusy(false) }
@@ -66,8 +69,9 @@ export default function CallPanel({ moment, choice }: { moment: RaceMoment; choi
 
   const match = result?.challenge
   const waiting = Boolean(match?.mine && match.other === null)
-  const { data: update } = useSWR(waiting ? ['compare', slug, match?.id] : null,
-    () => callAction<CallSummary>({ action: 'compare', slug, challenge: match?.id }),
+  const challengeId = match?.id ?? previous?.challenge
+  const { data: update } = useSWR(challengeId && (waiting || !match) ? ['compare', slug, challengeId] : null,
+    () => callAction<CallSummary>({ action: 'compare', slug, challenge: challengeId }),
     { refreshInterval: 15000, errorRetryCount: 1 })
   const comparison = update?.challenge ?? match
   const total = result?.votes.reduce((sum, value) => sum + value, 0) ?? 0
@@ -88,14 +92,16 @@ export default function CallPanel({ moment, choice }: { moment: RaceMoment; choi
           <span className="tabular-nums">{result.votes[i]}</span>
         </div>)}
       </div>}
-      {error && <p role="status" className="text-sm text-ink-muted">Shared votes are unavailable. Your call stays in this browser.</p>}
+      {error && <p role="status" className="text-sm text-ink-muted">Shared votes are unavailable. {result ? 'Your call is available in this browser.' : 'Try again to save your call.'}</p>}
       {comparison?.other != null && result && <div className="rounded-xl bg-canvas p-4">
         <p className="font-semibold">{comparison.other === result.choice ? 'You made the same call' : 'You split the call'}</p>
         <p className="mt-1 text-sm text-ink-secondary">You chose {choices[result.choice]}. Your friend chose {choices[comparison.other]}.</p>
       </div>}
       {comparison?.mine && comparison.other === null && <p className="text-sm text-ink-secondary">Waiting for your friend. You can return to this challenge from My calls.</p>}
       {!error && result && !match && link && <p className="text-sm text-ink-muted">This challenge is closed or unavailable.</p>}
-      {!error && result && (!comparison || comparison.other !== null) && <button type="button" disabled={busy} onClick={challengeFriend} className="min-h-11 rounded-xl bg-brand px-4 py-2 font-semibold text-brand-ink">{busy ? 'Creating…' : 'Challenge a friend'}</button>}
+      {review && previous?.challenge && <a className="dashboard-link" href={'/moments/' + slug + '?via=share#challenge=' + previous.challenge}>Open challenge</a>}
+      {review && !previous && <p className="text-sm text-ink-muted">Your call is saved in this browser. Shared challenges require a saved online call.</p>}
+      {!error && result && (!review || previous) && (!comparison || comparison.other !== null) && <button type="button" disabled={busy} onClick={challengeFriend} className="min-h-11 rounded-xl bg-brand px-4 py-2 font-semibold text-brand-ink">{busy ? 'Creating…' : 'Challenge a friend'}</button>}
       {link && match?.mine && <div className="space-y-2">
         <input readOnly aria-label="Challenge link" onFocus={event => event.target.select()} value={link} className="w-full rounded-lg border border-border bg-canvas p-3 text-sm" />
         <div className="flex flex-wrap gap-4">
