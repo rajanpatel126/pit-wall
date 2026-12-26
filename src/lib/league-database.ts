@@ -4,7 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DbParameter, DbQuery, LeagueDatabase } from './league-store'
 
-let database: LeagueDatabase | null = null
+let database: Promise<LeagueDatabase> | null = null
 // Keep one embedded database connection across Next.js development module reloads.
 const localState = globalThis as typeof globalThis & { pitWallLocalLeagueDatabase?: Promise<LeagueDatabase> }
 
@@ -31,27 +31,42 @@ async function embeddedDatabase(): Promise<LeagueDatabase> {
   return { ...wrap(db), transaction: work => db.transaction(tx => work(wrap(tx))) }
 }
 
-export async function leagueDatabase(hostname: string): Promise<LeagueDatabase | null> {
-  if (!process.env.DATABASE_URL) {
-    if (!localLeagueMode(hostname)) return null
-    if (!localState.pitWallLocalLeagueDatabase) localState.pitWallLocalLeagueDatabase = embeddedDatabase().catch(error => { delete localState.pitWallLocalLeagueDatabase; throw error })
-    return localState.pitWallLocalLeagueDatabase
-  }
-  if (database) return database
-  const url = new URL(process.env.DATABASE_URL)
+async function hostedDatabase(connection: string): Promise<LeagueDatabase> {
+  const url = new URL(connection)
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   const sql = postgres(url.href, { max: 1, idle_timeout: 20, connect_timeout: 8, prepare: false, ssl: local ? false : { rejectUnauthorized: true } })
+  try {
+    // A visitor without a session otherwise receives configured:true before any SQL runs.
+    await sql.unsafe('SELECT 1 FROM pw_sessions, pw_leagues, pw_members, pw_rounds, pw_predictions, pw_rate_limits LIMIT 0')
+  } catch (error) {
+    await sql.end({ timeout: 1 })
+    throw error
+  }
   const wrap = (client: typeof sql | postgres.TransactionSql): DbQuery => ({
     async query<T extends object>(statement: string, params: DbParameter[] = []): Promise<T[]> {
       const rows = await client.unsafe(statement, params)
       return Array.from(rows) as T[]
     },
   })
-  database = {
+  return {
     ...wrap(sql),
     async transaction<T>(work: (tx: DbQuery) => Promise<T>): Promise<T> {
       return await sql.begin(tx => work(wrap(tx))) as T
     },
+  }
+}
+
+export async function leagueDatabase(hostname: string): Promise<LeagueDatabase | null> {
+  if (!process.env.DATABASE_URL) {
+    if (!localLeagueMode(hostname)) return null
+    if (!localState.pitWallLocalLeagueDatabase) localState.pitWallLocalLeagueDatabase = embeddedDatabase().catch(error => { delete localState.pitWallLocalLeagueDatabase; throw error })
+    return localState.pitWallLocalLeagueDatabase
+  }
+  if (!database) {
+    database = hostedDatabase(process.env.DATABASE_URL).catch(error => {
+      database = null
+      throw error
+    })
   }
   return database
 }

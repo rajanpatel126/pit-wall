@@ -88,7 +88,19 @@ Live race centre is optional. Copy `.env.example` to `.env.local` and set `OPENF
 
 ## Private prediction leagues
 
-Hosted prediction leagues require PostgreSQL storage shared by all deployment instances. Set `DATABASE_URL` in `.env.local` or the deployment environment, then run `npm run db:migrate` against that database before using the feature. Migration is additive and creates the `pw_` tables. Hosted database connections verify TLS certificates. For local development, set `PREDICTION_LOCAL_DB=true` in `.env.local` and bind Next.js to localhost. A single running server initializes a persistent embedded PostgreSQL-compatible database in the ignored `.local-data/predictions` directory. This opt-in mode is disabled on Vercel. The rest of Pit Wall runs without either database configuration.
+Hosted prediction leagues use PostgreSQL. Run `npm run db:migrate` with a direct owner connection in the process environment before deploying. The additive migration creates six `pw_` tables. Use a separate, restricted role with a pooled URL for the server-side `DATABASE_URL`. Hosted connections verify TLS certificates.
+
+The Neon project PIT-WALL has one branch, `main`. Select that branch in the Neon console and open its Databases view. The database name is the path in the URL. Each app role can access only its own database.
+
+| Environment | Database | Runtime role | Configuration |
+| --- | --- | --- | --- |
+| Vercel Production | production | pw_production_app | Set the pooled URL as a sensitive production-only DATABASE_URL, then redeploy. |
+| Local development | local-dev | pw_local_app | Use a pooled URL in the ignored .env.development.local file. Restart the dev server after changes. |
+| Preview and CI | None by default | None | Leave DATABASE_URL unset. Tests use an isolated database or fixtures. |
+
+Both databases share the same Neon compute and storage quota. Inactive tabs and off-screen league panels pause automatic refresh. The panel refreshes on return and offers a retry after failures. Verify the deployed `/api/leagues` response has `configured: true`. The initial hosted connection checks all six tables. An unset database gives `configured: false`, while an inaccessible database or missing schema gives HTTP 503.
+
+For offline testing, leave DATABASE_URL unset, set PREDICTION_LOCAL_DB=true in .env.local and bind Next.js to localhost. That mode uses a separate embedded PostgreSQL-compatible database in .local-data/predictions and is disabled on Vercel. Existing embedded leagues stay there when switching to Neon. The rest of the site runs without either database configuration.
 
 Members create an invite-only league or join with a random invitation code or shareable link. Invitation links carry the code in a URL fragment, retain it during onboarding, and prefill the join form for explicit confirmation. Membership uses a server-managed random HttpOnly session cookie, stored as a hash in the database. Keep the cookie to retain access from that browser. Successful authenticated activity renews the cookie and extends active database sessions when they enter their final 90 days, allowing a league to span multiple seasons. Expired sessions stay expired. Invitations can be rotated by the owner. Each member predicts three distinct podium finishers, with 3 points for an exact position and 1 for a correct podium driver in another position. Other members' picks remain concealed until the server-calculated deadline. When precise start times are unavailable the deadline uses the earliest published weekend date at midnight UTC; saved deadlines can move earlier but never reopen a locked round. Scores are calculated from published official podium results, and missing results are left unscored. Confirmed local rosters are supplemented with official active-season drivers when they become available.
 

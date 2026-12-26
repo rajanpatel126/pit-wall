@@ -33,4 +33,7 @@ test('completed-season API contracts work independently of external providers', 
   expect(leagues.headers()['cache-control']).toContain('no-store')
   const rejected = await request.post('/api/leagues', { headers: { Origin: 'https://unrelated.example' }, data: { action: 'create' } })
   expect(rejected.status()).toBe(403)
+  const local = await request.post('/api/leagues', { headers: { Origin: new URL(leagues.url()).origin }, data: { action: 'create' } })
+  expect(local.status()).toBe(503)
+  expect(await local.json()).toEqual({ error: 'Prediction leagues are not configured' })
 })

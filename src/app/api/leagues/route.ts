@@ -116,7 +116,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (request.headers.get('origin') !== request.nextUrl.origin) return json({ error: 'Invalid request origin' }, 403)
+  // Next.js normalizes loopback IPs to localhost. Match the actual local Host exactly.
+  const host = request.headers.get('host') ?? ''
+  const localHost = process.env.VERCEL !== '1' && request.nextUrl.hostname === 'localhost' &&
+    /^(?:127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)
+  const origin = localHost ? request.nextUrl.protocol + '//' + host : request.nextUrl.origin
+  if (request.headers.get('origin') !== origin) return json({ error: 'Invalid request origin' }, 403)
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'Expected JSON' }, 415)
   try {
     const db = await leagueDatabase(request.nextUrl.hostname)

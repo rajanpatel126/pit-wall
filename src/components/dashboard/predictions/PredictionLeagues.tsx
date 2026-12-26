@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { Copy, Link2, Trophy, Users } from 'lucide-react'
 import { usePitWallStore } from '@/lib/store'
@@ -94,6 +94,8 @@ function LeagueView({ detail, invite, onInvite, onSaved }: { detail: LeagueDetai
 export default function PredictionLeagues() {
   const { current, season } = useSeason()
   const { userName } = usePitWallStore()
+  const panel = useRef<HTMLElement>(null)
+  const [inView, setInView] = useState(false)
   const [initialInvite] = useState(() => typeof window === 'undefined' ? null : inviteFromFragment(window.location.hash))
   const [invitationPending, setInvitationPending] = useState(Boolean(initialInvite))
   const [opened, setOpened] = useState(Boolean(initialInvite))
@@ -106,10 +108,25 @@ export default function PredictionLeagues() {
   const [invite, setInvite] = useState<{ leagueId: string; code: string } | null>(null)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
-  const { data, error, isLoading, mutate } = useSWR(opened ? '/api/leagues' : null, fetchJson<LeagueListResponse>, { revalidateOnFocus: false })
+  const { data, error, isLoading, mutate } = useSWR(opened ? '/api/leagues' : null, fetchJson<LeagueListResponse>, { revalidateOnFocus: false, errorRetryCount: 1 })
   const leagues = data?.leagues ?? []
   const leagueId = leagues.find(league => league.id === selection)?.id ?? leagues[0]?.id
-  const { data: leagueResponse, error: detailError, isLoading: detailLoading, mutate: refresh } = useSWR(leagueId ? `/api/leagues?league=${encodeURIComponent(leagueId)}` : null, fetchJson<LeagueDetailResponse>, { refreshInterval: 60_000 })
+  const { data: leagueResponse, error: detailError, isLoading: detailLoading, mutate: refresh } = useSWR(
+    leagueId ? `/api/leagues?league=${encodeURIComponent(leagueId)}` : null,
+    fetchJson<LeagueDetailResponse>,
+    { refreshInterval: inView ? 60_000 : 0, revalidateOnFocus: inView, revalidateOnReconnect: inView, errorRetryCount: 1 },
+  )
+
+  useEffect(() => {
+    if (!opened || !panel.current) return
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting))
+    observer.observe(panel.current)
+    return () => observer.disconnect()
+  }, [opened])
+
+  useEffect(() => {
+    if (inView && leagueId && !document.hidden) void refresh()
+  }, [inView, leagueId, refresh])
 
   useEffect(() => {
     if (!initialInvite || inviteFromFragment(window.location.hash) !== initialInvite) return
@@ -130,13 +147,13 @@ export default function PredictionLeagues() {
   }
 
   return (
-    <section className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent" aria-labelledby="predictions-title">
+    <section ref={panel} className="glass rounded-2xl p-5 md:p-8 border-t-2 border-t-accent" aria-labelledby="predictions-title">
       <div className="flex flex-wrap items-start gap-3 justify-between"><div><h2 id="predictions-title" className="text-2xl font-bold text-white">Prediction leagues</h2><p className="text-sm text-ink-muted mt-1">Predict the podium with friends in private season-long leagues.</p></div>{!opened && <button type="button" onClick={() => setOpened(true)} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent font-semibold">Open predictions</button>}</div>
-      {opened && (isLoading ? <p role="status" className="mt-5 text-ink-muted">Loading leagues…</p> : error ? <p role="status" className="mt-5 text-ink-muted">Leagues are temporarily unavailable.</p> : !data?.configured ? <p role="status" className="mt-5 text-ink-muted">Private leagues are unavailable until shared database storage is configured.</p> : <>
+      {opened && (isLoading ? <p role="status" className="mt-5 text-ink-muted">Loading leagues…</p> : error ? <p role="status" className="mt-5 text-ink-muted">Leagues are temporarily unavailable. <button type="button" className="text-accent underline" onClick={() => void mutate()}>Retry</button></p> : !data?.configured ? <p role="status" className="mt-5 text-ink-muted">Online prediction leagues are not available yet.</p> : <>
         {data.local && <p className="mt-4 text-xs text-ink-muted">Local leagues are stored on this computer. Shared online leagues require a hosted PostgreSQL database.</p>}
         {leagues.length > 0 && <label className="flex flex-col gap-1 mt-5 text-sm text-ink-muted">Your leagues<select aria-label="Your leagues" value={leagueId} onChange={event => setSelection(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white w-full sm:max-w-md">{leagues.map(league => <option key={league.id} value={league.id}>{league.name} · {league.season}</option>)}</select></label>}
         {detailLoading && <p role="status" className="mt-5 text-ink-muted">Loading league…</p>}
-        {detailError && <p role="status" className="mt-5 text-ink-muted">League details temporarily unavailable.</p>}
+        {detailError && <p role="status" className="mt-5 text-ink-muted">League details temporarily unavailable. <button type="button" className="text-accent underline" onClick={() => void refresh()}>Retry</button></p>}
         {leagueResponse?.detail && <LeagueView key={leagueResponse.detail.league.id} detail={leagueResponse.detail} invite={invite?.leagueId === leagueId ? invite.code : null} onInvite={code => setInvite({ leagueId: leagueResponse.detail.league.id, code })} onSaved={refresh} />}
         <details open={leagues.length === 0 || invitationPending ? true : undefined} className="mt-6 rounded-xl border border-white/10 p-4"><summary className="font-bold cursor-pointer text-white">Create or join a league</summary>{invitationPending && <p className="text-sm text-ink-muted mt-3">Your invitation code is ready. Enter a display name and choose Join league.</p>}<label className="flex flex-col gap-1 text-sm text-ink-muted mt-4">Your display name<input value={displayName} maxLength={40} onChange={event => setDisplayName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" /></label><div className="grid md:grid-cols-2 gap-4 mt-4">
           <form className="space-y-3" onSubmit={event => { event.preventDefault(); void perform('create') }}><label className="flex flex-col gap-1 text-sm text-ink-muted">League name<input value={name} maxLength={60} onChange={event => setName(event.target.value)} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white" required /></label><label className="flex flex-col gap-1 text-sm text-ink-muted">Season<select aria-label="League season" value={leagueSeason} onChange={event => setLeagueSeason(Number(event.target.value))} className="bg-surface border border-white/20 rounded-lg px-3 py-2 text-white"><option value={current}>{current}</option><option value={current + 1}>{current + 1}</option></select></label><button type="submit" disabled={pending || !name.trim() || !displayName.trim()} className="px-4 py-2 rounded-lg border border-accent/50 bg-accent/10 text-accent disabled:opacity-40">Create league</button></form>
