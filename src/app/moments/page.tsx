@@ -9,6 +9,15 @@ import { localCall, type CallHistory } from '@/lib/call-client'
 import { fetchJson } from '@/lib/api-client'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 
+function MomentLabel({ item }: { item: (typeof moments)[number] }) {
+  return (
+    <p className="text-sm text-ink-muted">
+      <span className="whitespace-nowrap font-mono font-semibold text-brand">RD {item.round}</span>{' '}
+      {item.circuit} · {item.season} · Lap {item.lap}
+    </p>
+  )
+}
+
 export default function MomentsPage() {
   const { data, error } = useSWR('/api/calls', fetchJson<CallHistory>, { errorRetryCount: 1 })
   const hydrated = useHydrated()
@@ -41,7 +50,7 @@ export default function MomentsPage() {
       <section className="glass rounded-2xl border-t-2 border-t-brand p-5">
         <h2 className="font-semibold text-brand">This week’s classic</h2>
         <Link className="mt-2 block text-xl font-bold" href={'/moments/' + weekly.slug}>{weekly.question}</Link>
-        <p className="mt-1 text-sm text-ink-muted">{weekly.circuit} · {weekly.season} · Lap {weekly.lap}</p>
+        <div className="mt-1"><MomentLabel item={weekly} /></div>
       </section>
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">Season
@@ -60,7 +69,7 @@ export default function MomentsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {visible.map(({ item, choice, time, challenge }) => (
           <article key={item.slug} className="glass space-y-3 rounded-2xl p-5">
-            <p className="text-sm text-ink-muted">{item.circuit} · {item.season} · Lap {item.lap}</p>
+            <MomentLabel item={item} />
             <h2 className="text-lg font-semibold">{item.question}</h2>
             {choice !== undefined && <div className="text-sm text-ink-secondary">
               <p>Your first call · {item.choices[choice]}</p>

@@ -24,14 +24,14 @@
 
 ### Calendar review
 
-Reviewed all 93 archived Grands Prix in 2023–2026 against the race session, tyre stints, lap starts, stops and race control. Published 59 distinct decisions, including 41 new ones. For the first six 2023 races, tyre changes come from the recorded stints without pit-lane durations.
+Reviewed all 93 archived Grands Prix in 2023–2026 against the race session, tyre stints, lap starts, stops and race control. Published 70 distinct decisions, including 11 in the second pass. For the first six 2023 races, tyre changes come from the recorded stints without pit-lane durations.
 
 | Season | Published | Rounds left out |
 | --- | ---: | --- |
-| 2023 | 20 | 9, 19 |
-| 2024 | 17 | 4, 8, 15, 18, 19, 20, 23 |
-| 2025 | 14 | 2, 6, 9, 13, 15, 17, 18, 20, 21, 24 |
-| 2026 | 8 | 1, 2, 3, 5, 6, 8, 12, 13, 15, 16, 17, 18, 19, 20, 21 |
+| 2023 | 22 | None |
+| 2024 | 19 | 4, 8, 15, 18, 23 |
+| 2025 | 16 | 2, 6, 9, 13, 17, 18, 20, 21 |
+| 2026 | 13 | 1, 2, 5, 6, 8, 13, 15, 16, 19, 20 |
 
 Omitted routine stops that would repeat an existing question, comparisons obscured by race suspensions and cases with contradictory pit or stint data. A skipped round can still support a different question after further review.
 

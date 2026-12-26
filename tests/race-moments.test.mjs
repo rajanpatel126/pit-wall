@@ -34,7 +34,7 @@ test('published moments match archived races and car numbers', async () => {
 test('My calls keeps its numeric order without changing the published rotation', () => {
   assert.equal(moments[0].slug, 'silverstone-2024-lap-38')
   assert.equal(chronologicalMoments[0].season, 2023)
-  assert.deepEqual(chronologicalMoments.slice(0, 9).map(item => Number(item.round)), [1, 2, 3, 4, 5, 6, 7, 8, 10])
+  assert.deepEqual(chronologicalMoments.slice(0, 10).map(item => Number(item.round)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 })
 
 test('Silverstone compares same-lap starts and separates the pit cycle', () => {

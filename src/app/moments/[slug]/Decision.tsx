@@ -136,7 +136,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
   return (
     <article className="space-y-5">
       <div className="glass rounded-2xl border-t-2 border-t-brand p-5 sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand">{moment.season} {moment.raceName} · Lap {moment.lap}</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand">RD {moment.round} · {moment.season} {moment.raceName} · Lap {moment.lap}</p>
         {challenged && choice === null && <p className="mt-3 font-semibold text-accent">A friend challenged you. Make your call to compare.</p>}
         <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{moment.question}</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-secondary">{moment.context}</p>
