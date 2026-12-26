@@ -3,7 +3,7 @@ import { parseSeason } from '@/lib/season'
 import { getSchedule } from '@/lib/schedule'
 import { matchRaceSession } from '@/lib/openf1-session'
 import { getRaceResult } from '@/lib/season-results'
-import { OPENF1_BASE, publicData, upstreamJson } from '@/lib/upstream'
+import { OPENF1_BASE, publicData, upstreamJson, UpstreamResponseError } from '@/lib/upstream'
 import type { OpenF1Session, OpenF1Position } from '@/types/openf1'
 import { parseGap, type ReplayData, type ReplayDriver, type ReplayNotice, type ReplayOutcome, type ReplayStatus, type TimingSample } from '@/lib/replay'
 import { historicalConstructorColour } from '@/lib/teams'
@@ -13,6 +13,18 @@ interface RawNotice { session_key: number; date: string; message: string; catego
 interface RawInterval { session_key: number; driver_number: number; date: string; interval: unknown; gap_to_leader: unknown }
 interface RawOutcome { session_key: number; driver_number: number; dnf?: boolean; dns?: boolean; dsq?: boolean }
 interface RawLap { session_key: number; driver_number: number; lap_number: number; date_start: string; lap_duration: number | null }
+
+// A cold replay may need several endpoints. Respect the provider's short burst limit.
+async function replayFeed<T>(path: string, deadline: AbortSignal, maxBytes?: number): Promise<T[]> {
+  const read = () => upstreamJson<T[]>(OPENF1_BASE + '/' + path, 86400, deadline, maxBytes)
+  try {
+    return await read()
+  } catch (error) {
+    if (!(error instanceof UpstreamResponseError) || error.status !== 429 || deadline.aborted) throw error
+    await new Promise(resolve => setTimeout(resolve, 1100))
+    return read()
+  }
+}
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -30,19 +42,24 @@ export async function GET(request: Request) {
     if (!session || !Number.isFinite(end) || end + 30 * 60_000 > Date.now()) return NextResponse.json({ error: 'Historical timing is not available for this race yet' }, { status: 409 })
 
     const key = session.session_key
-    const [rawPositions, driverResult, controlResult, classification, official, laps, gaps] = await Promise.all([
-      upstreamJson<OpenF1Position[]>(`${OPENF1_BASE}/position?session_key=${key}`, 86400),
-      upstreamJson<RawDriver[]>(`${OPENF1_BASE}/drivers?session_key=${key}`, 86400).catch(() => []),
-      upstreamJson<RawNotice[]>(`${OPENF1_BASE}/race_control?session_key=${key}`, 86400).catch(() => []),
-      upstreamJson<RawOutcome[]>(`${OPENF1_BASE}/session_result?session_key=${key}`, 86400).catch(() => []),
+    const deadline = AbortSignal.timeout(20_000)
+    const [rawPositions, official, controlResult, laps] = await Promise.all([
+      replayFeed<OpenF1Position>(`position?session_key=${key}`, deadline),
       getRaceResult(season, round).catch(() => null),
-      upstreamJson<RawLap[]>(`${OPENF1_BASE}/laps?session_key=${key}`, 86400).catch(() => []),
-      upstreamJson<RawInterval[]>(`${OPENF1_BASE}/intervals?session_key=${key}`, 86400, undefined, 12 * 1024 * 1024).catch(() => []),
+      replayFeed<RawNotice>(`race_control?session_key=${key}`, deadline).catch(() => []),
+      replayFeed<RawLap>(`laps?session_key=${key}`, deadline).catch(() => []),
     ])
     if (!Array.isArray(rawPositions) || rawPositions.length > 100_000) throw new Error('Invalid position stream')
     const positions = rawPositions.filter(item => item && item.session_key === key && Number.isInteger(item.driver_number) && item.driver_number > 0 && Number.isInteger(item.position) && item.position > 0 && item.position <= 100 && Number.isFinite(Date.parse(item.date)))
       .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
     if (!positions.length) return NextResponse.json({ error: 'No recorded positions available' }, { status: 404 })
+    const known = new Set(official?.Results.map(row => Number(row.number)))
+    const needDrivers = positions.some(row => !known.has(row.driver_number))
+    const [gaps, driverResult, classification] = await Promise.all([
+      replayFeed<RawInterval>(`intervals?session_key=${key}`, deadline, 12 * 1024 * 1024).catch(() => []),
+      needDrivers ? replayFeed<RawDriver>(`drivers?session_key=${key}`, deadline).catch(() => []) : [],
+      !official?.Results.length ? replayFeed<RawOutcome>(`session_result?session_key=${key}`, deadline).catch(() => []) : [],
+    ])
     const start = Date.parse(positions[0].date)
     const controls = Array.isArray(controlResult) ? controlResult.filter(item => item && item.session_key === key && typeof item.message === 'string' && Number.isFinite(Date.parse(item.date))) : []
     const flags = controls.filter(item => (item.flag === 'CHEQUERED' || /^CHEQUERED FLAG$/i.test(item.message.trim())) && (!item.scope || item.scope === 'Track'))

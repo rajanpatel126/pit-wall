@@ -5,6 +5,10 @@ import { readBoundedText } from './bounded-response'
 export const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1'
 export const OPENF1_BASE = 'https://api.openf1.org/v1'
 
+export class UpstreamResponseError extends Error {
+  constructor(readonly status: number) { super('Upstream request failed') }
+}
+
 export function publicData<T>(body: T) {
   return NextResponse.json(body, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } })
 }
@@ -16,7 +20,7 @@ export async function upstreamJson<T>(url: string, revalidate = 600, deadline?: 
   }
   const timeout = AbortSignal.timeout(10_000)
   const response = await fetch(target.href, { next: { revalidate }, signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout, redirect: 'error' })
-  if (!response.ok || !response.headers.get('content-type')?.includes('json')) throw new Error('Upstream request failed')
+  if (!response.ok || !response.headers.get('content-type')?.includes('json')) throw new UpstreamResponseError(response.status)
   return JSON.parse(await readBoundedText(response, maxBytes)) as T
 }
 
