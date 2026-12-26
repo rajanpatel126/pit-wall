@@ -9,7 +9,7 @@ import { recordMoment } from './MomentMetrics'
 import { ArrowRight, RotateCcw, Share2 } from 'lucide-react'
 import { constructorColour } from '@/lib/teams'
 import { teamText } from '@/lib/theme'
-import { moments, type RaceMoment } from '@/lib/race-moments'
+import { chronologicalMoments, type RaceMoment } from '@/lib/race-moments'
 import Link from 'next/link'
 import { archiveAttribution } from '@/lib/history-source'
 
@@ -104,7 +104,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
   const [shareMessage, setShareMessage] = useState('')
   const { lead, rival, before, after } = moment
   const url = '/moments/' + moment.slug
-  const next = moments[(moments.findIndex(item => item.slug === moment.slug) + 1) % moments.length]
+  const next = chronologicalMoments[(chronologicalMoments.findIndex(item => item.slug === moment.slug) + 1) % chronologicalMoments.length]
 
   function reveal(label: string) {
     setChoice(label)
@@ -180,7 +180,7 @@ export default function Decision({ moment }: { moment: RaceMoment }) {
               {[rival, lead].map(driver => (
                 <div key={driver.id} className="rounded-xl bg-canvas p-4">
                   <p className="font-semibold">{driver.name} · {/^[0-9]+$/.test(driver.finish) ? 'P' + driver.finish : driver.finish}</p>
-                  <p className="mt-1 text-sm text-ink-muted">Lap {driver.stopLap} · {driver.compound} tyres · {driver.laneSeconds.toFixed(1)} s in pit lane</p>
+                  <p className="mt-1 text-sm text-ink-muted">Lap {driver.stopLap} · {driver.compound} tyres{driver.laneSeconds !== undefined && ' · ' + driver.laneSeconds.toFixed(1) + ' s in pit lane'}</p>
                 </div>
               ))}
             </div>

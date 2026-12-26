@@ -2,15 +2,21 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
-import { lapGaps, moments, prepareMoment } from '../src/lib/race-moments.ts'
+import { chronologicalMoments, lapGaps, moments, prepareMoment } from '../src/lib/race-moments.ts'
 
 test('published moments match archived races and car numbers', async () => {
   const slugs = new Set()
+  const races = new Set()
+  const seasons = new Map()
   for (const moment of moments) {
     assert.ok(!slugs.has(moment.slug))
     slugs.add(moment.slug)
+    const raceKey = moment.season + ':' + moment.round
+    assert.ok(!races.has(raceKey))
+    races.add(raceKey)
     const path = new URL('../data/history/' + moment.season + '.json.gz', import.meta.url)
-    const season = JSON.parse(gunzipSync(await readFile(path)))
+    if (!seasons.has(moment.season)) seasons.set(moment.season, JSON.parse(gunzipSync(await readFile(path))))
+    const season = seasons.get(moment.season)
     const event = season.races.find(item => item.race.round === moment.round)
     const story = prepareMoment(moment, event.race, event.Results)
     assert.equal(story.lead.number, moment.lead.number)
@@ -23,6 +29,12 @@ test('published moments match archived races and car numbers', async () => {
     assert.throws(() => prepareMoment(moment, event.race, []), /Driver does not match/)
     assert.throws(() => prepareMoment(moment, { ...event.race, date: '2024-01-01' }, event.Results), /Race does not match/)
   }
+})
+
+test('My calls keeps its numeric order without changing the published rotation', () => {
+  assert.equal(moments[0].slug, 'silverstone-2024-lap-38')
+  assert.equal(chronologicalMoments[0].season, 2023)
+  assert.deepEqual(chronologicalMoments.slice(0, 9).map(item => Number(item.round)), [1, 2, 3, 4, 5, 6, 7, 8, 10])
 })
 
 test('Silverstone compares same-lap starts and separates the pit cycle', () => {

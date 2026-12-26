@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import useSWR from 'swr'
-import { moments } from '@/lib/race-moments'
+import { chronologicalMoments, moments } from '@/lib/race-moments'
 import { localCall, type CallHistory } from '@/lib/call-client'
 import { fetchJson } from '@/lib/api-client'
 import ThemeToggle from '@/components/ui/ThemeToggle'
@@ -17,7 +17,7 @@ export default function MomentsPage() {
   const [season, setSeason] = useState('all')
   const [unanswered, setUnanswered] = useState(false)
   const seasons = [...new Set(moments.map(item => item.season))].sort((a, b) => b - a)
-  const calls = [...moments].sort((a, b) => a.season - b.season || Number(a.round) - Number(b.round) || a.lap - b.lap).map(item => {
+  const calls = chronologicalMoments.map(item => {
     const saved = data?.history.find(entry => entry.slug === item.slug)
     return { item, choice: saved?.choice ?? (data?.signedIn || !hydrated ? undefined : localCall(item.slug)), time: saved?.answered_at, challenge: saved?.challenge }
   })
