@@ -7,7 +7,7 @@ import { fetchJson } from '@/lib/api-client'
 import { seasonUrl } from '@/lib/season'
 import { useStatisticsSeason } from '@/lib/use-season'
 import { raceDayPassed } from '@/lib/race-time'
-import { formatElapsed, timingTowerAt, type ReplayData } from '@/lib/replay'
+import { formatElapsed, raceProgress, timingGap, timingTowerAt, type ReplayData } from '@/lib/replay'
 import type { ScheduleResponse } from '@/types/jolpica'
 import ReplayTrack, { useReplayTrack } from './ReplayTrack'
 
@@ -15,6 +15,9 @@ export function ReplayPlayer({ data, cue }: { data: ReplayData; cue?: { lap: num
   const [elapsed, setElapsed] = useState(cue?.elapsed ?? 0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(20)
+  const [timing, setTiming] = useState<'interval' | 'gap'>('interval')
+  const progress = raceProgress(data, elapsed)
+  const hasGaps = Boolean(data.intervals && Object.keys(data.intervals).length)
   const ended = elapsed >= data.duration
   const positions = useMemo(() => timingTowerAt(data, elapsed), [data, elapsed])
   const trackFeed = useReplayTrack(data, elapsed, playing && !ended, speed)
@@ -36,7 +39,11 @@ export function ReplayPlayer({ data, cue }: { data: ReplayData; cue?: { lap: num
   return (
     <div className="mt-6 space-y-4">
       <div className="rounded-xl border border-white/10 bg-canvas p-4">
-        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-ink-muted" role="status">{buffering ? 'Buffering circuit locations…' : 'Historical OpenF1 position updates'}</p></div><p className="font-mono text-white tabular-nums text-sm">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p></div>
+        <div className="flex flex-wrap gap-3 justify-between items-center"><div><p className="font-semibold text-white">{data.raceName}</p><p className="text-xs text-ink-muted" role="status">{buffering ? 'Buffering circuit locations…' : 'Historical OpenF1 position updates'}</p></div><div className="flex flex-wrap items-center gap-3 text-sm tabular-nums">
+          {progress.lap !== undefined && <span className="font-semibold text-white">Lap {progress.lap}{data.totalLaps ? ' / ' + data.totalLaps : ''}</span>}
+          {progress.finished ? <span className="inline-flex items-center gap-1 font-bold text-accent"><Flag size={16} aria-hidden="true" />Chequered flag</span> : progress.finalLap && <span className="font-bold text-brand">Final lap</span>}
+          <p className="font-mono text-white">{formatElapsed(elapsed)} / {formatElapsed(data.duration)}</p>
+        </div></div>
         <input type="range" min={0} max={data.duration} step={1} value={Math.floor(elapsed)} onChange={event => setElapsed(Number(event.target.value))} aria-label="Replay timeline" className="w-full mt-4 accent-accent cursor-pointer" />
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <button type="button" onClick={() => { if (ended) { setElapsed(0); setPlaying(true) } else setPlaying(value => !value) }} className="inline-flex gap-2 items-center px-4 py-2 rounded-lg bg-accent/10 border border-accent/50 text-accent">{playing && !ended ? <><Pause size={16} />Pause</> : <><Play size={16} />{ended ? 'Replay' : 'Play'}</>}</button>
@@ -47,10 +54,17 @@ export function ReplayPlayer({ data, cue }: { data: ReplayData; cue?: { lap: num
       </div>
       <ReplayTrack data={data} feed={trackFeed} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><h3 id="replay-tower-title" className="p-3 border-b border-white/10 text-ink-muted text-xs uppercase tracking-widest">Timing tower</h3><ol className="divide-y divide-white/10">{positions.map(row => {
+        <section aria-labelledby="replay-tower-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+          <h3 id="replay-tower-title" className="text-sm font-bold">Timing tower</h3>
+          {hasGaps && <div className="flex rounded-lg bg-canvas p-1 text-xs" role="group" aria-label="Timing display">
+            <button type="button" aria-pressed={timing === 'interval'} className="rounded-md px-2 py-2 aria-pressed:bg-surface-raised aria-pressed:font-bold" onClick={() => setTiming('interval')}>Interval</button>
+            <button type="button" aria-pressed={timing === 'gap'} className="rounded-md px-2 py-2 aria-pressed:bg-surface-raised aria-pressed:font-bold" onClick={() => setTiming('gap')}>Gap to leader</button>
+          </div>}
+        </div><ol className="divide-y divide-white/10">{positions.map(row => {
           const driver = data.drivers.find(item => item.number === row.driver)
-          return <li key={row.driver} className="flex gap-3 items-center px-4 py-2"><span className={`w-9 shrink-0 text-right font-mono ${row.outcome ? 'font-bold text-brand' : 'text-ink-muted'}`} title={row.outcome?.estimated ? 'Retirement time estimated from published timing' : undefined}>{row.outcome?.status ?? `P${row.position}`}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#fff' }} /><span className="font-bold text-white w-10">{driver?.code ?? row.driver}</span><span className="text-sm text-ink-secondary truncate">{driver?.name ?? `Car ${row.driver}`}</span></li>
-        })}</ol>{positions.length === 0 && <p className="p-4 text-ink-muted">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-ink-muted">The tower shows the latest recorded positions. Confirmed retirements use an estimated time when no retirement timestamp was published.</p></section>
+          const gap = row.outcome ? null : row.position === 1 ? 'Leader' : timingGap(data, row.driver, elapsed, timing)
+          return <li key={row.driver} className="flex gap-2 sm:gap-3 items-center px-3 py-2"><span className={`w-9 shrink-0 text-right font-mono ${row.outcome ? 'font-bold text-brand' : 'text-ink-muted'}`} title={row.outcome?.estimated ? 'Retirement time estimated from published timing' : undefined}>{row.outcome?.status ?? `P${row.position}`}</span><span className="h-6 w-1 rounded-full" style={{ background: driver?.colour ?? '#8995A7' }} /><span className="font-bold text-white w-10">{driver?.code ?? '—'}</span><span className="min-w-0 flex-1 truncate text-sm text-ink-secondary">{driver?.name ?? `Car ${row.driver}`}</span>{hasGaps && <span className="shrink-0 font-mono text-xs tabular-nums text-ink-secondary">{gap ?? '—'}</span>}</li>
+        })}</ol>{positions.length === 0 && <p className="p-4 text-ink-muted">Waiting for the first recorded position.</p>}<p className="mt-auto p-4 border-t border-white/10 text-xs text-ink-muted">{hasGaps ? 'Times in seconds. A dash means no recent sample. ' : 'Intervals unavailable for this race. '}The tower shows the latest recorded positions. Confirmed retirements use an estimated time when no retirement timestamp was published.</p></section>
         <div className="relative min-w-0 lg:min-h-48">
           <section aria-labelledby="replay-control-title" className="rounded-xl border border-white/10 overflow-hidden flex flex-col lg:absolute lg:inset-0">
             <div className="flex flex-wrap justify-between items-center gap-2 p-4 border-b border-white/10 shrink-0">

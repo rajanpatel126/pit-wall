@@ -106,6 +106,13 @@ export function teamFromConstructorId(constructorId?: string): Team | undefined 
 export function constructorColour(constructorId?: string): string {
   return teamFromConstructorId(constructorId)?.primary ?? '#FFFFFF'
 }
+
+export function historicalConstructorColour(constructorId: string, season: number) {
+  if (constructorId === 'alphatauri') return '#5E8FAA'
+  if (constructorId === 'alfa_romeo') return '#C92D4B'
+  if (season < 2026 && ['sauber', 'kick_sauber'].includes(constructorId)) return '#52E252'
+  return teamFromConstructorId(constructorId)?.primary
+}
 // Archive abbreviations can be reused by unrelated historical drivers.
 export function isProfileDriver(driver: JolpicaDriver | undefined, code: string): boolean {
   if (!driver || !code) return false

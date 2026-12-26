@@ -7,7 +7,6 @@ import { fetchJson } from '@/lib/api-client'
 import type { ReplayData } from '@/lib/replay'
 import { carLocationAt, projectTrack, trackWindowSeconds, type ReplayLocations, type ReplayOutline } from '@/lib/replay-track'
 import { seasonUrl } from '@/lib/season'
-import { teamText } from '@/lib/theme'
 
 const width = 720
 const height = 390
@@ -91,7 +90,7 @@ export default function ReplayTrack({ data, feed }: { data: ReplayData; feed: Re
                   return (
                     <g key={driver.number} data-driver={driver.code} opacity={focus && !highlighted ? 0.45 : 1}>
                       <title>{driver.name}</title>
-                      <circle cx={x} cy={y} r={highlighted ? 8 : 5.5} fill={teamText(driver.colour)} stroke="var(--base)" strokeWidth={2} />
+                      <circle cx={x} cy={y} r={highlighted ? 8 : 5.5} fill={driver.colour} stroke="var(--base)" strokeWidth={2} />
                       {(!focus || highlighted) && <text x={x} y={y - 10} paintOrder="stroke" stroke="var(--base)" strokeWidth={4} textAnchor="middle" fontSize={highlighted ? 15 : 13} fontWeight="700" fill="var(--text-primary)">{driver.code}</text>}
                     </g>
                   )

@@ -4,7 +4,9 @@
     "source": "https://events.com.au/formula-1-australian-grand-prix/grandstand-cocktails-in-the-clouds-4-nights/",
     "publisher": "Events Travel",
     "alt": "Formula 1 cars racing beside Albert Park Lake with Melbourne in the distance",
-    "position": "50% 60%"
+    "position": "50% 60%",
+    "width": 1600,
+    "height": 1000
   },
   "austin": {
     "file": "USA-Austin.webp",
@@ -13,42 +15,54 @@
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "alt": "The Circuit of the Americas observation tower above the track in Austin",
-    "position": "72% 38%"
+    "position": "72% 38%",
+    "width": 1280,
+    "height": 853
   },
   "bahrain": {
     "file": "Bahrain.jpg",
     "source": "https://www.musco.com/me/project/bic/",
     "publisher": "Musco Lighting",
     "alt": "Aerial view of Bahrain International Circuit illuminated at night",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1200,
+    "height": 600
   },
   "baku": {
     "file": "Azerbaijan.webp",
     "source": "https://blog.f1livepulse.com/2025-azerbaijan-grand-prix-all-you-need-to-know",
     "publisher": "F1 Live Pulse",
     "alt": "Formula 1 cars passing the old city walls in Baku",
-    "position": "50% 60%"
+    "position": "50% 60%",
+    "width": 1200,
+    "height": 675
   },
   "catalunya": {
     "file": "Spain-Barcelona.webp",
     "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/mansell-vs-senna-greatest-battles-of-the-drivers-born-to-compete/",
     "publisher": "Motor Sport Magazine",
     "alt": "Nigel Mansell and Ayrton Senna racing side by side in Barcelona",
-    "position": "50% 60%"
+    "position": "50% 60%",
+    "width": 1120,
+    "height": 630
   },
   "hungaroring": {
     "file": "Hungary.jpg",
     "source": "https://www.planetf1.com/news/fernando-alonso-hungarian-gp-defence",
     "publisher": "PlanetF1",
     "alt": "Fernando Alonso defending against Lewis Hamilton at the Hungaroring",
-    "position": "50% 65%"
+    "position": "50% 65%",
+    "width": 1200,
+    "height": 768
   },
   "imola": {
     "file": "Italy-Imola.jpg",
     "source": "https://www.reddit.com/r/formula1/comments/1t0kve2/32_years_on_ayrton_senna_da_silva/",
     "publisher": "Reddit",
     "alt": "Ayrton Senna memorial statue draped in Brazilian colors at Imola",
-    "position": "50% 35%"
+    "position": "50% 35%",
+    "width": 9504,
+    "height": 6336
   },
   "interlagos": {
     "file": "Brazil.webp",
@@ -57,7 +71,9 @@
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "alt": "Aerial view of the sweeping corners and grandstands at Interlagos",
-    "position": "59% 50%"
+    "position": "59% 50%",
+    "width": 1280,
+    "height": 853
   },
   "istanbul": {
     "file": "Turkey.webp",
@@ -66,28 +82,36 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "alt": "Aerial view of Istanbul Park and its surrounding hills",
-    "position": "67% 50%"
+    "position": "67% 50%",
+    "width": 1280,
+    "height": 713
   },
   "jeddah": {
     "file": "Saudi-Arabia.jpg",
     "source": "https://global.honda/en/F1/circuit/jeddah-corniche-circuit/",
     "publisher": "Honda",
     "alt": "Jeddah Corniche Circuit lit up along the waterfront at night",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1920,
+    "height": 1080
   },
   "losail": {
     "file": "Qatar.jpg",
     "source": "https://clubofclubs.org/club-of-clubs/lusail-international-circuit/",
     "publisher": "Club of Clubs",
     "alt": "Aerial view of Lusail International Circuit at night",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1024,
+    "height": 576
   },
   "madring": {
     "file": "Spain-Madrid.webp",
     "source": "https://www.architecturaldigest.com/story/f1-madring-circuit-designer-created-brand-new-madrid-track",
     "publisher": "Architectural Digest",
     "alt": "Aerial view of the banked La Monumental corner under construction in Madrid",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1600,
+    "height": 900
   },
   "marina_bay": {
     "file": "Singapore.webp",
@@ -96,7 +120,9 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "alt": "Singapore skyline and Marina Bay Street Circuit grandstands",
-    "position": "52% 48%"
+    "position": "52% 48%",
+    "width": 1280,
+    "height": 960
   },
   "miami": {
     "file": "USA-Miami.webp",
@@ -105,7 +131,9 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "alt": "Fans overlooking the start-finish straight at the Miami International Autodrome",
-    "position": "62% 52%"
+    "position": "62% 52%",
+    "width": 1280,
+    "height": 960
   },
   "monaco": {
     "file": "Monaco.webp",
@@ -114,21 +142,27 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "alt": "The Monaco harbour and circuit during the 2023 Grand Prix",
-    "position": "61% 54%"
+    "position": "61% 54%",
+    "width": 1280,
+    "height": 852
   },
   "monza": {
     "file": "Italy-Monza.jpg",
     "source": "https://www.bbc.com/sport/formula1/articles/c1l590r59l9o",
     "publisher": "BBC Sport",
     "alt": "Charles Leclerc celebrating on the Monza podium above the Ferrari fans",
-    "position": "72% 40%"
+    "position": "72% 40%",
+    "width": 1104,
+    "height": 621
   },
   "mugello": {
     "file": "Italy-Mugello.avif",
     "source": "https://rossoautomobili.com/blogs/magazine/tuscan-gp-ferrari-celebrates-the-1000th-grand-prix-on-home-soil",
     "publisher": "Rosso Automobili",
     "alt": "Ferrari cars in burgundy livery celebrating the team?s 1,000th Grand Prix at Mugello",
-    "position": "50% 65%"
+    "position": "50% 65%",
+    "width": 1400,
+    "height": 933
   },
   "portimao": {
     "file": "Portugal.webp",
@@ -137,7 +171,9 @@
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "alt": "Rolling track and elevation changes at the Algarve International Circuit",
-    "position": "61% 61%"
+    "position": "61% 61%",
+    "width": 1280,
+    "height": 852
   },
   "red_bull_ring": {
     "file": "Austria.webp",
@@ -146,14 +182,18 @@
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "alt": "The steel bull sculpture at the Red Bull Ring in Spielberg",
-    "position": "60% 48%"
+    "position": "60% 48%",
+    "width": 1280,
+    "height": 853
   },
   "ricard": {
     "file": "France.webp",
     "source": "https://img.redbull.com/images/q_auto,f_auto/redbullcom/2022/7/21/bj8cimtbj5auonaqh02h/do-you-know-how-circuit-paul-ricard-got-its-name",
     "publisher": "Red Bull",
     "alt": "A Formula 1 car passing the pit building at Circuit Paul Ricard",
-    "position": "50% 65%"
+    "position": "50% 65%",
+    "width": 2150,
+    "height": 1433
   },
   "rodriguez": {
     "file": "Mexico.webp",
@@ -162,7 +202,9 @@
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "alt": "A McLaren rounding the painted kerbs at Autódromo Hermanos Rodríguez",
-    "position": "58% 60%"
+    "position": "58% 60%",
+    "width": 1280,
+    "height": 723
   },
   "sepang": {
     "file": "Malaysia.webp",
@@ -171,14 +213,18 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "alt": "The distinctive canopy towers at Sepang International Circuit",
-    "position": "53% 50%"
+    "position": "53% 50%",
+    "width": 1280,
+    "height": 853
   },
   "shanghai": {
     "file": "China.jpeg",
     "source": "https://english.shanghai.gov.cn/en-Latest-WhatsNew/20261008/34c5ee14e1874295b77403e33794b533.html",
     "publisher": "Shanghai Municipal Government",
     "alt": "Aerial view of Shanghai International Circuit",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1000,
+    "height": 667
   },
   "silverstone": {
     "file": "United-Kingdom.webp",
@@ -187,7 +233,9 @@
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "alt": "The Silverstone Wing building above racegoers",
-    "position": "63% 47%"
+    "position": "63% 47%",
+    "width": 960,
+    "height": 639
   },
   "spa": {
     "file": "Belgium.webp",
@@ -196,7 +244,9 @@
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "alt": "The climb through Eau Rouge and Raidillon at Spa-Francorchamps",
-    "position": "63% 56%"
+    "position": "63% 56%",
+    "width": 1280,
+    "height": 853
   },
   "suzuka": {
     "file": "Japan.jpg",
@@ -204,21 +254,27 @@
     "publisher": "Scuderia Ferrari",
     "alt": "A Formula 1 car passing the Ferris wheel at Suzuka",
     "position": "50% 60%",
-    "author": "Scuderia Ferrari Press Office"
+    "author": "Scuderia Ferrari Press Office",
+    "width": 2048,
+    "height": 1366
   },
   "vegas": {
     "file": "USA-Las-Vegas.webp",
     "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/what-will-f1-display-on-the-brand-new-las-vegas-sphere/",
     "publisher": "Motor Sport Magazine",
     "alt": "The illuminated Sphere overlooking the Las Vegas street circuit",
-    "position": "50% 45%"
+    "position": "50% 45%",
+    "width": 2560,
+    "height": 1440
   },
   "villeneuve": {
     "file": "Canada.webp",
     "source": "https://www.mclaren.com/racing/heritage/what-is-the-wall-of-champions/",
     "publisher": "McLaren Racing",
     "alt": "Formula 1 cars approaching the Wall of Champions in Montreal",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1800,
+    "height": 1205
   },
   "yas_marina": {
     "file": "United-Arab-Emirates.webp",
@@ -227,13 +283,17 @@
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "alt": "Formula 1 cars at floodlit Yas Marina Circuit in Abu Dhabi",
-    "position": "56% 65%"
+    "position": "56% 65%",
+    "width": 1280,
+    "height": 853
   },
   "zandvoort": {
     "file": "Netherlands.avif",
     "source": "https://www.redbull.com/int-en/f1-zandvoort-track-guide-need-to-know",
     "publisher": "Red Bull",
     "alt": "Orange-clad fans filling the grandstand at Zandvoort",
-    "position": "50% 60%"
+    "position": "50% 60%",
+    "width": 5095,
+    "height": 2866
   }
 }

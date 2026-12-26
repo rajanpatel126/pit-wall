@@ -9,7 +9,7 @@ export function publicData<T>(body: T) {
   return NextResponse.json(body, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } })
 }
 
-export async function upstreamJson<T>(url: string, revalidate = 600, deadline?: AbortSignal): Promise<T> {
+export async function upstreamJson<T>(url: string, revalidate = 600, deadline?: AbortSignal, maxBytes = 4 * 1024 * 1024): Promise<T> {
   const target = new URL(url)
   if (target.protocol !== 'https:' || target.username || target.password || target.port || !['api.jolpi.ca', 'api.openf1.org'].includes(target.hostname)) {
     throw new Error('Invalid upstream host')
@@ -17,7 +17,7 @@ export async function upstreamJson<T>(url: string, revalidate = 600, deadline?: 
   const timeout = AbortSignal.timeout(10_000)
   const response = await fetch(target.href, { next: { revalidate }, signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout, redirect: 'error' })
   if (!response.ok || !response.headers.get('content-type')?.includes('json')) throw new Error('Upstream request failed')
-  return JSON.parse(await readBoundedText(response, 4 * 1024 * 1024)) as T
+  return JSON.parse(await readBoundedText(response, maxBytes)) as T
 }
 
 export function seasonRoute<T>(handler: (season: number, request: Request) => Promise<T>) {

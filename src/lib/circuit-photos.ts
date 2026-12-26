@@ -2,6 +2,8 @@ import photos from './circuit-photos.json'
 
 interface Credit {
   file: string
+  width: number
+  height: number
   author?: string
   publisher?: string
   source: string

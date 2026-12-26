@@ -331,6 +331,8 @@ test('race replay accumulates newest-first race control messages and rewinds his
   await page.addInitScript(() => localStorage.setItem('pit-wall-profile', JSON.stringify({ state: { userName: 'Replay Test', driverCode: 'ANT', teamId: 'mercedes', onboardingComplete: true }, version: 0 })))
   await page.route('**/api/replay?*', route => route.fulfill({ json: {
     season: 2026, round: '23', raceName: 'Replay fixture', start: '2026-12-06T13:00:00Z', duration: 240,
+    totalLaps: 3, laps: [{ time: 0, lap: 1 }, { time: 80, lap: 2 }, { time: 160, lap: 3 }], chequeredAt: 230,
+    intervals: { 2: [{ time: 20, gap: 5.123, interval: 1.456 }] },
     drivers: Array.from({ length: 20 }, (_, i) => ({ number: i + 1, code: `D${i + 1}`, name: `Driver ${i + 1}`, colour: '#00D2BE' })),
     events: Array.from({ length: 20 }, (_, i) => ({ time: i === 0 ? 0 : 5, driver: i + 1, position: i + 1 })),
     notices: Array.from({ length: 25 }, (_, i) => ({ time: i * 10, category: 'Flag', message: `Race control message ${i}` })),
@@ -348,12 +350,19 @@ test('race replay accumulates newest-first race control messages and rewinds his
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
   await expect(history.getByRole('listitem').filter({ hasText: 'Race control message 0' })).toHaveCount(1)
   await timeline.fill('25')
+  await expect(page.getByText('Lap 1 / 3', { exact: true })).toBeVisible()
+  await expect(page.getByText('+1.456', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Gap to leader' }).click()
+  await expect(page.getByText('+5.123', { exact: true })).toBeVisible()
   await expect(control.getByText('3 messages', { exact: true })).toBeVisible()
   await expect(history.getByRole('listitem')).toHaveText([
     /Race control message 2$/, /Race control message 1$/, /Race control message 0$/,
   ])
 
+  await timeline.fill('160')
+  await expect(page.getByText('Final lap', { exact: true })).toBeVisible()
   await timeline.fill('240')
+  await expect(page.getByText('Chequered flag', { exact: true })).toBeVisible()
   await expect(control.getByText('25 messages', { exact: true })).toBeVisible()
   await expect(history.getByRole('listitem').first()).toContainText('Race control message 24')
   await expect(history.getByRole('listitem').last()).toContainText('Race control message 0')
@@ -407,6 +416,12 @@ test('weekend briefing supports both themes and replay positions follow the time
   await expect(austriaPhoto).toHaveAttribute('src', '/images/circuits/Austria.webp')
   await austriaPhoto.scrollIntoViewIfNeeded()
   await austriaPhoto.evaluate((image: HTMLImageElement) => image.decode())
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const ratio = await austriaPhoto.evaluate((image: HTMLImageElement) => image.clientWidth / image.clientHeight - image.naturalWidth / image.naturalHeight)
+    expect(Math.abs(ratio)).toBeLessThan(0.02)
+  }
+  await page.setViewportSize({ width: 320, height: 700 })
   await expect(weekend.getByRole('link', { name: 'United Autosports' })).toBeVisible()
   await expect(weekend.getByRole('link', { name: 'CC BY-SA 2.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/2.0')
   await weekend.getByRole('button', { name: 'Back to next race' }).click()

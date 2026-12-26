@@ -17,7 +17,7 @@ export default function MomentsPage() {
   const [season, setSeason] = useState('all')
   const [unanswered, setUnanswered] = useState(false)
   const seasons = [...new Set(moments.map(item => item.season))].sort((a, b) => b - a)
-  const calls = moments.map(item => {
+  const calls = [...moments].sort((a, b) => a.season - b.season || Number(a.round) - Number(b.round) || a.lap - b.lap).map(item => {
     const saved = data?.history.find(entry => entry.slug === item.slug)
     return { item, choice: saved?.choice ?? (data?.signedIn || !hydrated ? undefined : localCall(item.slug)), time: saved?.answered_at, challenge: saved?.challenge }
   })

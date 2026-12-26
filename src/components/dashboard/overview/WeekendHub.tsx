@@ -58,8 +58,7 @@ export default function WeekendHub({ schedule }: Props) {
 
   if (!race) return null
 
-  const featuredRace = nextRace ?? races.at(-1)
-  const selectedPhoto = race.round !== featuredRace?.round ? circuitPhoto(race.Circuit.circuitId) : undefined
+  const selectedPhoto = selectedRound === race.round ? circuitPhoto(race.Circuit.circuitId) : undefined
 
   const timezone = utc ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone
   const formatTime = (start: string) => new Intl.DateTimeFormat(undefined, {
@@ -92,12 +91,12 @@ export default function WeekendHub({ schedule }: Props) {
 
       {selectedPhoto && (
         <figure className="grid border-b border-border bg-surface lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div className="relative isolate aspect-video overflow-hidden bg-canvas lg:aspect-auto lg:min-h-44">
-            <CircuitPhotoImage photo={selectedPhoto} />
+          <div className="self-center bg-canvas">
+            <CircuitPhotoImage photo={selectedPhoto} fullFrame />
           </div>
           <figcaption className="flex flex-col justify-center gap-2 p-5 sm:p-8">
             <p className="text-lg font-semibold text-white sm:text-xl">{selectedPhoto.alt}</p>
-            <CircuitPhotoCredit photo={selectedPhoto} />
+            <CircuitPhotoCredit photo={selectedPhoto} fullFrame />
           </figcaption>
         </figure>
       )}
